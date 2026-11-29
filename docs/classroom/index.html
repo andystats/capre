@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A 75-minute R and Python workshop on causal recourse, with a synthetic ICU cohort and a separate oracle answer key.">
+  <title>CAPRE for the Classroom</title>
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    .classroom { color: #193d42; background: #fff; font: 1.06rem/1.65 var(--sans, system-ui, sans-serif); margin: 0; }
+    .classroom main, .classroom footer { box-sizing: border-box; width: 100%; max-width: 52rem; margin: auto; padding: 0 1.35rem; }
+    .classroom header { padding: 2rem 0 2.4rem; }
+    .classroom a { color: #07686d; text-underline-offset: .19em; }
+    .classroom a:focus-visible { outline: 2px solid #087e83; outline-offset: 4px; }
+    .classroom h1, .classroom h2 { color: #193d42; font-family: var(--serif, Georgia, serif); font-weight: 500; letter-spacing: -.035em; line-height: 1.08; }
+    .classroom h1 { font-size: 3.6rem; margin: 2.2rem 0 1rem; }
+    .classroom h2 { font-size: 2.15rem; margin: 0 0 1rem; }
+    @media (max-width: 40rem) { .classroom h1 { font-size: 2.7rem; } .classroom h2 { font-size: 1.9rem; } }
+    .classroom h3 { font: 650 1.15rem/1.3 var(--sans, system-ui, sans-serif); margin: 0 0 .6rem; }
+    .classroom p { max-width: 65ch; margin: .5rem 0 1rem; }
+    .classroom .intro { font-size: 1.2rem; }
+    .classroom nav { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem 1.2rem; margin-top: 1.5rem; }
+    .classroom .download { padding: .47rem .9rem; background: #087278; color: #fff; text-decoration: none; border-radius: .2rem; }
+    .classroom section { border-top: 1px solid #cdd9d6; padding: 2rem 0; }
+    .classroom table { border-collapse: collapse; width: 100%; font-size: 1rem; }
+    .classroom th, .classroom td { border: 0; border-bottom: 1px solid #e0e7e4; padding: .42rem .35rem .42rem 0; text-align: left; vertical-align: top; }
+    .classroom thead th { color: #426763; font-size: .91rem; }
+    .classroom tbody th { white-space: nowrap; width: 6rem; font-weight: 550; }
+    .classroom .tracks { display: flex; flex-wrap: wrap; gap: 1.5rem; }
+    .classroom .tracks > div { flex: 1 1 18rem; min-width: 0; }
+    .classroom pre { background: #eff4f2; color: #193d42; font: .91rem/1.6 var(--mono, monospace); padding: .85rem; overflow-x: auto; margin: .7rem 0; }
+    .classroom pre code { color: inherit; background: transparent; padding: 0; font: inherit; }
+    .classroom footer { padding-bottom: 2.5rem; font-size: .94rem; }
+  </style>
+</head>
+<body class="classroom">
+  <main>
+    <header>
+      <a href="../index.html">← CAPRE primer</a>
+      <h1>CAPRE for the Classroom</h1>
+      <p class="intro">An ICU team can lower a pressure-injury score by editing a lab count. Would the same patient benefit? Compare that edit with a scheduled turning visit in a 75-minute R or Python workshop.</p>
+      <nav aria-label="Workshop materials">
+        <a class="download" href="../downloads/capre-classroom-kit.zip" download>Download the classroom kit (ZIP)</a>
+        <a href="study-guide.pdf">Educator guide (PDF)</a>
+        <a href="slides.pdf">Teaching slides (PDF)</a>
+      </nav>
+    </header>
+    <section aria-labelledby="schedule">
+      <h2 id="schedule">The 75-minute session</h2>
+      <table>
+        <thead><tr><th scope="col">Minutes</th><th scope="col">Class activity</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">0–8</th><td>Meet ICU-0486 and name the two proposed changes.</td></tr>
+          <tr><th scope="row">8–20</th><td>Trace the path from severity to testing and injury.</td></tr>
+          <tr><th scope="row">20–32</th><td>Compare four searches and follow a turn through tissue tolerance.</td></tr>
+          <tr><th scope="row">32–42</th><td>Price a shared visit and calculate its effort coordinates.</td></tr>
+          <tr><th scope="row">42–52</th><td>Read learner disagreement and local effective sample size.</td></tr>
+          <tr><th scope="row">52–67</th><td>Work the first four exercises in pairs. Save your predicted changes.</td></tr>
+          <tr><th scope="row">67–75</th><td>Reveal the oracle in exercise 5 and explain one discrepancy.</td></tr>
+        </tbody>
+      </table>
+    </section>
+    <section aria-labelledby="start">
+      <h2 id="start">Start the student worksheet</h2>
+      <p>Extract the whole kit and choose a language track. Work through exercises 1 to 4 on the 600 simulated stays (seed 20261128) before opening the oracle key.</p>
+      <div class="tracks">
+        <div>
+          <h3>R workshop</h3>
+          <p>Open <a href="r-workshop/student-worksheet.Rmd"><code>r-workshop/student-worksheet.Rmd</code></a> in RStudio with <code>r-workshop/</code> as the working directory. Uses standard R and <code>jsonlite</code>.</p>
+        </div>
+        <div>
+          <h3>Python workshop</h3>
+          <p>Open <a href="python-workshop/student_workshop.ipynb"><code>python-workshop/student_workshop.ipynb</code></a> in Jupyter with <code>python-workshop/</code> as the kernel directory. Uses NumPy, pandas and scikit-learn.</p>
+        </div>
+      </div>
+    </section>
+    <section aria-labelledby="cohort">
+      <h2 id="cohort">The cohort and the reveal</h2>
+      <p>Fit the models to the <a href="data/icu-ward-cohort.csv">teaching cohort (CSV)</a>. The surveillance counts can predict injury because they reflect hidden severity. Their role changes when a search treats them as actions.</p>
+      <details>
+        <summary>After exercise 4: reveal the oracle key and run the automated audit</summary>
+        <div class="detail-body">
+          <p>Match each flagged stay to its <a href="data/oracle-answer-key.csv">oracle answer key (CSV)</a>. Check the action, starting risk, threshold and budget. The <a href="r-workshop/instructor-solutions.Rmd">R solutions</a> and <a href="python-workshop/instructor_solutions.ipynb">Python solutions</a> work through all five exercises, and the command-line scripts write the full graded tables and comparison plot to <code>output/</code>:</p>
+          <div class="tracks">
+            <div>
+              <h3>R automated audit</h3>
+              <pre><code>cd r-workshop
+Rscript class-lab.R output</code></pre>
+            </div>
+            <div>
+              <h3>Python automated audit</h3>
+              <pre><code>cd python-workshop
+python class_lab.py --output-dir output</code></pre>
+            </div>
+          </div>
+        </div>
+      </details>
+    </section>
+  </main>
+  <footer><a href="README.md">File guide, setup and rebuild instructions</a></footer>
+</body>
+</html>

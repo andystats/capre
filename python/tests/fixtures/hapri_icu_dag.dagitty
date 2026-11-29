@@ -1,0 +1,237 @@
+# ICU 48-Hour Pressure-Injury Structural Causal Graph (Coleman et al., 2014;
+# Braden & Bergstrom, 1987; Alderden et al., 2017, 2021, 2024, 2025;
+# Cox & Schallom, 2021; Soeters et al., 2019; Efron, 2011; Weiskopf et al., 2023).
+#
+# Two-pathway etiology (Coleman et al., 2014):
+#   1. U_mechanical_load [latent]: Intensity x duration of mechanical boundary
+#      pressure and surface shear across bony prominences.
+#   2. U_tissue_tolerance [latent]: Individual susceptibility and internal
+#      microvascular, oxygenation, metabolic, and epithelial tissue tolerance.
+#
+# Acute-phase albumin (Soeters et al., 2019):
+#   min_albumin_48h reflects transcapillary escape, systemic inflammation,
+#   resuscitation hemodilution, and hepatorenal reserve (half-life ~20 days),
+#   not 48-hour enteral intake (no min_Braden_Nutrition -> min_albumin_48h edge).
+#
+# Extrema-ascertainment & informed-presence sinks (Efron, 2011; Agniel et al., 2018):
+#   Surveillance counts (lab_count_48h, rx_count_48h, count_*_48h) are driven by
+#   latent acuity and abnormal physiology with zero causal paths into hapri.
+#   Although sampling frequency mechanically shifts recorded extrema (Z_x -> min_x <- count_x),
+#   connecting count_x -> min_x in an observed-only projection would create a spurious
+#   directed path count_x -> min_x -> U_tissue_tolerance -> hapri; keeping count_x as
+#   non-ancestor sinks preserves Anc_G(hapri) invariance.
+
+dag {
+  # Proximal Coleman (2014) etiology pathways
+  U_mechanical_load [latent]
+  U_tissue_tolerance [latent]
+
+  # Domain-level latent physiology and acuity confounders
+  U_illness_severity [latent]
+  U_sedation_neuro [latent]
+  U_perfusion_shock [latent]
+  U_resp_failure [latent]
+  U_inflammation_capillary_leak [latent]
+  U_hepatorenal_chronic [latent]
+
+  # Baseline demographics & chronic reserve
+  age
+  gender
+  previous_icu_stays
+  bmi
+  min_hba1c_48h
+
+  # d_items-verified Braden subscales (224054..224059)
+  min_Braden_Sensory_Perception
+  min_Braden_Moisture
+  min_Braden_Activity
+  min_Braden_Mobility
+  min_Braden_Nutrition
+  min_Braden_Friction_Shear
+
+  # Respiratory, oxygenation, hematologic, and acute-phase markers
+  max_peep
+  min_pao2_48h
+  min_O2_sat_48h
+  max_pCO2_48h
+  max_temp_48h
+  max_wbc_48h
+  min_albumin_48h
+  min_hemoglobin_48h
+
+  # Hemodynamics, vasopressors, and tissue hypoperfusion
+  vasopressors
+  min_systolic_48h
+  min_diastolic_48h
+  min_mean_bp_48h
+  max_HR_48h
+  min_HR_48h
+  max_lactate_48h
+  min_pH_48h
+
+  # Informed-presence order & measurement counts (non-ancestor sinks)
+  lab_count_48h
+  rx_count_48h
+  count_lactate_48h
+  count_wbc_48h
+  count_hemoglobin_48h
+  count_albumin_48h
+  count_pao2_48h
+  count_pH_48h
+  count_pCO2_48h
+  count_hba1c_48h
+  count_systolic_48h
+  count_diastolic_48h
+  count_mean_bp_48h
+  count_HR_48h
+  count_temp_48h
+  count_O2_sat_48h
+
+  hapri [outcome]
+
+  # 1. Baseline & chronic reserve pathways
+  age -> U_hepatorenal_chronic
+  age -> U_tissue_tolerance
+  age -> min_Braden_Mobility
+  age -> min_Braden_Activity
+  gender -> bmi
+  gender -> min_hemoglobin_48h
+  previous_icu_stays -> U_hepatorenal_chronic
+  previous_icu_stays -> U_illness_severity
+  previous_icu_stays -> min_Braden_Mobility
+  bmi -> min_Braden_Mobility
+  bmi -> min_Braden_Friction_Shear
+  bmi -> min_Braden_Moisture
+  bmi -> max_peep
+  bmi -> U_mechanical_load
+  bmi -> U_tissue_tolerance
+  U_hepatorenal_chronic -> min_hba1c_48h
+  U_hepatorenal_chronic -> min_albumin_48h
+  U_hepatorenal_chronic -> min_hemoglobin_48h
+  U_hepatorenal_chronic -> U_tissue_tolerance
+  min_hba1c_48h -> U_tissue_tolerance
+
+  # 2. Latent illness severity cascade & Braden confounding
+  U_illness_severity -> U_sedation_neuro
+  U_illness_severity -> U_perfusion_shock
+  U_illness_severity -> U_resp_failure
+  U_illness_severity -> U_inflammation_capillary_leak
+  U_illness_severity -> min_Braden_Moisture
+  U_illness_severity -> min_Braden_Nutrition
+
+  U_sedation_neuro -> min_Braden_Sensory_Perception
+  U_sedation_neuro -> min_Braden_Activity
+  U_sedation_neuro -> min_Braden_Mobility
+  U_sedation_neuro -> U_mechanical_load
+
+  # 3. Hemodynamic shock, vasopressor necessity, and hypoperfusion
+  U_perfusion_shock -> min_systolic_48h
+  U_perfusion_shock -> min_diastolic_48h
+  U_perfusion_shock -> min_mean_bp_48h
+  U_perfusion_shock -> max_HR_48h
+  U_perfusion_shock -> min_HR_48h
+  U_perfusion_shock -> vasopressors
+  U_perfusion_shock -> min_albumin_48h
+  U_perfusion_shock -> max_lactate_48h
+  U_perfusion_shock -> min_pH_48h
+  U_perfusion_shock -> U_tissue_tolerance
+
+  min_systolic_48h -> min_mean_bp_48h
+  min_diastolic_48h -> min_mean_bp_48h
+  min_mean_bp_48h -> vasopressors
+  min_mean_bp_48h -> max_lactate_48h
+  min_mean_bp_48h -> U_tissue_tolerance
+  vasopressors -> max_lactate_48h
+  vasopressors -> min_Braden_Activity
+  vasopressors -> min_Braden_Mobility
+  vasopressors -> min_Braden_Nutrition
+  vasopressors -> U_tissue_tolerance
+  max_HR_48h -> U_tissue_tolerance
+  min_HR_48h -> U_tissue_tolerance
+  max_lactate_48h -> min_pH_48h
+  max_lactate_48h -> U_tissue_tolerance
+  min_pH_48h -> U_tissue_tolerance
+
+  # 4. Respiratory failure, oxygenation, PEEP escalation, and anemia
+  U_resp_failure -> min_pao2_48h
+  U_resp_failure -> min_O2_sat_48h
+  U_resp_failure -> max_pCO2_48h
+  U_resp_failure -> max_peep
+  U_resp_failure -> min_Braden_Friction_Shear
+  U_resp_failure -> U_tissue_tolerance
+
+  min_pao2_48h -> max_peep
+  min_pao2_48h -> min_O2_sat_48h
+  min_pao2_48h -> max_lactate_48h
+  min_pao2_48h -> U_tissue_tolerance
+  max_peep -> min_Braden_Activity
+  max_peep -> min_Braden_Mobility
+  max_peep -> min_Braden_Friction_Shear
+  max_peep -> U_tissue_tolerance
+  min_O2_sat_48h -> max_lactate_48h
+  min_O2_sat_48h -> U_tissue_tolerance
+  max_pCO2_48h -> min_pH_48h
+  max_pCO2_48h -> U_tissue_tolerance
+  min_hemoglobin_48h -> min_O2_sat_48h
+  min_hemoglobin_48h -> max_lactate_48h
+  min_hemoglobin_48h -> U_tissue_tolerance
+
+  # 5. Systemic inflammation, fever, and acute-phase capillary leak
+  U_inflammation_capillary_leak -> max_wbc_48h
+  U_inflammation_capillary_leak -> max_temp_48h
+  U_inflammation_capillary_leak -> min_albumin_48h
+  U_inflammation_capillary_leak -> min_hemoglobin_48h
+  U_inflammation_capillary_leak -> min_Braden_Nutrition
+  U_inflammation_capillary_leak -> U_tissue_tolerance
+
+  max_wbc_48h -> max_temp_48h
+  max_wbc_48h -> U_tissue_tolerance
+  max_temp_48h -> max_HR_48h
+  max_temp_48h -> min_Braden_Moisture
+  max_temp_48h -> U_tissue_tolerance
+  min_albumin_48h -> U_tissue_tolerance
+
+  # 6. Bedside nursing offloading, microclimate, and nutrition protocols
+  min_Braden_Sensory_Perception -> min_Braden_Activity
+  min_Braden_Sensory_Perception -> min_Braden_Mobility
+  min_Braden_Sensory_Perception -> U_mechanical_load
+  min_Braden_Activity -> min_Braden_Mobility
+  min_Braden_Activity -> U_mechanical_load
+  min_Braden_Mobility -> min_Braden_Friction_Shear
+  min_Braden_Mobility -> min_Braden_Moisture
+  min_Braden_Mobility -> U_mechanical_load
+  min_Braden_Friction_Shear -> U_mechanical_load
+  min_Braden_Moisture -> U_mechanical_load
+  min_Braden_Moisture -> U_tissue_tolerance
+  min_Braden_Nutrition -> U_tissue_tolerance
+
+  # 7. Proximal etiology convergence onto ICU pressure injury
+  U_mechanical_load -> hapri
+  U_tissue_tolerance -> hapri
+
+  # 8. Informed-presence surveillance & order counts (zero paths into hapri)
+  U_illness_severity -> lab_count_48h
+  U_illness_severity -> rx_count_48h
+  U_perfusion_shock -> lab_count_48h
+  U_perfusion_shock -> rx_count_48h
+  U_resp_failure -> lab_count_48h
+  U_inflammation_capillary_leak -> lab_count_48h
+  vasopressors -> lab_count_48h
+  vasopressors -> rx_count_48h
+  max_peep -> lab_count_48h
+  max_lactate_48h -> count_lactate_48h
+  max_lactate_48h -> lab_count_48h
+  max_wbc_48h -> count_wbc_48h
+  min_hemoglobin_48h -> count_hemoglobin_48h
+  min_albumin_48h -> count_albumin_48h
+  min_pao2_48h -> count_pao2_48h
+  min_pH_48h -> count_pH_48h
+  max_pCO2_48h -> count_pCO2_48h
+  min_hba1c_48h -> count_hba1c_48h
+  min_systolic_48h -> count_systolic_48h
+  min_diastolic_48h -> count_diastolic_48h
+  min_mean_bp_48h -> count_mean_bp_48h
+  max_HR_48h -> count_HR_48h
+  max_temp_48h -> count_temp_48h
+  min_O2_sat_48h -> count_O2_sat_48h
+}

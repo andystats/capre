@@ -1,0 +1,213 @@
+\documentclass[border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta,calc}
+
+\definecolor{ink}{HTML}{111827}
+\definecolor{slate}{HTML}{52525B}
+\definecolor{navy}{HTML}{1B365D}
+\definecolor{brick}{HTML}{8B2635}
+
+\begin{document}
+\begin{tikzpicture}[font=\small]
+
+  % ============================================================================
+  % PANEL (a): Cleveland Dot Plot of MIMIC-IV 4-Arm Recourse & Proxy Reliance
+  % ============================================================================
+  \begin{axis}[
+    name=panela,
+    width=6.8cm,
+    height=5.4cm,
+    scale only axis,
+    axis x line*=bottom,
+    axis y line*=left,
+    xmin=-4, xmax=114,
+    ymin=0.45, ymax=4.72,
+    xtick={0,20,40,60,80,100},
+    ytick={1,2,3,4},
+    yticklabels={
+      {\texttt{CAPRE}},
+      {Locked-Proxy},
+      {Flat Priced},
+      {Flat Unpriced}
+    },
+    tick align=outside,
+    tick style={draw=ink, line width=0.5pt},
+    axis line style={draw=ink, line width=0.6pt},
+    ymajorgrids=true,
+    grid style={draw=black!14, densely dotted, line width=0.45pt},
+    xlabel={Percentage of Stays (\%)},
+    xlabel style={font=\footnotesize, text=ink, yshift=2pt},
+    tick label style={font=\scriptsize, text=ink},
+    title={(a) MIMIC-IV v3.1 Four-Arm Audit ($n=80$)},
+    title style={at={(0,1.04)}, anchor=south west, font=\small\bfseries, text=ink},
+    legend style={
+      at={(0.99,0.99)},
+      anchor=north east,
+      font=\scriptsize,
+      draw=black!22,
+      fill=white,
+      inner sep=2.5pt,
+      cells={anchor=west}
+    },
+    clip=false
+  ]
+    \addplot[
+      only marks,
+      mark=*,
+      mark size=2.4pt,
+      draw=navy,
+      fill=navy
+    ] coordinates {
+      (37.5, 4.10)
+      (31.25, 3.10)
+      (18.75, 2.10)
+      (18.75, 1.10)
+    };
+    \addlegendentry{Classifier flip rate (\%)}
+
+    \addplot[
+      only marks,
+      mark=triangle*,
+      mark size=2.9pt,
+      draw=brick,
+      fill=brick!18,
+      line width=0.7pt
+    ] coordinates {
+      (50.0, 3.88)
+      (100.0, 2.88)
+      (0.0, 1.88)
+      (0.0, 0.88)
+    };
+    \addlegendentry{Primary proxy share (\%)}
+
+    \node[anchor=east, font=\scriptsize, text=navy]  at (axis cs:35.2, 4.13) {$37.5\%$ ($-1.9$ pp)};
+    \node[anchor=west, font=\scriptsize, text=brick] at (axis cs:52.2, 3.82) {$50.0\%$ proxy ($15/30$)};
+
+    \node[anchor=west, font=\scriptsize, text=navy]  at (axis cs:33.5, 3.14) {$31.3\%$ ($-1.7$ pp)};
+    \node[anchor=east, font=\scriptsize\bfseries, text=brick] at (axis cs:97.5, 2.80) {$100.0\%$ proxy ($25/25$)};
+
+    \node[anchor=west, font=\scriptsize, text=navy]  at (axis cs:20.8, 2.14) {$18.8\%$ ($-2.6$ pp)};
+    \node[anchor=west, font=\scriptsize, text=ink]   at (axis cs:2.5,  1.83) {$0.0\%$ proxy ($0/15$)};
+
+    \node[anchor=west, font=\scriptsize\bfseries, text=navy] at (axis cs:20.8, 1.14) {$18.8\%$ ($-2.6$ pp)};
+    \node[anchor=west, font=\scriptsize\bfseries, text=ink]  at (axis cs:2.5,  0.83) {$0.0\%$ proxy ($0/15$)};
+  \end{axis}
+
+  % ============================================================================
+  % PANEL (b): Cleveland Dumbbell Plot of d_items-Verified Altered Features
+  % ============================================================================
+  \begin{axis}[
+    name=panelb,
+    at={($(panela.east)+(3.35cm,0)$)},
+    anchor=west,
+    width=7.1cm,
+    height=5.4cm,
+    scale only axis,
+    axis x line*=bottom,
+    axis y line*=left,
+    xmin=-4, xmax=108,
+    ymin=0.45, ymax=9.65,
+    xtick={0,20,40,60,80,100},
+    ytick={1,2,3,4,5,6,7,8},
+    yticklabels={
+      {\texttt{Braden Mobility} (turn)},
+      {\texttt{bmi} (chronic)},
+      {\texttt{min\_mean\_bp\_48h}},
+      {\texttt{rx\_count\_48h} (proxy)},
+      {\texttt{max\_peep} (ventilator)},
+      {\texttt{count\_lactate\_48h}},
+      {\texttt{Braden Sensory} (neuro)},
+      {\texttt{lab\_count\_48h} (proxy)}
+    },
+    tick align=outside,
+    tick style={draw=ink, line width=0.5pt},
+    axis line style={draw=ink, line width=0.6pt},
+    ymajorgrids=true,
+    grid style={draw=black!14, densely dotted, line width=0.45pt},
+    xlabel={Share of Flipped Patients Modifying Feature (\%)},
+    xlabel style={font=\footnotesize, text=ink, yshift=2pt},
+    tick label style={font=\scriptsize, text=ink},
+    title={(b) Altered Features (\texttt{d\_items} Verified)},
+    title style={at={(0,1.04)}, anchor=south west, font=\small\bfseries, text=ink},
+    legend columns=2,
+    legend style={
+      at={(0.025,0.985)},
+      anchor=north west,
+      font=\scriptsize,
+      draw=black!22,
+      fill=white,
+      inner sep=2.2pt,
+      column sep=5pt,
+      cells={anchor=west}
+    },
+    clip=false
+  ]
+    \draw[draw=slate!70, line width=0.65pt] (axis cs:66.0, 8) -- (axis cs:0.0, 8);
+    \draw[draw=slate!70, line width=0.65pt] (axis cs:66.0, 7) -- (axis cs:0.0, 7);
+    \draw[draw=slate!70, line width=0.65pt] (axis cs:64.0, 6) -- (axis cs:0.0, 6);
+    \draw[draw=slate!70, line width=0.65pt] (axis cs:64.0, 5) -- (axis cs:0.0, 5);
+    \draw[draw=slate!70, line width=0.65pt] (axis cs:56.0, 4) -- (axis cs:0.0, 4);
+    \draw[draw=slate!70, line width=0.65pt] (axis cs:56.0, 3) -- (axis cs:0.0, 3);
+    \draw[draw=slate!70, line width=0.65pt] (axis cs:30.0, 2) -- (axis cs:0.0, 2);
+    \draw[draw=navy!60,  line width=0.65pt] (axis cs:22.0, 1) -- (axis cs:73.3, 1);
+
+    \draw[draw=brick, densely dashed, line width=1.1pt] (axis cs:0.0, 1) -- (axis cs:22.0, 1);
+    \draw[draw=brick, line width=0.7pt] (axis cs:22.0, 0.84) -- (axis cs:22.0, 1.16);
+
+    \draw[draw=navy, line width=1.45pt] (axis cs:73.3, 1) -- (axis cs:100.0, 1);
+    \draw[draw=navy, line width=0.75pt] (axis cs:73.3, 0.84) -- (axis cs:73.3, 1.16);
+    \draw[draw=navy, line width=0.75pt] (axis cs:100.0, 0.84) -- (axis cs:100.0, 1.16);
+
+    \addplot[
+      only marks,
+      mark=o,
+      mark size=2.4pt,
+      draw=brick,
+      line width=0.75pt
+    ] coordinates {
+      (66.0, 8)
+      (66.0, 7)
+      (64.0, 6)
+      (64.0, 5)
+      (56.0, 4)
+      (56.0, 3)
+      (30.0, 2)
+    };
+    \addlegendentry{Unconstrained search ($n=50$)}
+
+    \addplot[
+      only marks,
+      mark=*,
+      mark size=2.3pt,
+      draw=navy,
+      fill=navy
+    ] coordinates {
+      (0.0, 8)
+      (0.0, 7)
+      (0.0, 6)
+      (0.0, 5)
+      (0.0, 4)
+      (0.0, 3)
+      (0.0, 2)
+      (73.3, 1)
+    };
+    \addlegendentry{\texttt{CAPRE} ($n=15$)}
+
+    \node[anchor=west, font=\scriptsize, text=brick] at (axis cs:68.0, 8) {$66\%$};
+    \node[anchor=west, font=\scriptsize, text=brick] at (axis cs:68.0, 7) {$66\%$};
+    \node[anchor=west, font=\scriptsize, text=brick] at (axis cs:66.0, 6) {$64\%$};
+    \node[anchor=west, font=\scriptsize, text=brick] at (axis cs:66.0, 5) {$64\%$};
+    \node[anchor=west, font=\scriptsize, text=brick] at (axis cs:58.0, 4) {$56\%$};
+    \node[anchor=west, font=\scriptsize, text=brick] at (axis cs:58.0, 3) {$56\%$};
+    \node[anchor=west, font=\scriptsize, text=brick] at (axis cs:32.0, 2) {$30\%$};
+    \node[anchor=south west, font=\scriptsize, text=brick] at (axis cs:1.0, 1.15) {$<22\%$ ($<11/50$)};
+    \node[anchor=south, font=\scriptsize\bfseries, text=navy] at (axis cs:86.5, 1.18) {$\ge 73.3\%$ ($\ge 11/15$)};
+  \end{axis}
+
+\end{tikzpicture}
+\end{document}

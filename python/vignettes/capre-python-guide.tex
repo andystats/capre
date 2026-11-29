@@ -1,0 +1,257 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage[round]{natbib}
+\usepackage{microtype}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal]{hyperref}
+
+\definecolor{codebg}{HTML}{F5F6F2}
+\definecolor{codetext}{HTML}{242A29}
+\definecolor{tealaccent}{HTML}{075D65}
+\definecolor{navyaccent}{HTML}{17365D}
+\definecolor{goldaccent}{HTML}{8A6D3B}
+\definecolor{rustaccent}{HTML}{A83A10}
+
+\lstdefinestyle{pycapre}{
+  language=Python,
+  backgroundcolor=\color{codebg},
+  basicstyle=\ttfamily\footnotesize\color{codetext},
+  keywordstyle=\bfseries\color{navyaccent},
+  commentstyle=\itshape\color{gray},
+  stringstyle=\color{tealaccent},
+  frame=single,
+  framerule=0.4pt,
+  rulecolor=\color{gray!35},
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  upquote=true,
+  aboveskip=0.7em,
+  belowskip=0.7em
+}
+
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+
+\title{\textbf{Causal Price-Elastic Recourse in Python (\texttt{capre} v0.3.0):\\Graph Gating, Warped Effort Surfaces, and \texttt{SuperLearner} Bounds}}
+\author{Andrew Wilson\\Python Package Guide (\url{https://andystats.github.io/capre/})}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Inspired by Diverse Counterfactual Explanations (\texttt{DiCE}; \citealp{mothilal2020dice}) and microeconomic cost theory, the \texttt{capre} Python package translates clinical risk predictions into budget-feasible interventional care plans. While \texttt{DiCE} introduced portfolio diversity alongside user-configurable bounds and proximity weights, applying counterfactual search to electronic health records requires explicit \emph{causal graph constraints} (excluding non-causal surveillance counts and propagating upstream interventions through endogenous physiological mediators) together with \emph{workflow effort elasticity} (shared team initiation costs and nonlinear marginal effort) and \emph{counterfactual support diagnostics} \citep{king2006dangers,vanderlaan2007super}. This executed Python user guide presents the mathematical specification and \texttt{capre} API across two worked intensive care studies.
+\end{abstract}
+
+\section{Installation and Package Architecture}
+
+\texttt{capre} requires Python $\ge 3.10$ with \texttt{numpy}, \texttt{pandas}, and \texttt{scikit-learn}, and exposes six primary abstractions:
+\begin{itemize}
+  \item \texttt{DAGSpec}: Directed causal graph parser supporting \texttt{dagitty} import alongside partial-knowledge role tiers (\texttt{DAGSpec.from\_tiers}), ancestor identification $\mathrm{Anc}_G(Y)$, non-ancestor exclusion $\mathcal{D}_G$, and latent-confounding flags $\mathrm{Anc}_G^{\mathrm{conf}}(Y)$.
+  \item \texttt{LeverSpec} and \texttt{PriceTable}: Microeconomic disutility specification encoding shared workflow domain setup costs $\kappa_d$, directional marginal slopes $(c_j^+, c_j^-)$, convexity exponents $\gamma_j \ge 1$, and effort-isometric coordinate warping $z = \Psi_x(x')$.
+  \item \texttt{LinearStructuralModel}: Unit-level Abduct-Act-Predict structural equation fitter (\texttt{method="ridge"} or \texttt{"spline"}) preserving factual residuals across topological interventions.
+  \item \texttt{CapreSuperLearner} and \texttt{MahalanobisOverlapIndex}: Cross-validated multi-family risk ensemble with inter-learner dispersion $\sigma_{\mathrm{MD}}(x')$ and Gaussian-kernel Kish Effective Sample Size $\mathrm{ESS}(x')$.
+  \item \texttt{CapreExplainer}: Unified solver supporting \texttt{flat\_unpriced}, \texttt{flat\_priced}, \texttt{flat\_locked\_priced}, and \texttt{causal\_priced} (\texttt{CAPRE}) regimes, returning JSON-serializable recourse portfolios.
+\end{itemize}
+
+\section{Study 1: Causal Ancestor Gating and Effort-Isometric Warping}
+
+On the built-in two-pathway intensive care pressure-injury generator \texttt{make\_icu\_hapri\_demo(n=1200, seed=42)} ($850$ training stays, $350$ held-out test stays; out-of-bag Youden threshold $\tau^* = 0.270$, shift budget $B = 5.0$), \texttt{DAGSpec} partitions observed chart features into:
+\begin{itemize}
+  \item \textbf{Observed causal ancestors ($\mathrm{Anc}_G(Y)$):} \nolinkurl{bmi}, \nolinkurl{braden_mobility}, \nolinkurl{turning_q2h_pct}, \nolinkurl{enteral_nutrition_pct}, \nolinkurl{serum_albumin}, \nolinkurl{tissue_tolerance}.
+  \item \textbf{Excluded surveillance proxies ($\mathcal{D}_G$):} \nolinkurl{lab_count_48h}, \nolinkurl{lactate_draws_48h}.
+  \item \textbf{Confounded ancestors ($\mathrm{Anc}_G^{\mathrm{conf}}(Y)$):} \nolinkurl{braden_mobility}, \nolinkurl{enteral_nutrition_pct}, \nolinkurl{serum_albumin}, \nolinkurl{tissue_tolerance}, \nolinkurl{turning_q2h_pct}.
+\end{itemize}
+
+Importantly, \texttt{capre} never requires a complete pairwise clinical DAG (which would risk circularity when fine-grained physiological wiring is unknown). Calling \texttt{DAGSpec.from\_tiers(outcome="hapri", sinks=["lab\_count\_48h", "lactate\_draws\_48h"], baseline=["bmi"], levers=[...], mediators=["serum\_albumin", "tissue\_tolerance"])} encodes either sink-only exclusions (knowing solely that blood draws are downstream of illness) or coarse block tiers; by Frisch-Waugh-Lovell projection, linear Abduct-Act-Predict propagation of lever interventions $\mathrm{do}(A = a')$ on an edge-free mediator tier yields identically the same finite-sample counterfactual mediator state as any internal cascade $M_1 \to M_2$.
+
+\begin{lstlisting}[style=pycapre]
+from sklearn.ensemble import RandomForestClassifier
+from capre import CapreExplainer, LinearStructuralModel, make_icu_hapri_demo
+
+demo = make_icu_hapri_demo(n=1200, gamma_u=1.0, seed=42)
+train_df, test_df = demo.df.iloc[:850], demo.df.iloc[850:]
+
+rf_full = RandomForestClassifier(n_estimators=200, min_samples_leaf=12, random_state=42).fit(
+    train_df[list(demo.feature_columns)], train_df[demo.outcome]
+)
+rf_anc = RandomForestClassifier(n_estimators=200, min_samples_leaf=12, random_state=42).fit(
+    train_df[list(demo.ancestor_columns)], train_df[demo.outcome]
+)
+scm = LinearStructuralModel(demo.dag, outcome=demo.outcome, method="ridge").fit(train_df)
+
+explainer = CapreExplainer(
+    predict_proba_fn=lambda X: rf_full.predict_proba(X[list(demo.feature_columns)])[:, 1],
+    causal_predict_proba_fn=lambda X: rf_anc.predict_proba(X[list(demo.ancestor_columns)])[:, 1],
+    train_df=train_df, feature_columns=demo.feature_columns,
+    outcome=demo.outcome, price_table=demo.price_table, dag=demo.dag, scm=scm,
+)
+patient = test_df.iloc[123]
+res = explainer.explain(patient, threshold=0.270, budget=5.0, mode="causal_priced")
+\end{lstlisting}
+
+Table~\ref{tab:py_modes} compares all four solver regimes on a flagged low-mobility test stay (\texttt{test\_df.iloc[123]}: \texttt{braden\_mobility} $= 2$, \texttt{turning\_q2h\_pct} $= 62.8\%$, \texttt{lab\_count\_48h} $= 42$). Without a causal graph, \texttt{flat\_priced} exploits routine surveillance counts, whereas \texttt{causal\_priced} eliminates proxy shortcuts and restores mediated nursing leverage ($\mathrm{ICER} = 5.94$ effort units per event probability, overlap $\mathrm{ESS} = 88.1$ stays).
+
+\begin{table}[ht]
+\centering
+\small
+\caption{Four solver regimes evaluated in Python on one held-out ICU stay ($\tau^* = 0.270$, $B = 5.0$; \texttt{flat\_unpriced} reports standardized $L_1$ distance).}
+\label{tab:py_modes}
+\vspace{4pt}
+\begin{tabular}{llrrrp{0.35\textwidth}}
+\toprule
+Solver mode & Predictor & Before & After & Effort $C$ & Top candidate action \\
+\midrule
+\texttt{flat\_unpriced} & Full chart ($\hat{f}_{\mathrm{full}}$) & 0.444 & 0.243 & 1.34 ($L_1$) & \texttt{tissue\_tolerance}=-0.26, \texttt{serum\_albumin}=3.19, \texttt{lactate\_draws\_48h}=5 \\
+\texttt{flat\_priced} & Full chart ($\hat{f}_{\mathrm{full}}$) & 0.444 & 0.266 & 2.18 & \texttt{lactate\_draws\_48h}=5, \texttt{braden\_mobility}=3, \texttt{lab\_count\_48h}=35 \\
+\texttt{flat\_locked\_priced} & Ancestor ($\hat{f}_{\mathrm{Anc}}$) & 0.434 & n/a & n/a & No feasible plan $\le B$ \\
+\texttt{causal\_priced} & Ancestor ($\hat{f}_{\mathrm{Anc}}$) & 0.434 & 0.234 & 1.19 & \texttt{enteral\_nutrition\_pct}=90 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Within each shared workflow domain $d$ with initiation cost $\kappa_d$ (where co-delivered domain levers carry no extra per-lever setup), \texttt{PriceTable.elastic\_warp\_vector()} maps candidate shifts into effort-isometric coordinates
+\begin{equation}
+  z_j \;=\; \operatorname{sign}(x'_j - x_j)\sqrt{c_j^{\pm}\!\left(\frac{|x'_j - x_j|}{\sigma_j}\right)^{\gamma_j}},
+  \qquad
+  \kappa_d + \|z\|_2^2 \;=\; C(x \to x'_S) \;\le\; B,
+\end{equation}
+stretching high-elasticity directions outward into an equal-effort \emph{isochrone} ball \citep{tobler1993hiking}, while \texttt{CapreExplainer} diversifies returned candidates across clinical domains and distinct lever combinations.
+
+\section{Study 2: Addressing Model Dependence with \texttt{CapreSuperLearner}}
+
+To guard against single-learner extrapolation outside historical data support \citep{king2006dangers}, \texttt{CapreSuperLearner} stacks four functional families (penalized logistic regression, cubic-spline additive logistic regression, monotonic histogram gradient boosting, and regularized random forests) via out-of-fold log-loss minimization \citep{vanderlaan2007super}.
+
+\begin{lstlisting}[style=pycapre]
+from capre import CapreExplainer, CapreSuperLearner, LinearStructuralModel
+
+sl_anc = CapreSuperLearner(
+    feature_columns=demo.ancestor_columns, cv_folds=5,
+    monotonic_cst={"braden_mobility": -1, "turning_q2h_pct": -1, "enteral_nutrition_pct": -1},
+    seed=2026,
+).fit(train_df, train_df[demo.outcome])
+
+scm_spline = LinearStructuralModel(demo.dag, outcome=demo.outcome, method="spline").fit(train_df)
+explainer = CapreExplainer.from_superlearner(
+    causal_superlearner=sl_anc, train_df=train_df,
+    feature_columns=demo.feature_columns, outcome=demo.outcome,
+    price_table=demo.price_table, dag=demo.dag, scm=scm_spline,
+)
+res = explainer.explain(
+    patient, threshold=sl_anc.oof_youden_threshold(),
+    budget=5.0, lambda_md=0.5, min_overlap_ess=10.0,
+)
+\end{lstlisting}
+
+Table~\ref{tab:py_sl} reports the 5-fold cross-validated weights and held-out dispersion audit across $12$ flagged test admissions ($\tau^* = 0.304$), and Figure~\ref{fig:py_ray} plots the four learner trajectories along the leading \texttt{CAPRE} intervention ray. Across the $12$ flagged stays ($12/12$ flipped under \texttt{flat\_unpriced}, $11/12$ under conservative \texttt{CAPRE}), conservative \texttt{CAPRE} cuts mean inter-learner standard deviation $\sigma_{\mathrm{MD}}$ from $0.1534$ to $0.0485$ while maintaining median six-ancestor local support at $\mathrm{ESS} = 35.4$ (versus $4.2$ under \texttt{flat\_unpriced}) comparable training stays.
+
+\begin{table}[ht]
+\centering
+\small
+\caption{Five-fold cross-validated \texttt{CapreSuperLearner} weights on the six causal ancestors ($n = 850$ training stays).}
+\label{tab:py_sl}
+\vspace{4pt}
+\begin{tabular}{lrr}
+\toprule
+Candidate learner family & Simplex weight $w_k$ & Out-of-fold log-loss \\
+\midrule
+\texttt{elastic\_glm} & 0.333 & 0.3492 \\
+\texttt{additive\_gam} & 0.207 & 0.3648 \\
+\texttt{hist\_gbdt} & 0.190 & 0.3727 \\
+\texttt{regularized\_rf} & 0.271 & 0.3539 \\
+\midrule
+\textbf{SuperLearner ensemble} & \textbf{1.000} & \textbf{0.3508} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.84\textwidth,
+  height=6.2cm,
+  xlabel={Step along causal care bundle (\% from observed chart to proposed target)},
+  ylabel={Predicted pressure-injury probability},
+  xmin=0, xmax=100,
+  ymin=0, ymax=0.92,
+  grid=major,
+  grid style={gray!18},
+  legend pos=north east,
+  legend style={font=\scriptsize, draw=gray!30, fill=white},
+  tick label style={font=\footnotesize},
+  label style={font=\small}
+]
+\addplot[tealaccent, ultra thick] coordinates {(0.0,0.7999) (10.0,0.7744) (20.0,0.7266) (30.0,0.6943) (40.0,0.6627) (50.0,0.6246) (60.0,0.4570) (70.0,0.4238) (80.0,0.3409) (90.0,0.2488) (100.0,0.2148)};
+\addlegendentry{SuperLearner $\hat{p}_{\mathrm{SL}}$}
+
+\addplot[rustaccent, thick, densely dashed] coordinates {(0.0,0.8426) (10.0,0.8271) (20.0,0.7809) (30.0,0.7604) (40.0,0.7425) (50.0,0.7152) (60.0,0.5014) (70.0,0.4759) (80.0,0.3874) (90.0,0.2778) (100.0,0.2402)};
+\addlegendentry{Caution bound ($\lambda_{\mathrm{MD}}=0.5$)}
+
+\addplot[navyaccent, semithick] coordinates {(0.0,0.7465) (10.0,0.6869) (20.0,0.6222) (30.0,0.5542) (40.0,0.4854) (50.0,0.4179) (60.0,0.3539) (70.0,0.2947) (80.0,0.2413) (90.0,0.1943) (100.0,0.1539)};
+\addlegendentry{Elastic-net GLM}
+
+\addplot[teal!80!black, semithick, dashed] coordinates {(0.0,0.6913) (10.0,0.6656) (20.0,0.6378) (30.0,0.6066) (40.0,0.5713) (50.0,0.5311) (60.0,0.4854) (70.0,0.4341) (80.0,0.3776) (90.0,0.3179) (100.0,0.2581)};
+\addlegendentry{Cubic-spline GAM}
+
+\addplot[goldaccent, semithick, dotted] coordinates {(0.0,0.8976) (10.0,0.8976) (20.0,0.8689) (30.0,0.8638) (40.0,0.8638) (50.0,0.8536) (60.0,0.4227) (70.0,0.4227) (80.0,0.2835) (90.0,0.1931) (100.0,0.1893)};
+\addlegendentry{Monotonic GBDT}
+
+\addplot[violet!75!black, semithick, dashdotted] coordinates {(0.0,0.8799) (10.0,0.8785) (20.0,0.8227) (30.0,0.8143) (40.0,0.8092) (50.0,0.7889) (60.0,0.5861) (70.0,0.5754) (80.0,0.4755) (90.0,0.3020) (100.0,0.2747)};
+\addlegendentry{Regularized RF}
+
+\addplot[black!70, densely dashed] coordinates {(0,0.3041) (100,0.3041)};
+\addlegendentry{Alert threshold ($\tau^* = 0.304$)}
+\end{axis}
+\end{tikzpicture}
+\caption{Predicted pressure-injury probability across all four \texttt{CapreSuperLearner} functional families along the spline-propagated causal care bundle in Python, illustrating tight inter-learner agreement inside historical ICU data support ($\mathrm{ESS} = 28.4$ comparable stays).}
+\label{fig:py_ray}
+\end{figure}
+
+\begin{thebibliography}{9}
+\bibitem[Agniel et~al.(2018)]{agniel2018}
+Agniel, D., Kohane, I.~S., and Weber, G.~M. (2018).
+Biases in electronic health record data due to processes within the healthcare system.
+\emph{BMJ}, 361:k1479.
+
+\bibitem[Coleman et~al.(2014)]{coleman2014}
+Coleman, S., Nixon, J., Keen, J., Wilson, L., McGinnis, E., Dealey, C., Stubbs, N., Farrin, A., Dowding, D., Schols, J.~M., et~al. (2014).
+A new pressure ulcer conceptual framework.
+\emph{Journal of Advanced Nursing}, 70(10):2222--2234.
+
+\bibitem[Karimi et~al.(2021)]{karimi2021recourse}
+Karimi, A.-H., Sch{\"o}lkopf, B., and Valera, I. (2021).
+Algorithmic recourse: from counterfactual explanations to interventions.
+In \emph{Proceedings of ACM FAccT}, pages 353--362.
+
+\bibitem[King and Zeng(2006)]{king2006dangers}
+King, G. and Zeng, L. (2006).
+The dangers of extreme counterfactuals.
+\emph{Political Analysis}, 14(2):131--159.
+
+\bibitem[Mothilal et~al.(2020)]{mothilal2020dice}
+Mothilal, R.~K., Sharma, A., and Tan, C. (2020).
+Explaining machine learning classifiers through diverse counterfactual explanations.
+In \emph{Proceedings of ACM FAT*}, pages 607--617.
+
+\bibitem[Tobler(1993)]{tobler1993hiking}
+Tobler, W. (1993).
+Three presentations on geographical analysis and modeling.
+Technical Report 93-1, NCGIA.
+
+\bibitem[van~der Laan et~al.(2007)]{vanderlaan2007super}
+van~der Laan, M.~J., Polley, E.~C., and Hubbard, A.~E. (2007).
+Super learner.
+\emph{Statistical Applications in Genetics and Molecular Biology}, 6(1):Article 25.
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,178 @@
+\documentclass[border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,positioning,shapes.geometric}
+
+\definecolor{ink}{HTML}{111827}
+\definecolor{slate}{HTML}{52525B}
+\definecolor{navy}{HTML}{1B365D}
+\definecolor{brick}{HTML}{8B2635}
+
+\begin{document}
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  font=\small,
+  causal/.style={-{Stealth[length=4.6pt,width=3.4pt]}, draw=ink, line width=0.65pt},
+  intervene/.style={-{Stealth[length=4.8pt,width=3.6pt]}, draw=navy, line width=0.85pt},
+  confound/.style={-{Stealth[length=4.2pt,width=3.1pt]}, draw=slate, densely dashed, line width=0.52pt},
+  latentnode/.style={ellipse, draw=slate, densely dashed, line width=0.55pt, inner xsep=3.2pt, inner ysep=2.0pt, text=ink},
+  obsnode/.style={inner sep=2.2pt, text=ink},
+  collidernode/.style={rectangle, draw=ink, line width=0.6pt, inner xsep=4.0pt, inner ysep=2.6pt, text=ink}
+]
+
+  % ============================================================================
+  % PANEL (a): Classic Typographic Causal DAG (Pearl / Hernan & Robins style)
+  % ============================================================================
+  \node[anchor=west, font=\small\bfseries, text=ink] at (0.0, 6.48)
+    {(a) Two-Pathway ICU Causal Graph \& Extrema Collider};
+
+  % Latent nodes (dashed ellipses only; zero colored fills)
+  \node[latentnode] (Usev)  at (4.05, 5.28) {$U_{\mathrm{sev}}$};
+  \node[anchor=south, font=\scriptsize\itshape, text=slate] at (4.05, 5.64)
+    {latent shock, sedation, inflammation};
+
+  \node[latentnode] (Uload) at (2.10, 2.38) {$U_{\mathrm{load}}$};
+  \node[anchor=east, font=\scriptsize, text=slate, align=right] at (1.46, 2.38)
+    {mechanical\\[-1pt]boundary load};
+
+  \node[latentnode] (Utol)  at (4.15, 2.38) {$U_{\mathrm{tol}}$};
+  \node[anchor=west, font=\scriptsize, text=slate, align=left] at (4.76, 2.22)
+    {tissue\\[-1pt]tolerance};
+
+  \node[latentnode] (Z)     at (5.45, 3.85) {$Z$};
+  \node[anchor=west, font=\scriptsize, text=slate, align=left] at (5.84, 3.85)
+    {acute-phase\\[-1pt]state};
+
+  % Observed nodes (typographic math; conditioned recorded extremum boxed)
+  \node[obsnode] (XS) at (1.05, 3.92) {$X_S$};
+  \node[anchor=south, font=\scriptsize, text=navy, align=center] at (1.05, 4.22)
+    {bedside nursing \&\\[-1pt]nutrition ($\mathrm{do}$)};
+
+  \node[obsnode] (D) at (7.95, 3.85) {$D$};
+  \node[anchor=south, font=\scriptsize, text=ink, align=center] at (8.12, 4.24)
+    {order \& draw\\[-1pt]counts (48h)};
+
+  \node[collidernode] (Xmin) at (6.70, 2.42) {$X_{\min}$};
+  \node[anchor=north, font=\scriptsize, text=ink, align=center] at (6.70, 2.06)
+    {recorded 48h\\[-1pt]extremum};
+
+  \node[obsnode] (Y) at (3.15, 0.72) {$Y\;(\mathrm{HAPrI})$};
+
+  % Confounding arcs from U_sev (strictly planar, clear of all labels)
+  \draw[confound] (Usev.south west) -- (XS.north east);
+  \draw[confound] (Usev.south west) to[bend right=8] (Uload.north east);
+  \draw[confound] (Usev.south)      -- (Utol.north);
+  \draw[confound] (Usev.south east) -- (Z.north west);
+  \draw[confound] (Usev.east) to[bend left=10] (D.north west);
+
+  % Bedside intervention pathways (Coleman 2014 two proximal pathways)
+  \draw[intervene] (XS.south east) -- (Uload.north west);
+  \draw[intervene] (XS.east)       -- (Utol.north west);
+  \draw[intervene] (Uload.south east) -- (Y.north west);
+  \draw[intervene] (Utol.south west)  -- (Y.north east);
+
+  % Endogenous physiology & Efron (2011) extrema-ascertainment collider
+  \draw[causal] (Z.south west) -- (Utol.north east);
+  \draw[causal] (Z.south east) -- (Xmin.north west);
+  \draw[causal] (D.south west) -- (Xmin.north east);
+
+  % Crossed-out absent causal arrow D -/-> Y (sweeps cleanly below X_min label)
+  \draw[-{Stealth[length=4.4pt,width=3.2pt]}, draw=brick, densely dotted, line width=0.68pt]
+    (D.south east) .. controls (8.72, 1.48) and (7.10, 0.65) ..
+    coordinate[pos=0.60] (strike) (Y.east);
+  \draw[draw=brick, line width=0.8pt] ($(strike)+(-0.08,-0.14)$) -- ($(strike)+(0.04,0.14)$);
+  \draw[draw=brick, line width=0.8pt] ($(strike)+(0.02,-0.14)$)  -- ($(strike)+(0.14,0.14)$);
+  \node[anchor=north, font=\scriptsize, text=brick] at (6.30, 0.74)
+    {$D \notin \mathrm{Anc}_G(Y)$};
+
+  % Subtle vertical panel divider
+  \draw[draw=black!18, line width=0.4pt] (9.10, 0.30) -- (9.10, 6.60);
+
+  % ============================================================================
+  % PANEL (b): Classic Microeconomic Isoquant-Isocost Diagram (Mas-Colell style)
+  % ============================================================================
+  \node[anchor=west, font=\small\bfseries, text=ink] at (9.55, 6.48)
+    {(b) Iso-Risk Contours \& Convex Shift-Budget Tangency};
+
+  % Coordinate origin for Panel (b): O = (10.50, 1.05)
+  \begin{scope}[shift={(10.50, 1.05)}]
+    % Shaded feasible shift-budget set C(x -> x') <= B:
+    \fill[black!4]
+      (0,0)
+      -- plot[domain=0:4.328, samples=60] (\x, {max(0, 6.55 - 0.842014*exp(1.4*ln(max(\x,0.0001))))^(1/1.4)})
+      -- (4.328, 0) -- cycle;
+
+    % Axes (classic L-shaped black axes with outward ticks)
+    \draw[-{Stealth[length=4.8pt,width=3.5pt]}, draw=ink, line width=0.65pt] (0,0) -- (6.10, 0);
+    \draw[-{Stealth[length=4.8pt,width=3.5pt]}, draw=ink, line width=0.65pt] (0,0) -- (0, 4.85);
+
+    \foreach \xt in {1,2,3,4,5} {
+      \draw[draw=ink, line width=0.5pt] (\xt, 0) -- (\xt, -0.08)
+        node[below, font=\scriptsize, text=ink] {$\xt$};
+    }
+    \foreach \yt in {1,2,3,4} {
+      \draw[draw=ink, line width=0.5pt] (0, \yt) -- (-0.08, \yt)
+        node[left, font=\scriptsize, text=ink] {$\yt$};
+    }
+
+    \node[anchor=north, font=\footnotesize, text=ink] at (3.05, -0.44)
+      {Progressive mobilization ($\Delta x_1 / \sigma_1$)};
+    \node[anchor=south, rotate=90, font=\footnotesize, text=ink] at (-0.52, 2.42)
+      {Shear \& microclimate care ($\Delta x_2 / \sigma_2$)};
+
+    % Three strictly convex Iso-Risk Contours: (u + 0.6)(v + 0.6) = K
+    % 1. Higher residual risk R_1 > tau^* (K = 4.25, starts cleanly below C = C* label)
+    \draw[draw=slate!75, line width=0.5pt]
+      plot[domain=0.82:4.45, samples=55] (\x, {4.25/(\x + 0.60) - 0.60});
+    \node[anchor=west, font=\scriptsize, text=slate] at (4.48, 0.24)
+      {$\hat{R}^{\mathrm{do}} > \tau^*$};
+
+    % 2. Target threshold Iso-Risk Contour R^do(x') = tau^* (K = 7.00)
+    \draw[draw=navy, line width=0.95pt]
+      plot[domain=1.02:5.30, samples=65] (\x, {7.00/(\x + 0.60) - 0.60});
+    \node[anchor=west, font=\scriptsize\bfseries, text=navy] at (4.55, 0.90)
+      {$\hat{R}^{\mathrm{do}}(x') = \tau^*$};
+
+    % 3. Deeper risk contour R_2 < tau^* (K = 9.75, above shift budget B)
+    \draw[draw=slate!75, line width=0.5pt]
+      plot[domain=1.60:5.45, samples=55] (\x, {9.75/(\x + 0.60) - 0.60});
+    \node[anchor=west, font=\scriptsize, text=slate] at (4.80, 1.50)
+      {$\hat{R}^{\mathrm{do}} < \tau^*$};
+
+    % Outer Shift-Budget Frontier C(x -> x') = B (strictly concave to origin, gamma = 1.4)
+    \draw[draw=ink, line width=0.72pt]
+      plot[domain=0.001:4.328, samples=65] (\x, {(max(0, 6.55 - 0.842014*exp(1.4*ln(\x))))^(1/1.4)});
+    \node[anchor=south west, font=\scriptsize, text=ink] at (0.16, 4.18)
+      {Shift budget $C(x \to x') = B$};
+
+    % Optimal Minimum-Disutility Isocost C(x -> x*) = C* < B (exact tangency at E* = (2.20, 1.90))
+    \draw[draw=brick, densely dashed, line width=0.68pt]
+      plot[domain=0.001:3.568, samples=65] (\x, {(max(0, 4.99597 - 0.842014*exp(1.4*ln(\x))))^(1/1.4)});
+    \node[anchor=west, font=\scriptsize, text=brick] at (0.08, 2.76)
+      {$C = C^\star$};
+
+    % Coordinate drop lines and exact interior tangency optimum E* = (2.20, 1.90)
+    \draw[draw=slate, densely dotted, line width=0.48pt] (2.20, 0) -- (2.20, 1.90);
+    \draw[draw=slate, densely dotted, line width=0.48pt] (0, 1.90) -- (2.20, 1.90);
+    \fill[navy] (2.20, 1.90) circle (2.2pt);
+
+    % Tangency label with crisp leader line into clean upper-right whitespace
+    \draw[-{Stealth[length=3.8pt,width=2.8pt]}, draw=navy, line width=0.45pt]
+      (2.98, 3.60) -- (2.27, 1.99);
+    \node[anchor=west, font=\scriptsize, text=navy, align=left] at (3.00, 3.70)
+      {Optimum $x^\star$: $\mathrm{MRTS}_{1,2} = \dfrac{\partial C / \partial x'_1}{\partial C / \partial x'_2}$};
+
+    % Factual patient endowment & proxy deadweight note at origin (0,0) inside open left channel
+    \fill[white] (0,0) circle (2.3pt);
+    \draw[draw=brick, line width=0.8pt] (0,0) circle (2.3pt);
+    \draw[-{Stealth[length=3.6pt,width=2.6pt]}, draw=brick, line width=0.45pt]
+      (0.32, 0.30) -- (0.09, 0.06);
+    \node[anchor=west, font=\scriptsize, text=brick, align=left] at (0.34, 0.40)
+      {Factual $x$\\[-1pt]($\Delta D$: $\Delta\hat{R}^{\mathrm{do}}\!=\!0$)};
+  \end{scope}
+
+\end{tikzpicture}
+\end{document}

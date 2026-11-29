@@ -1,0 +1,38 @@
+# Byte-compiled / caches / environments
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+dist/
+build/
+
+# R artifacts
+.Rhistory
+.RData
+.Rproj.user/
+*.Rcheck/
+*.tar.gz
+
+# Lean build cache
+theory/lean4/.lake/
+
+# LaTeX build intermediates (keep .tex, .bib, and optional overleaf zip)
+manuscript/*.aux
+manuscript/*.bbl
+manuscript/*.blg
+manuscript/*.fdb_latexmk
+manuscript/*.fls
+manuscript/*.log
+manuscript/*.out
+manuscript/*.toc
+manuscript/main.pdf
+
+# Patient-level / restricted clinical extracts (never commit MIMIC row-level files)
+data/local/
+*.rds
+*.parquet
+*patient_rows*.csv
+*counterfactuals_rowlevel*.csv
+.env
+.env.*

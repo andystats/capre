@@ -1,0 +1,581 @@
+"""Core data contracts for CAPRE (Causal Price-Elastic Recourse): DAG specifications,
+directional convex action pricing, elastic coordinate warping, and recourse outputs."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+import json
+import math
+import re
+from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
+
+FrozenSetStr = frozenset
+
+
+@dataclass(frozen=True)
+class DAGSpec:
+    """Directed acyclic graph over observed and optional latent variables."""
+
+    nodes: Tuple[str, ...]
+    edges: Tuple[Tuple[str, str], ...]
+    latent_nodes: FrozenSetStr = field(default_factory=frozenset)
+
+    def __post_init__(self) -> None:
+        node_set = set(self.nodes)
+        for u, v in self.edges:
+            if u not in node_set or v not in node_set:
+                raise ValueError(f"Edge ({u!r}, {v!r}) references node outside DAGSpec.nodes.")
+            if u == v:
+                raise ValueError(f"Self-loop on {u!r} is not allowed in DAGSpec.")
+        _ = self.topological_order()
+
+    @classmethod
+    def from_edges(
+        cls,
+        edges: Iterable[Tuple[str, str]],
+        nodes: Optional[Iterable[str]] = None,
+        latent_nodes: Optional[Iterable[str]] = None,
+    ) -> "DAGSpec":
+        cleaned_edges: List[Tuple[str, str]] = []
+        for u, v in edges:
+            if u is None or v is None:
+                raise ValueError("DAGSpec edge endpoints must not be None.")
+            su, sv = str(u).strip(), str(v).strip()
+            if not su or not sv:
+                raise ValueError(f"DAGSpec edge endpoints must be non-empty strings; got ({u!r}, {v!r}).")
+            cleaned_edges.append((su, sv))
+        edge_list = tuple(dict.fromkeys(cleaned_edges))
+        node_set: Set[str] = {str(n).strip() for n in (nodes or ()) if n is not None and str(n).strip()}
+        for u, v in edge_list:
+            node_set.add(u)
+            node_set.add(v)
+        latents = frozenset(str(n).strip() for n in (latent_nodes or ()) if n is not None and str(n).strip())
+        node_set |= set(latents)
+        return cls(nodes=tuple(sorted(node_set)), edges=edge_list, latent_nodes=latents)
+
+    @classmethod
+    def from_dagitty(cls, text: str) -> "DAGSpec":
+        if not isinstance(text, str):
+            raise ValueError("Expected a DAGitty string in DAGSpec.from_dagitty.")
+        uncommented = "\n".join(
+            ln for ln in text.splitlines() if not ln.strip().startswith(("#", "//"))
+        ).strip()
+        if re.match(r"^(pdag|mag|pag|digraph)\b", uncommented, flags=re.IGNORECASE):
+            raise ValueError("Only 'dag { ... }' specifications are supported in DAGSpec.from_dagitty.")
+        body = re.sub(r"^\s*dag\s*\{|\}\s*$", "", uncommented, flags=re.IGNORECASE | re.DOTALL)
+        if "{" in body or "}" in body:
+            raise ValueError(
+                "Grouped brace syntax '{a b} -> c' is not supported; expand edges explicitly."
+            )
+        edges: List[Tuple[str, str]] = []
+        nodes: Set[str] = set()
+        latents: Set[str] = set()
+
+        for raw_line in re.split(r"[;\n]+", body):
+            line = raw_line.strip()
+            if not line or line.startswith("#") or line.startswith("//"):
+                continue
+            if re.match(r"^bb\s*=", line, flags=re.IGNORECASE):
+                continue
+
+            for m in re.finditer(r"([A-Za-z0-9_.-]+)\s*\[[^\]]*\blatent\b[^\]]*\]", line, flags=re.IGNORECASE):
+                latents.add(m.group(1))
+
+            clean = re.sub(r"\[[^\]]*\]", " ", line).strip()
+            if not clean:
+                continue
+            if re.search(r"(?<!<)--(?!>)", clean):
+                raise ValueError(f"Undirected '--' edges are not supported in DAGSpec.from_dagitty: {raw_line!r}")
+
+            tokens = re.split(r"\s*(<->|->|<-)\s*", clean)
+            if len(tokens) == 1:
+                tok = tokens[0].split()[0]
+                if "=" not in tok:
+                    nodes.add(tok)
+                continue
+
+            operands = [t.strip() for t in tokens[0::2]]
+            ops = tokens[1::2]
+            if any(not opnd or len(opnd.split()) != 1 for opnd in operands):
+                raise ValueError(f"Ambiguous or malformed DAGitty edge statement: {raw_line!r}")
+
+            for idx, op in enumerate(ops):
+                lhs, rhs = operands[idx], operands[idx + 1]
+                if op == "->":
+                    edges.append((lhs, rhs))
+                elif op == "<-":
+                    edges.append((rhs, lhs))
+                elif op == "<->":
+                    a, b = sorted((lhs, rhs))
+                    u_name = f"_U_{a}_{b}"
+                    latents.add(u_name)
+                    edges.append((u_name, lhs))
+                    edges.append((u_name, rhs))
+
+        return cls.from_edges(edges=edges, nodes=nodes, latent_nodes=latents)
+
+    @classmethod
+    def from_tiers(
+        cls,
+        outcome: str,
+        *,
+        sinks: Optional[Iterable[str]] = None,
+        features: Optional[Iterable[str]] = None,
+        baseline: Optional[Iterable[str]] = None,
+        levers: Optional[Iterable[str]] = None,
+        mediators: Optional[Iterable[str]] = None,
+        latent_severity: bool = False,
+    ) -> "DAGSpec":
+        """Construct a conservative partial-knowledge DAG from coarse role tiers without full internal wiring.
+
+        Supports two partial-knowledge regimes that avoid circular full-DAG assumptions:
+          1. Sink-only exclusion: supply `outcome`, `features`, and `sinks` (variables known to be
+             downstream of illness/recording, such as blood-draw tallies). All other features are
+             retained as conservative candidate ancestors without assuming internal edges.
+          2. Block-tier ordering: partition observed features into `baseline` (W), actionable `levers` (A),
+             endogenous `mediators` (M, with zero internal M -> M edges required by reduced-form invariance),
+             and downstream `sinks` (D).
+        """
+        if not isinstance(outcome, str) or not outcome.strip():
+            raise ValueError("outcome must be a non-empty string in DAGSpec.from_tiers.")
+        out_node = outcome.strip()
+
+        def _clean_tier(items: Optional[Iterable[str]], label: str) -> List[str]:
+            res: List[str] = []
+            for raw in items or ():
+                if raw is None or not str(raw).strip():
+                    raise ValueError(f"Empty or None node name in {label}.")
+                nm = str(raw).strip()
+                if nm not in res:
+                    res.append(nm)
+            return res
+
+        sink_list = _clean_tier(sinks, "sinks")
+        base_list = _clean_tier(baseline, "baseline")
+        lever_list = _clean_tier(levers, "levers")
+        med_list = _clean_tier(mediators, "mediators")
+        feat_list = _clean_tier(features, "features")
+
+        named_tiers = [("outcome", [out_node]), ("sinks", sink_list), ("baseline", base_list), ("levers", lever_list), ("mediators", med_list)]
+        seen_owner: Dict[str, str] = {}
+        for t_name, t_nodes in named_tiers:
+            for nm in t_nodes:
+                if nm in seen_owner:
+                    raise ValueError(f"Node {nm!r} appears in both {seen_owner[nm]!r} and {t_name!r} in DAGSpec.from_tiers.")
+                seen_owner[nm] = t_name
+
+        for nm in feat_list:
+            if nm not in seen_owner:
+                lever_list.append(nm)
+                seen_owner[nm] = "levers"
+
+        if not (sink_list or base_list or lever_list or med_list):
+            raise ValueError("DAGSpec.from_tiers requires at least one feature across sinks, baseline, levers, or mediators.")
+
+        edges: List[Tuple[str, str]] = []
+        nodes: Set[str] = {out_node, *sink_list, *base_list, *lever_list, *med_list}
+        latents: Set[str] = set()
+
+        for u in [*base_list, *lever_list]:
+            for m in med_list:
+                edges.append((u, m))
+            edges.append((u, out_node))
+        for m in med_list:
+            edges.append((m, out_node))
+
+        if latent_severity:
+            u_lat = "U_severity" if "U_severity" not in nodes else "_U_tier_severity"
+            latents.add(u_lat)
+            nodes.add(u_lat)
+            for target in [*lever_list, *med_list, *sink_list, out_node]:
+                edges.append((u_lat, target))
+
+        return cls.from_edges(edges=edges, nodes=nodes, latent_nodes=latents)
+
+    def _require_node(self, node: str) -> None:
+        if node not in self.nodes:
+            raise ValueError(f"Node {node!r} is not present in DAGSpec.nodes.")
+
+    def parents(self, node: str, observed_only: bool = False) -> List[str]:
+        self._require_node(node)
+        ps = [u for u, v in self.edges if v == node]
+        if observed_only:
+            ps = [u for u in ps if u not in self.latent_nodes]
+        return sorted(set(ps))
+
+    def children(self, node: str, observed_only: bool = False) -> List[str]:
+        self._require_node(node)
+        cs = [v for u, v in self.edges if u == node]
+        if observed_only:
+            cs = [v for v in cs if v not in self.latent_nodes]
+        return sorted(set(cs))
+
+    def ancestors(self, node: str, observed_only: bool = False) -> Set[str]:
+        self._require_node(node)
+        visited: Set[str] = set()
+        stack = list(self.parents(node, observed_only=False))
+        while stack:
+            cur = stack.pop()
+            if cur in visited:
+                continue
+            visited.add(cur)
+            stack.extend(self.parents(cur, observed_only=False))
+        visited.discard(node)
+        if observed_only:
+            visited -= set(self.latent_nodes)
+        return visited
+
+    def descendants(self, node: str, observed_only: bool = False) -> Set[str]:
+        self._require_node(node)
+        visited: Set[str] = set()
+        stack = list(self.children(node, observed_only=False))
+        while stack:
+            cur = stack.pop()
+            if cur in visited:
+                continue
+            visited.add(cur)
+            stack.extend(self.children(cur, observed_only=False))
+        visited.discard(node)
+        if observed_only:
+            visited -= set(self.latent_nodes)
+        return visited
+
+    def non_ancestors(self, outcome: str, observed_only: bool = True) -> Set[str]:
+        anc = self.ancestors(outcome, observed_only=False)
+        pool = set(self.nodes) - {outcome} - anc
+        if observed_only:
+            pool -= set(self.latent_nodes)
+        return pool
+
+    def confounded_ancestors(self, outcome: str) -> Set[str]:
+        """Return observed outcome ancestors sharing a latent backdoor ancestor with `outcome`."""
+        obs_anc = self.ancestors(outcome, observed_only=True)
+        if not self.latent_nodes or not obs_anc:
+            return set()
+        flagged: Set[str] = set()
+        for x in obs_anc:
+            x_latents = self.ancestors(x, observed_only=False) & set(self.latent_nodes)
+            if not x_latents:
+                continue
+            cut_dag = DAGSpec(
+                nodes=self.nodes,
+                edges=tuple((u, v) for u, v in self.edges if u != x),
+                latent_nodes=self.latent_nodes,
+            )
+            out_latents_cut = cut_dag.ancestors(outcome, observed_only=False) & set(self.latent_nodes)
+            if x_latents & out_latents_cut:
+                flagged.add(x)
+        return flagged
+
+    def topological_order(self, observed_only: bool = False) -> List[str]:
+        in_deg: Dict[str, int] = {n: 0 for n in self.nodes}
+        adj: Dict[str, List[str]] = {n: [] for n in self.nodes}
+        for u, v in self.edges:
+            adj[u].append(v)
+            in_deg[v] += 1
+        ready = sorted([n for n, d in in_deg.items() if d == 0])
+        order: List[str] = []
+        while ready:
+            u = ready.pop(0)
+            order.append(u)
+            for v in sorted(adj[u]):
+                in_deg[v] -= 1
+                if in_deg[v] == 0:
+                    ready.append(v)
+                    ready.sort()
+        if len(order) != len(self.nodes):
+            raise ValueError("Graph contains a directed cycle; DAGSpec requires acyclicity.")
+        if observed_only:
+            order = [n for n in order if n not in self.latent_nodes]
+        return order
+
+
+@dataclass(frozen=True)
+class LeverSpec:
+    """Actionability, directional disutility, and elastic coordinate map for one feature."""
+
+    feature: str
+    modifiable: bool = True
+    setup_cost: float = 0.0
+    cost_up: float = 1.0
+    cost_down: float = 1.0
+    convexity: float = 1.0
+    bounds: Tuple[float, float] = (-math.inf, math.inf)
+    step: Optional[float] = None
+    domain: str = "general"
+    rationale: str = ""
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.feature, str) or not self.feature.strip():
+            raise ValueError("LeverSpec.feature must be a non-empty string.")
+        if (
+            math.isnan(self.setup_cost)
+            or math.isnan(self.cost_up)
+            or math.isnan(self.cost_down)
+            or self.setup_cost < 0
+            or self.cost_up < 0
+            or self.cost_down < 0
+        ):
+            raise ValueError(f"Costs must be non-negative and non-NaN on LeverSpec({self.feature!r}).")
+        if math.isinf(self.setup_cost):
+            raise ValueError(f"setup_cost must be finite on LeverSpec({self.feature!r}).")
+        if self.convexity <= 0 or not math.isfinite(self.convexity):
+            raise ValueError(f"Convexity exponent must be finite and > 0 on LeverSpec({self.feature!r}).")
+        if (
+            len(self.bounds) != 2
+            or math.isnan(self.bounds[0])
+            or math.isnan(self.bounds[1])
+            or self.bounds[0] > self.bounds[1]
+        ):
+            raise ValueError(f"Invalid bounds {self.bounds} on LeverSpec({self.feature!r}).")
+        if self.step is not None and (not math.isfinite(self.step) or self.step <= 0):
+            raise ValueError(f"step must be None or a positive finite float on LeverSpec({self.feature!r}).")
+
+    def is_nontrivial_move(self, x_from: float, x_to: float, scale: float = 1.0, tol: float = 1e-7) -> bool:
+        unit = 1.0 if (not math.isfinite(scale) or scale <= 1e-12) else float(scale)
+        return abs(float(x_to) - float(x_from)) / unit > tol
+
+    def variable_cost(
+        self,
+        x_from: float,
+        x_to: float,
+        scale: float = 1.0,
+        tol: float = 1e-7,
+    ) -> float:
+        unit = 1.0 if (not math.isfinite(scale) or scale <= 1e-12) else float(scale)
+        raw_diff = float(x_to) - float(x_from)
+        if abs(raw_diff) / unit <= tol:
+            return 0.0
+        if not self.modifiable:
+            return math.inf
+        lo, hi = self.bounds
+        if float(x_to) < lo - tol * unit or float(x_to) > hi + tol * unit:
+            return math.inf
+        delta = raw_diff / unit
+        mag = abs(delta) ** float(self.convexity)
+        slope = self.cost_up if delta > 0 else self.cost_down
+        if math.isinf(slope):
+            return math.inf
+        return float(slope) * mag
+
+    def transition_cost(
+        self,
+        x_from: float,
+        x_to: float,
+        scale: float = 1.0,
+        tol: float = 1e-7,
+        include_setup: bool = True,
+    ) -> float:
+        if not self.is_nontrivial_move(x_from, x_to, scale=scale, tol=tol):
+            return 0.0
+        vc = self.variable_cost(x_from, x_to, scale=scale, tol=tol)
+        if math.isinf(vc):
+            return math.inf
+        return (float(self.setup_cost) if include_setup else 0.0) + vc
+
+    def elastic_coordinate(
+        self,
+        x_from: float,
+        x_to: float,
+        scale: float = 1.0,
+        tol: float = 1e-7,
+    ) -> float:
+        """Effort-isometric coordinate warp Psi_{x,j}(x'_j).
+
+        Maps variable disutility into Euclidean squared norm so ||z||_2^2 equals
+        total variable effort sum_j c_j^+- (|x'_j - x_j|/sigma_j)^{gamma_j}.
+        Infeasible or forbidden directions map to +-inf.
+        """
+        vc = self.variable_cost(x_from, x_to, scale=scale, tol=tol)
+        if vc == 0.0:
+            return 0.0
+        sgn = 1.0 if float(x_to) >= float(x_from) else -1.0
+        if math.isinf(vc):
+            return sgn * math.inf
+        return sgn * math.sqrt(vc)
+
+
+@dataclass
+class PriceTable:
+    """Collection of LeverSpecs with scope-subadditive cost and elastic-warp evaluation."""
+
+    levers: Dict[str, LeverSpec]
+    domain_setup_costs: Dict[str, float] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        for dom, val in self.domain_setup_costs.items():
+            if not isinstance(dom, str) or not dom.strip() or not math.isfinite(float(val)) or float(val) < 0:
+                raise ValueError(f"Invalid domain_setup_costs entry {dom!r}: {val!r}; expected finite >= 0.")
+
+    @classmethod
+    def from_list(
+        cls,
+        items: Sequence[LeverSpec],
+        domain_setup_costs: Optional[Dict[str, float]] = None,
+    ) -> "PriceTable":
+        seen: Set[str] = set()
+        lever_map: Dict[str, LeverSpec] = {}
+        for item in items:
+            if item.feature in seen:
+                raise ValueError(f"Duplicate LeverSpec for feature {item.feature!r} in PriceTable.from_list.")
+            seen.add(item.feature)
+            lever_map[item.feature] = item
+        return cls(
+            lever_map,
+            domain_setup_costs=dict(domain_setup_costs or {}),
+        )
+
+    def get(self, feature: str) -> LeverSpec:
+        if feature in self.levers:
+            return self.levers[feature]
+        return LeverSpec(feature=feature, modifiable=False, cost_up=math.inf, cost_down=math.inf)
+
+    def total_cost(
+        self,
+        factual: Dict[str, float],
+        actions: Dict[str, float],
+        scale_by: Optional[Dict[str, float]] = None,
+    ) -> float:
+        total = 0.0
+        activated_domains: Set[str] = set()
+        for feat, target in actions.items():
+            if feat not in factual:
+                raise KeyError(f"Feature {feat!r} is missing from factual state.")
+            x0, x1 = float(factual[feat]), float(target)
+            if math.isnan(x0) or math.isnan(x1):
+                raise ValueError(f"Non-missing factual and target values are required for {feat!r}.")
+            spec = self.get(feat)
+            raw_scale = float((scale_by or {}).get(feat, 1.0))
+            if not spec.is_nontrivial_move(x0, x1, scale=raw_scale):
+                continue
+            shared_domain = spec.domain in self.domain_setup_costs
+            c = spec.transition_cost(
+                x0,
+                x1,
+                scale=raw_scale,
+                include_setup=not shared_domain,
+            )
+            if math.isinf(c):
+                return math.inf
+            if shared_domain:
+                activated_domains.add(spec.domain)
+            total += c
+        for dom in activated_domains:
+            total += float(self.domain_setup_costs[dom])
+        return total
+
+    def elastic_warp_vector(
+        self,
+        factual: Dict[str, float],
+        candidate: Dict[str, float],
+        scale_by: Optional[Dict[str, float]] = None,
+        allowed_features: Optional[Set[str]] = None,
+    ) -> Dict[str, float]:
+        """Map candidate state x' into effort-isometric coordinates z = Psi_x(x')."""
+        out: Dict[str, float] = {}
+        for feat, x0 in factual.items():
+            x1 = float(candidate.get(feat, x0))
+            if allowed_features is not None and feat not in allowed_features:
+                out[feat] = 0.0
+                continue
+            spec = self.get(feat)
+            sc = (scale_by or {}).get(feat, 1.0)
+            out[feat] = spec.elastic_coordinate(float(x0), x1, scale=float(sc))
+        return out
+
+
+@dataclass
+class CounterfactualOption:
+    actions: Dict[str, float]
+    propagated_state: Dict[str, float]
+    risk_before: float
+    risk_after: float
+    total_cost: float
+    domains: Tuple[str, ...]
+    descent_curve: List[float] = field(default_factory=list)
+    model_disagreement: float = 0.0
+    overlap_ess: Optional[float] = None
+
+    @property
+    def risk_reduction(self) -> float:
+        return float(self.risk_before) - float(self.risk_after)
+
+    @property
+    def icer(self) -> float:
+        """Incremental cost-effectiveness ratio: effort units per absolute risk point reduced."""
+        drop = self.risk_reduction
+        if drop <= 1e-12:
+            return math.inf
+        return float(self.total_cost) / drop
+
+    def net_benefit(self, willingness_to_work: float) -> float:
+        """Net Clinical Benefit in effort units: W_Y * (risk_before - risk_after) - total_cost."""
+        w_val = float(willingness_to_work)
+        if not math.isfinite(w_val) or w_val < 0:
+            raise ValueError("willingness_to_work must be finite and non-negative.")
+        return w_val * self.risk_reduction - float(self.total_cost)
+
+
+def _json_num(val: Optional[float], ndigits: int) -> Optional[float]:
+    if val is None:
+        return None
+    f = float(val)
+    if not math.isfinite(f):
+        return None
+    return round(f, ndigits)
+
+
+@dataclass
+class RecourseResult:
+    mode: str
+    threshold: float
+    budget: float
+    risk_before: float
+    already_below_threshold: bool
+    admissible_levers: List[str]
+    rejected_non_ancestors: List[str]
+    confounded_ancestors: List[str]
+    causal_shap_attributions: Dict[str, float]
+    options: List[CounterfactualOption]
+
+    def to_dict(self, factual: Optional[Dict[str, float]] = None) -> dict:
+        return {
+            "mode": self.mode,
+            "threshold": _json_num(self.threshold, 6),
+            "budget": _json_num(self.budget, 6),
+            "risk_before": _json_num(self.risk_before, 6),
+            "already_below_threshold": bool(self.already_below_threshold),
+            "admissible_levers": list(self.admissible_levers),
+            "rejected_non_ancestors": list(self.rejected_non_ancestors),
+            "confounded_ancestors": list(self.confounded_ancestors),
+            "causal_shap_attributions": {
+                k: _json_num(v, 6) for k, v in self.causal_shap_attributions.items()
+            },
+            "options": [
+                {
+                    "actions": {k: _json_num(v, 4) for k, v in opt.actions.items()},
+                    "propagated_mediator_levels": {
+                        k: _json_num(v, 4)
+                        for k, v in opt.propagated_state.items()
+                        if k not in opt.actions
+                        and (factual is None or abs(float(v) - float(factual.get(k, v))) > 1e-7)
+                    },
+                    "risk_before": _json_num(opt.risk_before, 6),
+                    "risk_after": _json_num(opt.risk_after, 6),
+                    "model_disagreement": _json_num(opt.model_disagreement, 6),
+                    "overlap_ess": _json_num(opt.overlap_ess, 2),
+                    "icer": _json_num(opt.icer, 4),
+                    "total_cost": _json_num(opt.total_cost, 4),
+                    "domains": list(opt.domains),
+                    "descent_curve": [_json_num(p, 5) for p in opt.descent_curve],
+                }
+                for opt in opt_list(self.options)
+            ],
+        }
+
+    def to_json(self, indent: int = 2) -> str:
+        return json.dumps(self.to_dict(), indent=indent, allow_nan=False)
+
+
+def opt_list(options: Sequence[CounterfactualOption]) -> Sequence[CounterfactualOption]:
+    return options

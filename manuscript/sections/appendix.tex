@@ -1,0 +1,76 @@
+\appendix
+
+\section{Proofs of Structural, Warping, and Graph-Refinement Propositions}
+\label{app:proofs}
+
+\subsection{Proof of Proposition~\ref{prop:goodhart} and Corollary~\ref{cor:confounded}}
+
+Let $\mathcal{M} = \langle U, V \cup \{Y\}, \mathcal{F}, P(U) \rangle$ be a structural causal model inducing acyclic graph $G$. Partition $V$ into $\mathrm{Anc}_G(Y)$ and $\mathcal{D}_G = V \setminus \mathrm{Anc}_G(Y)$.
+
+\begin{proof}[Proof of Proposition~\ref{prop:goodhart}]
+Consider any candidate vector $x'$ satisfying $x'_{-D} \neq x_{-D}$ and $f^*(x') \le \tau^*$. By the strict cost-gap hypothesis, the proxy-only perturbation $x^{(d^*)} = (x_{-D}, d^*)$ achieves $f^*(x^{(d^*)}) \le \tau^*$ at strictly lower disutility $C(x \to x^{(d^*)}) = C_D(x_D \to d^*) < C(x \to x')$. Every global minimizer $\tilde{x}$ of $\min_{x' : f^*(x') \le \tau^*} C(x \to x')$ therefore satisfies $\tilde{x}_{-D} = x_{-D}$. Under $\mathrm{do}(X = \tilde{x})$ with $\tilde{x}_{-D} = x_{-D}$, the truncated structural model replaces $g_D$ by constant $\tilde{x}_D$ while leaving every structural equation $g_v$ for $v \in \mathrm{Anc}_G(Y) \cup \{Y\}$ untouched, because $D \in \mathcal{D}_G$ cannot be a parent of any node in $\mathrm{Anc}_G(Y) \cup \{Y\}$. Consequently, for every background realization $u$ consistent with $X(u) = x$, $Y^{\mathrm{do}(X = \tilde{x})}(u) = Y(u)$, and because $f^*(x) = P(Y = 1 \mid X = x) > \tau^*$ for the Bayes predictor on a flagged patient, $P(Y^{\mathrm{do}(X = \tilde{x})} = 1 \mid X = x) = P(Y = 1 \mid X = x) > \tau^*$. A 4-node discrete structural witness separating classifier flips on \texttt{LabCount} from $\mathrm{do}$-interventions on \texttt{Mobility} is verified in \nolinkurl{theory/lean4/CapreFormal.lean} (\nolinkurl{icu_goodhart_trap_and_do_resolution}).
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:confounded}]
+Suppose $A \in \mathrm{Anc}_G^{\mathrm{conf}}(Y)$ shares an unobserved ancestor $U_{\mathrm{sev}}$ with mediator $M = \beta_A A + \gamma_U U_{\mathrm{sev}} + \varepsilon_M$ ($\varepsilon_M \perp (A, U_{\mathrm{sev}})$). Population least squares of $M$ on $A$ yields slope $\beta_A + \gamma_U \mathrm{Cov}(A, U_{\mathrm{sev}}) / \mathrm{Var}(A)$, which differs from causal slope $\beta_A$ whenever $\gamma_U \mathrm{Cov}(A, U_{\mathrm{sev}}) \neq 0$. Similarly, for $Y = \mathbf{1}(h(X_{\mathrm{Anc}}, U_{\mathrm{sev}}, \varepsilon_Y) > 0)$ with $h$ strictly increasing in $U_{\mathrm{sev}}$, the observational predictor $f_{\mathrm{Anc}}(x'_{\mathrm{Anc}}) = \int P(Y = 1 \mid x'_{\mathrm{Anc}}, u) \, dP(u \mid X_{\mathrm{Anc}} = x'_{\mathrm{Anc}})$ integrates over the shifted conditional distribution $P(U_{\mathrm{sev}} \mid X_{\mathrm{Anc}} = x'_{\mathrm{Anc}})$ rather than the factual posterior $P(U_{\mathrm{sev}} \mid X = x)$. When healthier values of $A$ are negatively associated with severity ($\mathrm{Cov}(A, U_{\mathrm{sev}}) < 0$, e.g.\ under first-order stochastic dominance), shifting $A \to a'$ shifts $P(U_{\mathrm{sev}} \mid X_{\mathrm{Anc}} = x'_{\mathrm{Anc}})$ toward lower values of $U_{\mathrm{sev}}$ and exaggerates apparent risk reduction relative to $P(Y^{\mathrm{do}(A = a')} = 1 \mid X = x)$.
+\end{proof}
+
+\subsection{Proof of Proposition~\ref{prop:warp} and Supergraph Refinement Trade-Offs}
+
+\begin{proof}[Proof of Proposition~\ref{prop:warp}]
+Within shared workflow domain $d$ ($B > \kappa_d \ge 0$), co-delivered levers $j \in S_d \subseteq \mathrm{Anc}_G(Y)$ incur no additional per-lever setup ($\kappa_j = 0$). On any orthant where $0 < c_j^\pm < +\infty$ and $\gamma_j > 0$, the component map $u \mapsto \operatorname{sign}(u) \sqrt{c_j^{\operatorname{sign}(u)} |u|^{\gamma_j}}$ is continuous and strictly increasing with explicit continuous inverse $x'_j = x_j + \operatorname{sign}(z_j) \sigma_j (z_j^2 / c_j^{\operatorname{sign}(z_j)})^{1/\gamma_j}$ (restricting to $[0, \infty)$ on coordinates where the opposite direction carries $+\infty$). Squaring each coordinate yields $z_j^2 = c_j^+ ((x'_j - x_j)_+ / \sigma_j)^{\gamma_j} + c_j^- ((x_j - x'_j)_+ / \sigma_j)^{\gamma_j}$. For any nonzero perturbation $x'_{S_d} \neq x_{S_d}$ ($z \neq 0$), domain $d$ is activated and $\kappa_d + \sum_{j \in S_d} z_j^2 = C(x \to x'_{S_d})$ (at $z = 0$, $C(x \to x) = 0$, whereas flagged patients with $\tilde{R}_x(0) > \tau^*$ require $z \neq 0$). Substituting $x'_{S_d} = \Psi_x^{-1}(z)$ into $\min_{x'_{S_d} \neq x_{S_d}} C(x \to x'_{S_d})$ subject to $\hat{R}^{\mathrm{do}}(x'_{S_d}) \le \tau^*$ and $C \le B$ yields $\kappa_d + \min_{0 < \|z\|_2^2 \le B - \kappa_d} \{ \|z\|_2^2 : \tilde{R}_x(z) \le \tau^* \}$, whose minimizers coincide with $\arg\min \{ \|z\|_2 : \tilde{R}_x(z) \le \tau^*,\; 0 < \|z\|_2 \le \sqrt{B - \kappa_d} \}$. Discrete bundle reduction and zero-projected non-ancestor invariance are verified over finite lists in \nolinkurl{CapreFormal.lean} (\nolinkurl{elasticBall_iff_cost}, \nolinkurl{nonAncestor_zero_warp_invariant}).
+\end{proof}
+
+\paragraph{Supergraph deletion monotonicity, block-tier reduced-form invariance, and forward covariate addition.}
+Let $H_0 \supseteq H_1 \supseteq \dots \supseteq H_m = G^*$ denote a sequence of edge-deletion supergraphs of the true DAG $G^*$. Every directed path in $G^*$ is present in $H_k$, which implies $\mathrm{Anc}_{G^*}(Y) \subseteq \mathrm{Anc}_{H_{k+1}}(Y) \subseteq \mathrm{Anc}_{H_k}(Y)$, and taking complements yields $\mathrm{NonAnc}_{H_k}(Y) \subseteq \mathrm{NonAnc}_{H_{k+1}}(Y) \subseteq \mathrm{NonAnc}_{G^*}(Y)$ (verified alongside sink-only exclusion as \nolinkurl{supergraph_refinement_soundness} and \nolinkurl{sink_only_supergraph_gate} in \nolinkurl{CapreFormal.lean}). Likewise, any backdoor path open in $G^*$ given $W$ is open in $H_k$, so valid backdoor adjustment sets grow monotonically along edge deletions \citep{perkovic2018complete}. Moreover, when pre-outcome features are partitioned into $(W, A, M, D)$ without internal mediator edges ($G_{\mathrm{tier}}$) versus any sequential cascade $M_{\pi(1)} \to \dots \to M_{\pi(q)}$ in which $(W, A)$ enter each mediator ($G_{\mathrm{seq}}$), let $X = [1, W, A] \in \mathbb{R}^{n \times (1+p)}$ have full column rank. For $q = 2$ (and inductively for $q > 2$), least squares of $M_1$ on $X$ yields $M_1 = X\hat{\gamma}_1 + \hat{e}_1$ with $X^\top \hat{e}_1 = 0$, and regressing $M_2$ on $[X, M_1] = [X, X\hat{\gamma}_1 + \hat{e}_1]$ yields $M_2 = X\hat{\delta}_2 + \hat{\beta}_{21} M_1 + \hat{u}_2 = X(\hat{\delta}_2 + \hat{\beta}_{21}\hat{\gamma}_1) + (\hat{\beta}_{21}\hat{e}_1 + \hat{u}_2)$ with $X^\top(\hat{\beta}_{21}\hat{e}_1 + \hat{u}_2) = 0$. By Frisch-Waugh-Lovell projection, the direct tier slope of $M_2$ on $X$ satisfies $\hat{\Pi}_{2} = \hat{\delta}_2 + \hat{\beta}_{21}\hat{\gamma}_1$ identically in finite samples, so under $\mathrm{do}(A = a')$ ($x_i \to x'_i$), sequential propagation $m'_{i,2} = m_{i,2} + (x'_i - x_i)^\top(\hat{\delta}_2 + \hat{\beta}_{21}\hat{\gamma}_1)$ equals reduced-form tier propagation $m_{i,2} + (x'_i - x_i)^\top\hat{\Pi}_2$ identically (discrete cascade verified as \nolinkurl{tiered_reduced_form_exact} in \nolinkurl{CapreFormal.lean}). Forward covariate addition from an empty adjustment set $W_0 = \emptyset$ toward $G^*$ is non-monotone in population bias magnitude: adding an M-collider opens a blocked non-causal path \citep{ding2015mbias}, adding one of two opposite-signed confounders breaks partial cancellation, and adding a near-instrument strongly predictive of exposure $A$ reduces residual variance $\mathrm{Var}(A \mid W)$ and amplifies residual bias from any unmeasured confounder $U$ \citep{ding2017instrumental,cinelli2022controls}.
+
+\section{Counterfactual Model Dependence, SuperLearner Stacking, and Support Diagnostics}
+\label{app:model_dependence}
+
+\subsection{Updating Counterfactual Model Dependence with Structural and Utility Knowledge}
+
+Formalizing the counterfactual model-dependence phenomenon analyzed by \citet{king2006extreme} over an $\varepsilon$-Rashomon class $\mathcal{R}_\varepsilon = \{f : \mathcal{L}_{\mathrm{obs}}(f) \le \mathcal{L}_{\mathrm{obs}}(f^*) + \varepsilon\}$ of observationally near-optimal predictors, functional disagreement at counterfactual query $x'$ is measured by the diameter
+\begin{equation}
+  D_{\mathcal{R}_\varepsilon}(x') = \sup_{f_1, f_2 \in \mathcal{R}_\varepsilon} |f_1(x') - f_2(x')|.
+  \label{eq:king_md}
+\end{equation}
+Unconstrained minimum-distance counterfactual search actively seeks directions where a single fitted predictor $\hat{f}$ drops below $\tau^*$ with minimal coordinate movement, routinely landing in off-manifold combinations (such as septic shock accompanied by zero laboratory draws) where $D_{\mathcal{R}_\varepsilon}(x')$ is large.
+
+\texttt{CAPRE} brings three layers of external domain information to shrink $D_{\mathcal{R}_\varepsilon}(x')$ before optimization and to audit the residual functional uncertainty that remains:
+\begin{enumerate}
+  \item \textbf{Structural dimension reduction ($G$):} Restricting predictors and actions to $\mathrm{Anc}_G(Y)$ removes non-ancestor surveillance dimensions $\mathcal{D}_G$ along which candidate models extrapolate inconsistently.
+  \item \textbf{Manifold-coupled mediation ($\hat{\mathcal{M}}_G$):} Propagating upstream interventions through ridge or cubic B-spline structural equations $X_v = \hat{g}_v(X_{\mathrm{Pa}(v)}) + \hat{u}_v$ (via the spline option in \nolinkurl{LinearStructuralModel} and \nolinkurl{capre_fit_scm}) moves upstream actions and physiological mediators jointly rather than creating contradictory frozen-mediator states.
+  \item \textbf{Budget radius contraction ($C \le B$):} Infinite directional costs ($c_j^\pm = +\infty$) and finite shift budgets bound perturbations to local neighborhoods around factual state $x$, mirroring bounded modified treatment policies \citep{diaz2023}.
+\end{enumerate}
+
+\subsection{Cross-Validated SuperLearner Dispersion and Covariate-Support ESS}
+
+Even within $S \subseteq \mathrm{Anc}_G(Y)$ and $C(x \to x'_S) \le B$, recourse depends on local differences $\hat{f}_{\mathrm{Anc}}(x) - \hat{f}_{\mathrm{Anc}}(x')$: single tree ensembles concentrate responses at discrete split thresholds, whereas pure generalized linear models impose constant log-odds slopes across severity strata. Following Targeted Learning principles \citep{vanderlaan2007super}, version~0.3 of \texttt{capre} includes \nolinkurl{CapreSuperLearner} (Python) and \nolinkurl{capre_superlearner} (R), which combine penalized interaction logistic models, cubic B-spline generalized additive models, regularized gradient boosting (with optional per-tree monotonicity constraints inherited from directional clinical knowledge), and min-leaf regularized random forests via cross-fitted out-of-fold log-loss minimization over simplex weights $w \in \Delta^{M-1}$.
+
+To prevent dispersion estimates from degenerating to zero when stacking weights concentrate on a single learner, we define floored dispersion weights $\tilde{w}_m = \frac{1}{2} w_m + \frac{1}{2M}$ ($\tilde{\mu}(x') = \sum_{m=1}^M \tilde{w}_m \hat{f}_m(x')$) and evaluate inter-learner dispersion
+\begin{equation}
+  \sigma_{\mathrm{MD}}(x') = \sqrt{\sum_{m=1}^M \tilde{w}_m \bigl(\hat{f}_m(x') - \tilde{\mu}(x')\bigr)^2},
+  \qquad \hat{f}_{\mathrm{SL}}(x') = \sum_{m=1}^M w_m \hat{f}_m(x').
+  \label{eq:sl_dispersion}
+\end{equation}
+By Popoviciu's inequality, $2\sigma_{\mathrm{MD}}(x') \le \max_m \hat{f}_m(x') - \min_m \hat{f}_m(x')$, which lower-bounds \eqref{eq:king_md} whenever the fitted library lies within $\mathcal{R}_\varepsilon$. We pair $\sigma_{\mathrm{MD}}(x')$ with a marginal covariate-support proximity diagnostic based on Kish's Effective Sample Size \citep{kish1965survey} over feature subspace $U \subseteq V$ ($U = \mathrm{Anc}_G(Y)$ in ancestor-gated modes and $U = V$ in full-feature modes, bandwidth $h = 0.35$, reference sample size $n_{\mathrm{ref}} \le 2{,}500$):
+\begin{equation}
+  \mathrm{ESS}_U(x') = \frac{\bigl(\sum_{i=1}^{n_{\mathrm{ref}}} \omega_i(x')\bigr)^2}{\sum_{i=1}^{n_{\mathrm{ref}}} \omega_i(x')^2},
+  \qquad
+  \omega_i(x') = \exp\!\left(-\frac{(x'_U - x^{(i)}_U)^\top \hat{\Sigma}_U^{-1} (x'_U - x^{(i)}_U)}{2 h^2 |U|}\right),
+  \label{eq:kish_ess}
+\end{equation}
+alongside normalized support fraction $\mathrm{ESS}_U(x') / n_{\mathrm{ref}} \in (0, 1]$. Setting $\lambda_{\mathrm{MD}} > 0$ and $\mathrm{ESS}_{\min} > 0$ in \nolinkurl{CapreExplainer.explain} (and \nolinkurl{capre_explain}) requires $\hat{f}_{\mathrm{SL}}(x') + \lambda_{\mathrm{MD}} \sigma_{\mathrm{MD}}(x') \le \tau^*$ and $\mathrm{ESS}_U(x') \ge \mathrm{ESS}_{\min}$, reducing reliance on single-family extrapolation in sparse regions of ICU covariate space.
+
+\section{Clinical Disutility Elicitation Protocol and Package Vignettes}
+\label{app:elicitation}
+
+Health systems deploying \texttt{capre} can calibrate $(\kappa_d, \kappa_j, c_j^+, c_j^-, \gamma_j, B)$ along four progressive tiers depending on institutional data availability:
+\begin{enumerate}
+  \item \textbf{Tier 1 (Numeraire Ratio Prototyping):} Fix one routine bedside action (such as a standard two-nurse repositioning assist) at $1.0$ effort unit and elicit relative setup and marginal effort multiples from charge nurses, intensivists, and clinical pharmacists. Our \texttt{Credence}-MIMIC AKI benchmark (Table~\ref{tab:credence_aki}) confirms that $\pm 35\%$ multiplicative rating noise around true disutilities preserves budget-valid causal recourse once DAG gating and mediator locking are enforced.
+  \item \textbf{Tier 2 (Stated-Preference Discrete Choice Experiments):} Present clinicians with paired counterfactual care bundles $(x'_a, x'_b)$ \citep{lancsar2008dce} and fit a mixed logit utility model to estimate cardinal disutility parameters and inter-clinician preference dispersion.
+  \item \textbf{Tier 3 (Time-Driven Activity-Based Costing):} Measure workflow initiation minutes ($\kappa_d$) and marginal bedside minutes ($c_j^\pm$) directly via time-motion observation \citep{kaplan2011tdabc}, expressing shift budget $B$ and willingness-to-work $W_Y$ in discretionary clinician minutes per high-risk stay.
+  \item \textbf{Tier 4 (Longitudinal Flowsheet Calibration):} Pair \texttt{capre} candidate regimes with longitudinal modified treatment policy estimators (\texttt{LMTP} / \texttt{LTMLE}; \citealp{petersen2014roadmap,diaz2023}) on time-stamped EHR flowsheets to estimate shift-by-shift causal risk reductions under conditional treatment positivity diagnostics.
+\end{enumerate}
+
+Complete worked software vignettes (including typeset LaTeX PDF mini-manuscripts) covering (i) four-mode Goodhart-trap diagnosis and effort-equalizing surface warping and (ii) \nolinkurl{CapreSuperLearner} counterfactual model-dependence gating and spline mediation are provided in \nolinkurl{python/vignettes/} and \nolinkurl{r/vignettes/}, alongside an interactive visual companion primer at \url{https://andystats.github.io/capre/} (source repository \url{https://github.com/andystats/capre}).

@@ -1,0 +1,6 @@
+^\.capre-work$
+^capre_[^/]*\.tar\.gz$
+^capre\.Rcheck$
+^.*\.Rproj$
+^\.Rproj\.user$
+^cran-comments\.md$

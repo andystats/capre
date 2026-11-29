@@ -1,0 +1,368 @@
+{
+  "build_timestamp_utc": "20261128T155141Z",
+  "data_source": {
+    "cohort_description": "MIMIC-IV v3.1 first-48h adult ICU landmark cohort (meets_ajcc_criteria == 1, eligible_last, first-stay ICU HAPrI)",
+    "in_memory_only": true,
+    "braden_d_items_realigned_at_runtime": true,
+    "n_cohort": 31751,
+    "n_events": 2423,
+    "prevalence": 0.0763,
+    "train_n": 22225,
+    "test_n": 9526
+  },
+  "discrimination_check": {
+    "n_base_predictors": 43,
+    "n_missingness_indicators_in_full_rf": 33,
+    "rf_full_43_predictors_plus_indicators_test_auc": 0.7774,
+    "rf_ancestor_27_predictors_no_indicators_test_auc": 0.7736,
+    "oob_youden_threshold_full": 0.083,
+    "oob_youden_threshold_ancestor": 0.0757,
+    "n_ancestors": 27,
+    "n_confounded_ancestors": 23,
+    "n_latent_nodes": 8,
+    "n_rejected_surveillance_non_ancestors": 16,
+    "rejected_non_ancestors": [
+      "count_HR_48h",
+      "count_O2_sat_48h",
+      "count_albumin_48h",
+      "count_diastolic_48h",
+      "count_hba1c_48h",
+      "count_hemoglobin_48h",
+      "count_lactate_48h",
+      "count_mean_bp_48h",
+      "count_pCO2_48h",
+      "count_pH_48h",
+      "count_pao2_48h",
+      "count_systolic_48h",
+      "count_temp_48h",
+      "count_wbc_48h",
+      "lab_count_48h",
+      "rx_count_48h"
+    ]
+  },
+  "navigator_dag_check": {
+    "study_name": "Albumin and HAPrI (MIMIC-IV e2e run)",
+    "expanded_ancestors_of_hapri": [
+      "age",
+      "min_Braden_Activity",
+      "min_Braden_Friction_Shear",
+      "min_Braden_Mobility",
+      "min_Braden_Moisture",
+      "min_Braden_Nutrition",
+      "min_Braden_Sensory_Perception",
+      "min_diastolic_48h",
+      "min_hemoglobin_48h",
+      "min_mean_bp_48h",
+      "min_systolic_48h",
+      "vasopressors"
+    ],
+    "expanded_non_ancestors_of_hapri": [
+      "count_albumin_48h",
+      "count_hemoglobin_48h",
+      "count_lactate_48h",
+      "count_pCO2_48h",
+      "count_pao2_48h",
+      "count_wbc_48h",
+      "lab_count_48h",
+      "min_albumin_48h",
+      "rx_count_48h"
+    ]
+  },
+  "queries": {
+    "n": 80,
+    "selection": "strictly flagged above OOB Youden threshold on both full and ancestor RFs",
+    "n_top_risk": 50,
+    "n_above_threshold_borderline": 30,
+    "budget": 4.5,
+    "min_distinct_patient_cell_suppression": 11
+  },
+  "published_dice_ml_reference": {
+    "source": "HAPrI-AJCC-reproduction-public/results/prediction_suite/dice_summary.json",
+    "build_id": "20260901T053231Z",
+    "braden_headers_remapped_to_d_items": true,
+    "n_queries": 60,
+    "n_with_counterfactuals": 50,
+    "top_changed_features": [
+      {
+        "feature": "max_peep",
+        "suppressed_small_cell": 0,
+        "n_changes": 113,
+        "share_of_patients": 0.64,
+        "median_delta": -9.6,
+        "direction_down_share": 1.0,
+        "feature_d_items_verified": "max_peep"
+      },
+      {
+        "feature": "lab_count_48h",
+        "suppressed_small_cell": 0,
+        "n_changes": 110,
+        "share_of_patients": 0.66,
+        "median_delta": -323.7,
+        "direction_down_share": 0.991,
+        "feature_d_items_verified": "lab_count_48h"
+      },
+      {
+        "feature": "count_lactate_48h",
+        "suppressed_small_cell": 0,
+        "n_changes": 103,
+        "share_of_patients": 0.64,
+        "median_delta": -9.3,
+        "direction_down_share": 0.835,
+        "feature_d_items_verified": "count_lactate_48h"
+      },
+      {
+        "feature": "count_albumin_48h",
+        "suppressed_small_cell": 0,
+        "n_changes": 92,
+        "share_of_patients": 0.62,
+        "median_delta": 1.4,
+        "direction_down_share": 0.098,
+        "feature_d_items_verified": "count_albumin_48h"
+      },
+      {
+        "feature": "count_hemoglobin_48h",
+        "suppressed_small_cell": 0,
+        "n_changes": 91,
+        "share_of_patients": 0.58,
+        "median_delta": -7.6,
+        "direction_down_share": 0.802,
+        "feature_d_items_verified": "count_hemoglobin_48h"
+      },
+      {
+        "feature": "min_Braden_Activity",
+        "suppressed_small_cell": 0,
+        "n_changes": 90,
+        "share_of_patients": 0.66,
+        "median_delta": 0.5,
+        "direction_down_share": 0.044,
+        "feature_d_items_verified": "min_Braden_Sensory_Perception"
+      },
+      {
+        "feature": "min_mean_bp_48h",
+        "suppressed_small_cell": 0,
+        "n_changes": 85,
+        "share_of_patients": 0.56,
+        "median_delta": -14.7,
+        "direction_down_share": 1.0,
+        "feature_d_items_verified": "min_mean_bp_48h"
+      },
+      {
+        "feature": "rx_count_48h",
+        "suppressed_small_cell": 0,
+        "n_changes": 84,
+        "share_of_patients": 0.56,
+        "median_delta": -34.25,
+        "direction_down_share": 1.0,
+        "feature_d_items_verified": "rx_count_48h"
+      },
+      {
+        "feature": "count_pao2_48h",
+        "suppressed_small_cell": 0,
+        "n_changes": 78,
+        "share_of_patients": 0.58,
+        "median_delta": -10.6,
+        "direction_down_share": 0.936,
+        "feature_d_items_verified": "count_pao2_48h"
+      },
+      {
+        "feature": "min_pao2_48h",
+        "suppressed_small_cell": 0,
+        "n_changes": 68,
+        "share_of_patients": 0.56,
+        "median_delta": 63.3,
+        "direction_down_share": 0.015,
+        "feature_d_items_verified": "min_pao2_48h"
+      },
+      {
+        "feature": "count_pCO2_48h",
+        "suppressed_small_cell": 0,
+        "n_changes": 64,
+        "share_of_patients": 0.48,
+        "median_delta": -10.6,
+        "direction_down_share": 0.953,
+        "feature_d_items_verified": "count_pCO2_48h"
+      },
+      {
+        "feature": "count_wbc_48h",
+        "suppressed_small_cell": 0,
+        "n_changes": 62,
+        "share_of_patients": 0.48,
+        "median_delta": -5.3,
+        "direction_down_share": 0.774,
+        "feature_d_items_verified": "count_wbc_48h"
+      }
+    ],
+    "all_braden_features_d_items_verified": [
+      {
+        "feature": "min_Braden_Activity",
+        "suppressed_small_cell": 0,
+        "n_changes": 90,
+        "share_of_patients": 0.66,
+        "median_delta": 0.5,
+        "direction_down_share": 0.044,
+        "feature_d_items_verified": "min_Braden_Sensory_Perception"
+      },
+      {
+        "feature": "min_Braden_Friction_Shear",
+        "suppressed_small_cell": 0,
+        "n_changes": 17,
+        "share_of_patients": 0.24,
+        "median_delta": -0.5,
+        "direction_down_share": 0.529,
+        "feature_d_items_verified": "min_Braden_Moisture"
+      },
+      {
+        "feature": "min_Braden_Moisture",
+        "suppressed_small_cell": 0,
+        "n_changes": 14,
+        "share_of_patients": 0.2,
+        "median_delta": 0.55,
+        "direction_down_share": 0.143,
+        "feature_d_items_verified": "min_Braden_Mobility"
+      },
+      {
+        "feature": "min_Braden_Nutrition",
+        "suppressed_small_cell": 0,
+        "n_changes": 13,
+        "share_of_patients": 0.16,
+        "median_delta": 0.6,
+        "direction_down_share": 0.0,
+        "feature_d_items_verified": "min_Braden_Nutrition"
+      },
+      {
+        "feature": "min_Braden_Mobility",
+        "suppressed_small_cell": 0,
+        "n_changes": 12,
+        "share_of_patients": 0.16,
+        "median_delta": 0.7,
+        "direction_down_share": 0.0,
+        "feature_d_items_verified": "min_Braden_Activity"
+      }
+    ]
+  },
+  "modes": {
+    "flat_unpriced": {
+      "mode": "flat_unpriced",
+      "n_queries": 80,
+      "n_with_recourse": 30,
+      "classifier_flip_rate": 0.375,
+      "flip_suppression_note": null,
+      "primary_option_proxy_patients": 15,
+      "primary_option_proxy_share_among_flipped": 0.5,
+      "proxy_suppression_note": null,
+      "primary_option_chronic_or_immutable_patients": null,
+      "primary_option_chronic_or_immutable_share_among_flipped": null,
+      "chronic_suppression_note": "<11 patients",
+      "mean_predicted_risk_drop_among_flipped": 0.0189,
+      "median_cost_among_flipped": 0.3415,
+      "rejected_non_ancestors_count": 0,
+      "confounded_ancestors_count": 0,
+      "suppression": {
+        "min_distinct_patients": 11,
+        "suppressed_features_below_min_cell": 27
+      },
+      "per_feature_summary_across_top_options": [
+        {
+          "feature": "min_pao2_48h",
+          "n_patients_across_options": 13,
+          "share_of_flipped_patients_across_options": 0.4333,
+          "suppression_note": null,
+          "n_option_edits": 18,
+          "median_target": 57.5
+        },
+        {
+          "feature": "lab_count_48h",
+          "n_patients_across_options": 12,
+          "share_of_flipped_patients_across_options": 0.4,
+          "suppression_note": null,
+          "n_option_edits": 15,
+          "median_target": 132.0
+        }
+      ]
+    },
+    "flat_priced": {
+      "mode": "flat_priced",
+      "n_queries": 80,
+      "n_with_recourse": 25,
+      "classifier_flip_rate": 0.3125,
+      "flip_suppression_note": null,
+      "primary_option_proxy_patients": 25,
+      "primary_option_proxy_share_among_flipped": 1.0,
+      "proxy_suppression_note": null,
+      "primary_option_chronic_or_immutable_patients": 0,
+      "primary_option_chronic_or_immutable_share_among_flipped": 0.0,
+      "chronic_suppression_note": null,
+      "mean_predicted_risk_drop_among_flipped": 0.0169,
+      "median_cost_among_flipped": 0.9999,
+      "rejected_non_ancestors_count": 0,
+      "confounded_ancestors_count": 0,
+      "suppression": {
+        "min_distinct_patients": 11,
+        "suppressed_features_below_min_cell": 18
+      },
+      "per_feature_summary_across_top_options": []
+    },
+    "flat_locked_priced": {
+      "mode": "flat_locked_priced",
+      "n_queries": 80,
+      "n_with_recourse": 15,
+      "classifier_flip_rate": 0.1875,
+      "flip_suppression_note": null,
+      "primary_option_proxy_patients": 0,
+      "primary_option_proxy_share_among_flipped": 0.0,
+      "proxy_suppression_note": null,
+      "primary_option_chronic_or_immutable_patients": 0,
+      "primary_option_chronic_or_immutable_share_among_flipped": 0.0,
+      "chronic_suppression_note": null,
+      "mean_predicted_risk_drop_among_flipped": 0.0256,
+      "median_cost_among_flipped": 3.0202,
+      "rejected_non_ancestors_count": 16,
+      "confounded_ancestors_count": 23,
+      "suppression": {
+        "min_distinct_patients": 11,
+        "suppressed_features_below_min_cell": 3
+      },
+      "per_feature_summary_across_top_options": [
+        {
+          "feature": "min_Braden_Mobility",
+          "n_patients_across_options": null,
+          "share_of_flipped_patients_across_options": null,
+          "suppression_note": ">4/15 patients (complementary cell <11)",
+          "n_option_edits": 11,
+          "median_target": 3.0
+        }
+      ]
+    },
+    "causal_priced": {
+      "mode": "causal_priced",
+      "n_queries": 80,
+      "n_with_recourse": 15,
+      "classifier_flip_rate": 0.1875,
+      "flip_suppression_note": null,
+      "primary_option_proxy_patients": 0,
+      "primary_option_proxy_share_among_flipped": 0.0,
+      "proxy_suppression_note": null,
+      "primary_option_chronic_or_immutable_patients": 0,
+      "primary_option_chronic_or_immutable_share_among_flipped": 0.0,
+      "chronic_suppression_note": null,
+      "mean_predicted_risk_drop_among_flipped": 0.0256,
+      "median_cost_among_flipped": 3.0202,
+      "rejected_non_ancestors_count": 16,
+      "confounded_ancestors_count": 23,
+      "suppression": {
+        "min_distinct_patients": 11,
+        "suppressed_features_below_min_cell": 3
+      },
+      "per_feature_summary_across_top_options": [
+        {
+          "feature": "min_Braden_Mobility",
+          "n_patients_across_options": null,
+          "share_of_flipped_patients_across_options": null,
+          "suppression_note": ">4/15 patients (complementary cell <11)",
+          "n_option_edits": 11,
+          "median_target": 3.0
+        }
+      ]
+    }
+  }
+}

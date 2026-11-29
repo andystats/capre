@@ -1,0 +1,46 @@
+from .spec import DAGSpec, LeverSpec, PriceTable, CounterfactualOption, RecourseResult
+from .scm import LinearStructuralModel
+from .solver import CapreExplainer, PriceDiceExplainer
+from .superlearner import CapreSuperLearner, MahalanobisOverlapIndex, SuperLearnerPrediction
+from .datasets import CapreDemoBundle, make_icu_hapri_demo
+from .credence import CredenceTabularVAE, credence_realism_diagnostics
+from .navigator import (
+    BRADEN_PRE_20261017_RENAME,
+    HAPRI_AJCC_FEATURES,
+    NAVIGATOR_CONCEPT_MAP,
+    build_safe_recourse_summary,
+    ensure_braden_d_items_labels,
+    expand_conceptual_dag,
+    fetch_navigator_study_dag,
+    hapri_ajcc_price_table,
+    remap_pre20261017_braden_feature,
+)
+
+__all__ = [
+    "DAGSpec",
+    "LeverSpec",
+    "PriceTable",
+    "CounterfactualOption",
+    "RecourseResult",
+    "LinearStructuralModel",
+    "CapreExplainer",
+    "PriceDiceExplainer",
+    "CapreSuperLearner",
+    "MahalanobisOverlapIndex",
+    "SuperLearnerPrediction",
+    "CapreDemoBundle",
+    "make_icu_hapri_demo",
+    "CredenceTabularVAE",
+    "credence_realism_diagnostics",
+    "BRADEN_PRE_20261017_RENAME",
+    "HAPRI_AJCC_FEATURES",
+    "NAVIGATOR_CONCEPT_MAP",
+    "ensure_braden_d_items_labels",
+    "remap_pre20261017_braden_feature",
+    "fetch_navigator_study_dag",
+    "expand_conceptual_dag",
+    "hapri_ajcc_price_table",
+    "build_safe_recourse_summary",
+]
+
+__version__ = "0.3.0"

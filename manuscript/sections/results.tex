@@ -1,0 +1,120 @@
+\section{Results}
+
+\subsection{Motivating Empirical Behavior of Unconstrained Feature-Space Search on MIMIC-IV}
+
+In aggregate counterfactual summaries from an unconfigured default \texttt{dice-ml} random forest baseline on first-48-hour MIMIC-IV v3.1 intensive care predictors \citep{goldberger2000,mimiciv31,alderden2024} ($60$ query stays, $50$ stays yielding valid counterfactuals at $4$ counterfactuals per stay; only age, sex, prior intensive care stays, and missingness indicators held fixed, omitting \texttt{permitted\_range}, clinical \texttt{features\_to\_vary}, and \texttt{feature\_weights}, all of which \texttt{DiCE} supports when configured, in order to isolate unconstrained feature search without a causal graph), verifying MetaVision item identifiers (\texttt{224054}--\texttt{224059}) against \texttt{mimiciv\_icu.d\_items} \citep{braden1987schema,bergstrom1987} illustrated why explicit causal and workflow constraints are essential. Because pre-patch SQL extracts ordered the six Braden headers alphabetically rather than in \texttt{d\_items} scale order, the feature modified in $66\%$ of flipped stays (originally labeled \nolinkurl{min_Braden_Activity}) was in fact neurological \nolinkurl{min_Braden_Sensory_Perception} (\texttt{itemid 224054}, analgesia-sedation and consciousness). Across the $50$ flipped stays, unconstrained feature search predominantly altered 48-hour total laboratory draw count ($66\%$, median $-323.7$ draws), sensory perception ($66\%$), maximum PEEP ($64\%$, median $-9.6\text{ cmH}_2\text{O}$), lactate check count ($64\%$, median $-9.3$ draws), albumin and hemoglobin check counts ($62\%$ and $58\%$), arterial blood-gas check count and minimum $\mathrm{PaO}_2$ ($58\%$ and $56\%$), medication order count ($56\%$, median $-34.25$ orders), minimum mean arterial pressure ($56\%$), and admission body mass index ($30\%$, median $-15.8\text{ kg/m}^2$), whereas \texttt{d\_items}-verified Braden moisture reached $24\%$ ($12/50$ stays) and Braden mobility, nutrition, and activity each fell below the $11$-patient reporting threshold ($<22\%$, $<11/50$ distinct stays).
+
+\subsection{Four-Arm Two-Pathway HAPrI Simulation and Sensitivity Sweeps}
+
+To benchmark classifier flips against unit-level interventional risk $P(Y^{\mathrm{do}(X_S = x'_S)} = 1 \mid x, u)$, we first evaluated all four solver regimes on a two-pathway intensive care pressure-injury structural causal model ($n = 2{,}800$ training stays, $n = 1{,}200$ test stays; \nolinkurl{examples/icu_hapri_synthetic/run_benchmark.py}). Latent acute severity $U_{\mathrm{sev}}$ confounded three modifiable upstream levers (Braden mobility and q2h turning sharing a turn-team setup cost $\kappa_{\mathrm{mob}} = 0.45$ with convexity $\gamma_j = 1.15$, plus enteral nutrition percentage), negative acute-phase \nolinkurl{serum_albumin} (driven by $U_{\mathrm{sev}}$ rather than 48-hour nutrition; \citealp{soeters2019}), endogenous \nolinkurl{tissue_tolerance}, injury $Y$, and two cheap surveillance counts (\nolinkurl{lab_count_48h}, \nolinkurl{lactate_draws_48h}) with zero causal path to $Y$, alongside high-cost baseline BMI. Held-out test AUROC was $0.8976$ on all eight features and $0.8974$ on the six causal ancestors (OOB Youden threshold $\tau^* = 0.3022$, budget $B = 5.5$).
+
+Across $80$ test stays flagged above $\tau^*$ on both predictors and on pre-intervention oracle risk (Table~\ref{tab:benchmark}, plus three-seed stability means $\pm$ SD across $240$ stays in Figure~\ref{fig:ablation_sweeps}a, formatted as Cleveland dot-and-whisker panels following \citealp{cleveland1993visualizing,tufte2001visual}):
+\begin{enumerate}
+  \item \textbf{\nolinkurl{flat_unpriced}} flipped $77.5\%$ ($73.8\% \pm 6.5\%$ across seeds) of stays, yet $98.4\%$ ($61/62$) directly overwrote locked endogenous mediators (\nolinkurl{tissue_tolerance} or \nolinkurl{serum_albumin}) and $21.0\%$ ($31.6\%$ three-seed mean) altered surveillance counts.
+  \item \textbf{\nolinkurl{flat_priced}} collapsed to an $8.8\%$ ($9.2\% \pm 3.2\%$) flip rate once mediators were locked; across three seeds, $62.9\%$ of surviving flips exploited surveillance counts, leaving unconditional mean oracle risk reduction at $1.9$ percentage points ($6.3\%$ primary-seed and $4.6\% \pm 1.9\%$ three-seed oracle recourse).
+  \item \textbf{\nolinkurl{flat_locked_priced}} (locking surveillance proxies without SCM propagation) eliminated proxy shortcuts ($0.0\%$) yet remained trapped in mediator starvation: $6.3\%$ ($4.6\% \pm 1.9\%$) model flips, $5.0\%$ ($3.8\% \pm 1.3\%$) oracle recourse, and $1.6$ percentage points unconditional risk drop.
+  \item \textbf{\nolinkurl{causal_priced}} (\texttt{CAPRE}) eliminated proxy and BMI edits ($0.0\%$), restored upstream leverage through mediator propagation and turn-team scope economies ($50.0\%$ primary-seed oracle recourse [$40/80$; $40.4\% \pm 10.8\%$ across seeds, $10\times$ \nolinkurl{flat_locked_priced}], $58.0\%$ oracle precision among flips, and $32.9$ percentage points unconditional oracle risk drop), selecting mobilization ($51$ stays) and scheduled turning ($37$ stays). Pooling $240$ flagged stays across three seeds along $c_{\mathrm{proxy}} \slash c_{\mathrm{nursing}} \in [0.10, 2.20]$ (Figure~\ref{fig:ablation_sweeps}b) showed that \nolinkurl{flat_priced} routed $68.2\%$ ($0.10\times$) to $52.4\%$ ($0.60\times$) of flips through surveillance counts, retained $50.0\%$ proxy reliance at equal unit cost ($1.0\times$), and still routed $44.4\%$ through proxies when laboratory draw edits cost $2.20\times$ nursing mobilization, whereas \texttt{CAPRE} held proxy reliance at $0.0\%$ everywhere. Sweeping $\gamma_U \in \{0.0, 0.5, 1.0\}$ (Figure~\ref{fig:ablation_sweeps}c) revealed two sources separating population-marginal classifier flips ($100.0\%$, $92.5\%$, $86.3\%$) from unit-level oracle recourse ($32.5\%$, $46.3\%$, $50.0\%$): at $\gamma_U = 0$, unobserved outcome frailty ($U_{\mathrm{sev}} \to Y$) places high-$u_{\mathrm{sev}}$ query stays above the marginal surface $\hat{f}_{\mathrm{Anc}}$, while at $\gamma_U > 0$, ancestor confounding ($U_{\mathrm{sev}} \to X_{\mathrm{Anc}}$) adds the posterior-updating inflation of Corollary~\ref{cor:confounded}.
+\end{enumerate}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_ablation_and_sweeps.pdf}
+\caption{Two-pathway synthetic intensive care SCM evaluation. \textbf{(a)} Cleveland dot-and-whisker summary ($3$-seed mean $\pm$ SD across $240$ stays) of classifier flip rate, oracle causal recourse rate, and surveillance-proxy share across the four solver regimes. \textbf{(b)} Pooled three-seed ($240$-stay) proxy shortcut share across relative proxy-to-nursing price ratios $c_{\mathrm{proxy}} \slash c_{\mathrm{nursing}}$. \textbf{(c)} Population-marginal classifier flip rate versus unit-level oracle recourse across latent confounding strengths $\gamma_U$.}
+\label{fig:ablation_sweeps}
+\end{figure}
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Four-arm recourse ablation on $80$ oracle-flagged test stays in the two-pathway synthetic intensive care SCM ($\gamma_U = 1.0$, OOB $\tau^* = 0.3022$, budget $B = 5.5$).}
+\label{tab:benchmark}
+\vspace{4pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l r r r r @{}}
+\toprule
+ & \textbf{Flat} & \textbf{Flat Priced} & \textbf{Locked-Proxy} & \textbf{CAPRE} \\
+\textbf{Metric} & \textbf{Unpriced} & \textbf{(No DAG)} & \textbf{(No SCM)} & \textbf{(DAG + SCM)} \\
+\midrule
+Classifier flip rate (all $80$ stays) & $77.5\%$ & $8.8\%$ & $6.3\%$ & $86.3\%$ \\
+Oracle causal recourse (all $80$ stays) & $30.0\%^{\dagger}$ & $6.3\%$ & $5.0\%$ & $50.0\%$ \\
+Proxy shortcut share (among flips) & $21.0\%$ & $28.6\%^{\ddagger}$ & $0.0\%$ & $0.0\%$ \\
+Mediator override share (among flips) & $98.4\%^{\dagger}$ & $0.0\%$ & $0.0\%$ & $0.0\%$ \\
+Mean oracle risk drop, all $80$ (pct.\ pts.) & $26.4^{\dagger}$ & $1.9$ & $1.6$ & $32.9$ \\
+Median finite bedside cost (among flips) & $1.56^{\dagger}$ & $1.56$ & $1.56$ & $2.72$ \\
+\bottomrule
+\end{tabular*}
+\vspace{3pt}
+\parbox{\textwidth}{\footnotesize $^{\dagger}$In \nolinkurl{flat_unpriced}, $61/62$ ($98.4\%$) flips directly overwrote locked endogenous mediators ($+\infty$ bedside cost); $1.56$ reflects the single finite-cost flip ($1/62$). $^{\ddagger}$Mean of per-seed proxy shares across the three seeds is $62.9\%$ (Figure~\ref{fig:ablation_sweeps}a); pooling all $240$ stays yields $63.6\%$ at ratio $0.2\times$ and $50.0\%$ at $1.0\times$ (Figure~\ref{fig:ablation_sweeps}b).}
+\end{table}
+
+\subsection{Credence + MIMIC-IV Semi-Synthetic 48-Hour Acute Kidney Injury Benchmark}
+
+To verify that \texttt{CAPRE} generalizes beyond pressure-injury care and remains reliable when subjective clinician difficulty ratings deviate from ground-truth bedside effort, we constructed a semi-synthetic 48-hour Stage~2/3 AKI benchmark adapting \texttt{Credence} \citep{parikh2022credence} (\nolinkurl{examples/credence_mimic_aki/run_credence_aki_benchmark.py}). Eleven strictly 0--48-hour renal and hemodynamic covariates (\nolinkurl{age}, \nolinkurl{bmi}, \nolinkurl{vasopressor_48h}, \nolinkurl{lactate_max_48h}, \nolinkurl{nephrotoxin_orders_48h}, \nolinkurl{crystalloid_l_48h}, \nolinkurl{map_mean_48h}, \nolinkurl{urine_out_l_48h}, \nolinkurl{creatinine_max_48h}, \nolinkurl{creatinine_draws_48h}, and \nolinkurl{lab_draws_48h}) were streamed in memory from $31{,}751$ adult MIMIC-IV v3.1 stays without reading any real clinical outcome or writing patient-level records to disk. Trained on $22{,}225$ stays ($70\%$), \texttt{CredenceTabularVAE} reproduced the $9{,}526$-stay real holdout joint distribution with median standardized mean difference $\mathrm{SMD} = 0.0364$ (maximum $0.0799$ across all $11$ features), median Kolmogorov-Smirnov distance $0.0786$, and 5-fold cross-validated real-versus-synthetic random forest discriminator AUROC $0.5414$.
+
+On $n = 5{,}000$ \texttt{Credence}-sampled ICU stays ($3{,}500$ training, $1{,}500$ test; Stage~2/3 AKI prevalence $25.8\%$; held-out test AUROC $0.9538$ on all $11$ features and $0.9522$ on the $9$ causal ancestors, OOB Youden $\tau^* = 0.2848$, budget $B = 4.5$), we seeded structural equations linking pharmacist nephrotoxin stewardship (\nolinkurl{nephrotoxin_orders_48h}, downward slope $c^- = 0.75$, $\gamma = 1.15$), targeted crystalloid resuscitation (\nolinkurl{crystalloid_l_48h}, upward slope $c^+ = 1.05$, $\gamma = 1.40$ reflecting volume-overload convexity), and MAP perfusion titration (\nolinkurl{map_mean_48h}, upward slope $c^+ = 1.35$, $\gamma = 1.30$, sharing resuscitation setup $\kappa_{\mathrm{resus}} = 0.45$) through coupled 48-hour urine output and peak serum creatinine onto AKI, while acuity-driven \nolinkurl{creatinine_draws_48h} and \nolinkurl{lab_draws_48h} carried zero causal effect ($\beta_D = 0$). In a fifth arm (\nolinkurl{capre_noisy_prices}), every modifiable setup cost, directional slope, and domain cost was multiplied by independent log-normal clinician rating noise ($\exp(\mathcal{N}(0, 0.35^2))$, log-SD $0.35$) while still evaluating returned plans against the exact ground-truth budget $C^*(x \to x'_S) \le B$.
+
+Across $80$ oracle-flagged stays (Table~\ref{tab:credence_aki}), \nolinkurl{flat_unpriced} flipped $96.3\%$ ($77/80$) of stays yet overwrote locked endogenous mediators (\nolinkurl{creatinine_max_48h} or \nolinkurl{urine_out_l_48h}) in $100.0\%$ ($77/77$) of flips, yielding $0.0\%$ valid recourse within the true budget $B$. Cost-only search (\nolinkurl{flat_priced}) fell to a $7.5\%$ ($6/80$) flip rate with $66.7\%$ ($4/6$) exploiting creatinine or total lab-draw counts ($5.0\%$ oracle recourse, $1.9$ percentage points risk drop), and locking proxies without mediator propagation (\nolinkurl{flat_locked_priced}) achieved only $5.0\%$ ($4/80$) oracle recourse ($1.9$ percentage points risk drop). \texttt{CAPRE} with exact prices flipped $91.3\%$ ($73/80$) of stays with $0.0\%$ proxy edits, achieved $21.3\%$ ($17/80$) budget-verified oracle causal recourse ($4.25\times$ \nolinkurl{flat_locked_priced}) and $34.0$ percentage points unconditional oracle risk drop (median true cost $1.75$, led by MAP titration in $69$ stays and nephrotoxin de-escalation in $14$ stays), and \texttt{CAPRE} under $\pm 35\%$ noisy clinician ratings retained $88.8\%$ flips, $0.0\%$ proxy edits, $22.5\%$ ($18/80$) true-budget-valid oracle recourse, and $32.3$ percentage points unconditional risk reduction.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Five-arm recourse evaluation on $80$ oracle-flagged ICU stays in the \texttt{Credence} + MIMIC-IV v3.1 semi-synthetic 48-hour Stage~2/3 AKI benchmark (VAE holdout median $\mathrm{SMD} = 0.036$, discriminator $\mathrm{AUROC} = 0.541$; OOB $\tau^* = 0.2848$, true seeded budget $B = 4.5$).}
+\label{tab:credence_aki}
+\vspace{4pt}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l r r r r r @{}}
+\toprule
+ & \textbf{Flat} & \textbf{Flat Priced} & \textbf{Locked} & \textbf{CAPRE} & \textbf{CAPRE} \\
+\textbf{Metric} & \textbf{Unpriced} & \textbf{(No DAG)} & \textbf{(No SCM)} & \textbf{(Exact $C^*$)} & \textbf{($\pm 35\%$ Noise)} \\
+\midrule
+Classifier flip rate ($80$ stays) & $96.3\%$ & $7.5\%$ & $5.0\%$ & $91.3\%$ & $88.8\%$ \\
+Oracle recourse within true $C^* \le B$ & $0.0\%^{\dagger}$ & $5.0\%$ & $5.0\%$ & $21.3\%$ & $22.5\%$ \\
+Proxy shortcut share (among flips) & $5.2\%$ & $66.7\%$ & $0.0\%$ & $0.0\%$ & $0.0\%$ \\
+Mediator override share (among flips) & $100.0\%^{\dagger}$ & $0.0\%$ & $0.0\%$ & $0.0\%$ & $0.0\%$ \\
+Mean oracle risk drop (pct.\ pts.) & $39.0^{\dagger}$ & $1.9$ & $1.9$ & $34.0$ & $32.3$ \\
+Median true cost $C^*$ (among flips) & $+\infty^{\dagger}$ & $1.91$ & $2.58$ & $1.75$ & $1.75$ \\
+\bottomrule
+\end{tabular*}
+\vspace{3pt}
+\parbox{\textwidth}{\footnotesize $^{\dagger}$In \nolinkurl{flat_unpriced}, all $77/77$ ($100.0\%$) flipped stays directly overwrote locked endogenous renal mediators (\nolinkurl{creatinine_max_48h} in $73$ stays, \nolinkurl{urine_out_l_48h} in $53$ stays; $36.3\%$ unconstrained oracle flips before enforcing $C^* \le B$).}
+\end{table}
+
+\subsection{Surveillance-Free Discrimination and HAPrI Recourse on MIMIC-IV v3.1}
+
+We next evaluated all four regimes in memory on the locked MIMIC-IV v3.1 first-48-hour adult ICU pressure-injury cohort ($n = 31{,}751$ stays, $2{,}423$ first-stay ICU HAPrI events [$7.63\%$]; $22{,}225$ training and $9{,}526$ test stays; \nolinkurl{examples/mimic_hapri_navigator/run_mimic_hapri_pricedice.py}). Our idempotent \texttt{ensure\_braden\_d\_items\_labels} guard realigned the pre-patch Braden column permutation at load time so \nolinkurl{min_Braden_Friction_Shear} (\texttt{itemid 224059}, bounded in $1..3$) and \nolinkurl{min_Braden_Sensory_Perception} (\texttt{itemid 224054}, locked neurological/sedation state) matched \texttt{mimiciv\_icu.d\_items}. Removing all $16$ surveillance count features \emph{and} all $33$ missingness indicators ($\mathbf{1}(X_j \text{ observed})$) preserved held-out random forest discrimination ($0.7736$ test AUROC on the $27$ causal ancestors alone versus $0.7774$ on all $43$ predictors plus $33$ indicators; OOB Youden thresholds $\tau^*_{\mathrm{Anc}} = 0.0757$ and $\tau^*_{\mathrm{full}} = 0.0830$). Ventilator PEEP, vasopressors (both of which also aggregate whole-stay support in the underlying cohort view), blood gases, hemoglobin, 48-hour acute-phase albumin, febrile peak temperature, and sensory perception were locked so modifiable ancestors comprised the five guideline-supported nursing and nutritional Braden targets (\nolinkurl{Moisture}, \nolinkurl{Friction_Shear}, \nolinkurl{Mobility}, \nolinkurl{Activity}, \nolinkurl{Nutrition}; \citealp{internationalguideline2026}).
+
+Across $80$ test stays strictly flagged above both OOB thresholds ($50$ highest-risk and $30$ above-threshold borderline stays, budget $B = 4.5$, CMS patient-level and complementary small-cell suppression $< 11$; Table~\ref{tab:mimic}, Figure~\ref{fig:mimic_recourse}):
+\begin{enumerate}
+  \item \textbf{\nolinkurl{flat_unpriced}} flipped $37.5\%$ ($30/80$) of stays with $50.0\%$ ($15/30$) of primary flips altering surveillance counts; across top-3 options, edits centered on locked arterial oxygenation (\nolinkurl{min_pao2_48h}, $43.3\%$ [$13/30$]) and total laboratory draw count (\nolinkurl{lab_count_48h}, $40.0\%$ [$12/30$]).
+  \item \textbf{\nolinkurl{flat_priced}} flipped $31.3\%$ ($25/80$) of stays, and \textbf{$100.0\%$ ($25/25$)} of primary lowest-cost flips exploited diagnostic surveillance proxies (mean predicted risk drop $1.69$ percentage points, median cost $1.00$).
+  \item \textbf{\nolinkurl{flat_locked_priced}} and \textbf{\nolinkurl{causal_priced}} (\texttt{CAPRE}) flipped $18.8\%$ ($15/80$) of stays with $0.0\%$ ($0/15$) proxy or chronic edits and larger mean predicted risk reductions ($2.56$ vs.\ $1.69$ percentage points, median cost $3.02$), concentrating in \texttt{d\_items}-verified \nolinkurl{min_Braden_Mobility} ($\ge 73.3\%$ [$\ge 11/15$] of flipped stays, median target $3.0$; complementary cell $< 11$ masked) while flagging $23$ acuity-confounded ancestors for clinical sensitivity review.
+\end{enumerate}
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{In-memory four-arm recourse comparison on $80$ OOB-flagged high-risk test stays in MIMIC-IV v3.1 ($n = 31{,}751$ cohort, \texttt{d\_items}-verified Braden subscales, budget $B = 4.5$, cells $< 11$ suppressed).}
+\label{tab:mimic}
+\vspace{4pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l r r r r @{}}
+\toprule
+ & \textbf{Flat} & \textbf{Flat Priced} & \textbf{Locked-Proxy} & \textbf{CAPRE} \\
+\textbf{Metric} & \textbf{Unpriced} & \textbf{(No DAG)} & \textbf{(No SCM)} & \textbf{(DAG + SCM)} \\
+\midrule
+Held-out test AUROC ($n = 9{,}526$) & $0.7774$ & $0.7774$ & $0.7736$ & $0.7736$ \\
+Classifier flip rate ($80$ stays) & $37.5\%$ ($30/80$) & $31.3\%$ ($25/80$) & $18.8\%$ ($15/80$) & $18.8\%$ ($15/80$) \\
+Primary proxy share (among flips) & $50.0\%$ ($15/30$) & $100.0\%$ ($25/25$) & $0.0\%$ ($0/15$) & $0.0\%$ ($0/15$) \\
+Primary chronic/immutable share & $<36.7\%^{\ddagger}$ & $0.0\%$ ($0/25$) & $0.0\%$ ($0/15$) & $0.0\%$ ($0/15$) \\
+Mean predicted risk drop (pct.\ pts.) & $1.89$ & $1.69$ & $2.56$ & $2.56$ \\
+Median action cost (among flips) & $0.34^{\dagger}$ & $1.00$ & $3.02$ & $3.02$ \\
+\bottomrule
+\end{tabular*}
+\vspace{3pt}
+\parbox{\textwidth}{\footnotesize $^{\dagger}$Unweighted $L_1$ distance in pre-imputation SD units (top-3 option edits led by locked \nolinkurl{min_pao2_48h} [$43.3\%$] and \nolinkurl{lab_count_48h} [$40.0\%$]). $^{\ddagger}$Non-zero patient count in $1..10$ ($< 11/30$) masked under the $<11$ distinct-patient suppression rule.}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/fig4_mimic_recourse.pdf}
+\caption{Empirical recourse audit on MIMIC-IV v3.1 ($n = 31{,}751$ cohort; $80$ OOB-flagged high-risk stays, \texttt{d\_items}-verified Braden labels, cells $< 11$ distinct patients suppressed). \textbf{(a)} Cleveland dot plot of classifier flip rates and primary surveillance-proxy shares across the four solver arms ($100.0\%$ [$25/25$] proxy reliance under \nolinkurl{flat_priced} vs.\ $0.0\%$ [$0/15$] under \texttt{CAPRE}). \textbf{(b)} Feature-modification shares comparing unconstrained feature search ($n = 50$ flipped stays, default unweighted \texttt{dice-ml} without a causal graph) against \texttt{CAPRE} ($n = 15$ flipped stays), showing elimination of surveillance counts, neurological sensory perception, ventilator PEEP, shock MAP, and BMI edits in favor of bedside repositioning mobility ($\ge 73.3\%$ [$\ge 11/15$] vs.\ $<22\%$ [$<11/50$]).}
+\label{fig:mimic_recourse}
+\end{figure}

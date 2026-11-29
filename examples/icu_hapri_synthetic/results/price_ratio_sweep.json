@@ -1,0 +1,59 @@
+{
+  "n_pooled_queries": 240,
+  "seeds": [
+    20261127,
+    20261128,
+    20261129
+  ],
+  "sweep": [
+    {
+      "price_ratio_proxy_to_nursing": 0.1,
+      "flat_priced_proxy_share": 0.6818,
+      "flat_priced_oracle_rate": 0.0458,
+      "causal_priced_proxy_share": 0.0,
+      "causal_priced_oracle_rate": 0.4042
+    },
+    {
+      "price_ratio_proxy_to_nursing": 0.2,
+      "flat_priced_proxy_share": 0.6364,
+      "flat_priced_oracle_rate": 0.0458,
+      "causal_priced_proxy_share": 0.0,
+      "causal_priced_oracle_rate": 0.4042
+    },
+    {
+      "price_ratio_proxy_to_nursing": 0.35,
+      "flat_priced_proxy_share": 0.619,
+      "flat_priced_oracle_rate": 0.0458,
+      "causal_priced_proxy_share": 0.0,
+      "causal_priced_oracle_rate": 0.4042
+    },
+    {
+      "price_ratio_proxy_to_nursing": 0.6,
+      "flat_priced_proxy_share": 0.5238,
+      "flat_priced_oracle_rate": 0.05,
+      "causal_priced_proxy_share": 0.0,
+      "causal_priced_oracle_rate": 0.4042
+    },
+    {
+      "price_ratio_proxy_to_nursing": 1.0,
+      "flat_priced_proxy_share": 0.5,
+      "flat_priced_oracle_rate": 0.0458,
+      "causal_priced_proxy_share": 0.0,
+      "causal_priced_oracle_rate": 0.4042
+    },
+    {
+      "price_ratio_proxy_to_nursing": 1.5,
+      "flat_priced_proxy_share": 0.4444,
+      "flat_priced_oracle_rate": 0.0417,
+      "causal_priced_proxy_share": 0.0,
+      "causal_priced_oracle_rate": 0.4042
+    },
+    {
+      "price_ratio_proxy_to_nursing": 2.2,
+      "flat_priced_proxy_share": 0.4444,
+      "flat_priced_oracle_rate": 0.0417,
+      "causal_priced_proxy_share": 0.0,
+      "causal_priced_oracle_rate": 0.4042
+    }
+  ]
+}

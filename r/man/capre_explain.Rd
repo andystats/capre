@@ -1,0 +1,123 @@
+\name{capre_explain}
+\alias{capre_explain}
+\alias{capre_to_json}
+\title{Search for priced recourse under risk and overlap constraints}
+\description{
+Evaluate individual actions and bundles on a finite grid. Compare operational
+cost, risk reduction, disagreement among models and local training support.
+}
+\usage{
+capre_explain(query_row, predict_fn, train_df, feature_columns, outcome,
+  price_table, dag = NULL, scm = NULL, causal_predict_fn = NULL,
+  threshold = 0.5, budget = 6.0,
+  mode = c("causal_priced", "flat_locked_priced", "flat_priced",
+           "flat_unpriced"),
+  total_cfs = 3L, max_bundle_size = 2L, max_anchor_levers = 8L,
+  seed = 12345L, dispersion_fn = NULL, causal_dispersion_fn = NULL,
+  lambda_md = 0, min_overlap_ess = 0)
+
+capre_to_json(result)
+}
+\arguments{
+  \item{query_row}{Named numeric values, a list or one-row data frame with
+  the factual features. Missing values use training medians.}
+  \item{predict_fn}{Function returning event probabilities by row, or a fit
+  supported by \code{\link{capre_as_predictor}}.}
+  \item{train_df}{Training data frame for action grids, scale units, local
+  support, and structural equations when needed.}
+  \item{feature_columns}{Character vector of numeric feature names. Ancestor-gated
+  modes evaluate overlap over observed outcome ancestors within
+  \code{feature_columns}; flat modes evaluate overlap over all supplied columns.}
+  \item{outcome}{Name of the graph outcome.}
+  \item{price_table}{A \code{\link{capre_price_table}} object.}
+  \item{dag}{A \code{\link{capre_dag_spec}} object, required for both
+  ancestor-gated modes.}
+  \item{scm}{Optional fitted structural equations. Causal propagation uses
+  a linear ridge fit on \code{train_df} by default.}
+  \item{causal_predict_fn}{Optional predictor for either ancestor-gated mode,
+  typically fitted on observed ancestors.}
+  \item{threshold}{Maximum accepted risk including the disagreement penalty.}
+  \item{budget}{Maximum permitted cost in priced modes.}
+  \item{mode}{Search mode. See Details.}
+  \item{total_cfs}{Maximum number of distinct options to return.}
+  \item{max_bundle_size}{Maximum number of direct actions searched together.}
+  \item{max_anchor_levers}{Maximum number of ranked levers used to form bundles.}
+  \item{seed}{Integer seed for local Shapley attribution, or \code{NULL} to
+  advance the active random number stream.}
+  \item{dispersion_fn}{Optional function of a data frame returning nonnegative
+  risk-scale dispersions, one per row or a common scalar.}
+  \item{causal_dispersion_fn}{Optional dispersion function for either
+  ancestor-gated mode. It takes precedence in those modes.}
+  \item{lambda_md}{Nonnegative multiplier on model disagreement.}
+  \item{min_overlap_ess}{Minimum permitted kernel effective sample size.}
+  \item{result}{A result from \code{capre_explain}.}
+}
+\details{
+\code{"flat_unpriced"} searches feature changes using absolute distances in
+training standard deviations and ignores locks, directional prices and the
+budget. \code{"flat_priced"} enforces lever locks, prices and the budget.
+\code{"flat_locked_priced"} also restricts direct action to observed outcome
+ancestors. \code{"causal_priced"} adds residual-preserving propagation and
+uses local causal Shapley contributions to prioritize levers. Both gated modes
+score with \code{causal_predict_fn} when supplied.
+
+A native ensemble supplies its weighted dispersion automatically. An explicit
+dispersion function for the selected predictor overrides that value. In gated
+modes a supplied causal ensemble takes priority over the general
+\code{dispersion_fn}. The general function serves as a fallback for a plain
+causal predictor. A predictor without a dispersion source uses zero.
+
+For post-action risk \eqn{r} and disagreement \eqn{d}, a candidate must have
+\eqn{r+\lambda_{md}d} at or below the threshold, reduce mean risk from the
+factual state and meet the overlap floor. The search uses
+\code{\link{capre_overlap_ess}} with its default covariance ridge and bandwidth.
+It checks these conditions again when pruning bundles. The grid and bundle
+limits make the search approximate.
+}
+\value{
+\code{capre_explain} returns a list of class \code{capre_recourse_result} with
+elements:
+\describe{
+  \item{\code{mode}}{Character name of the evaluated solver mode.}
+  \item{\code{threshold}}{Numeric target risk threshold.}
+  \item{\code{budget}}{Numeric shift budget, or \code{NULL} in
+  \code{"flat_unpriced"}.}
+  \item{\code{risk_before}}{Baseline predicted probability at \code{query_row}.}
+  \item{\code{model_disagreement_before}}{Baseline inter-learner spread.}
+  \item{\code{overlap_ess_before}}{Baseline kernel effective sample size.}
+  \item{\code{lambda_md}}{Applied disagreement multiplier.}
+  \item{\code{min_overlap_ess}}{Applied minimum kernel effective sample size.}
+  \item{\code{already_below_threshold}}{Logical; \code{TRUE} when the factual
+  state already satisfies both the adjusted risk bound and overlap floor.}
+  \item{\code{admissible_levers}}{Character vector of levers with at least one
+  budget-feasible grid step.}
+  \item{\code{rejected_non_ancestors}}{Character vector of excluded
+  non-ancestor features in gated modes.}
+  \item{\code{confounded_ancestors}}{Character vector of observed outcome
+  ancestors sharing an unmeasured backdoor path with the outcome.}
+  \item{\code{causal_shap_attributions}}{Named list of local interventional
+  Causal Shapley attributions.}
+  \item{\code{options}}{List of candidate counterfactual bundles (possibly
+  empty), where each element is a named list containing \code{actions},
+  \code{propagated_state}, \code{risk_before}, \code{risk_after},
+  \code{total_cost}, \code{domains}, \code{model_disagreement},
+  \code{overlap_ess}, \code{icer} (cost divided by predicted risk reduction)
+  and \code{descent_curve} (interpolated risks along the segment from factual
+  to final state).}
+}
+\code{capre_to_json} returns a length-one character JSON representation of
+\code{result}.
+}
+\examples{
+train <- data.frame(x = seq(0, 1, length.out = 30))
+prices <- capre_price_table(list(capre_lever_spec("x", cost_up = 0.5)))
+risk <- function(d) 0.8 - 0.6 * d$x
+res <- capre_explain(c(x = 0), risk, train, "x", "injury", prices,
+                     mode = "flat_priced", threshold = 0.45,
+                     dispersion_fn = function(d) 0.02, lambda_md = 1,
+                     min_overlap_ess = 4)
+res$options[[1]]$icer
+invisible(capre_to_json(res))
+}
+\seealso{\code{\link{capre_fit_scm}}, \code{\link{capre_superlearner}},
+\code{\link{capre_elastic_warp}}}

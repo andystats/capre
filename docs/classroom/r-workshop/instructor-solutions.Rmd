@@ -1,0 +1,102 @@
+# CAPRE instructor solutions
+
+Work in the instructor notebook from the workshop directory. Use the synthetic cohort for exercises 1 to 4. Open the oracle key in exercise 5. The cutoff is 0.45 and the effort budget is 3.0.
+
+```{r setup}
+source("capre-exercise.R")
+```
+
+## 1. Who enters the comparison?
+
+Load the cohort. Recover the split and the flag using the recorded variables. Which two predictors leave the model when you require an observed path to injury? Inspect the mixing weights on the training folds.
+
+```{r exercise1}
+cohort <- read.csv(file.path(data_dir, "icu-ward-cohort.csv"))
+fit <- fit_workshop(cohort)
+stopifnot(nrow(cohort) == 600, nrow(fit$train) == 480,
+          !any(fit$cases$patient_id %in% fit$train$patient_id))
+print(fit$cases[, c("patient_id", "braden_mobility", "turning_q2h_pct", "lab_count_48h")])
+print(setdiff(features, ancestors))
+print(rbind(all_eight = fit$full$weights, six_ancestors = fit$ancestor$weights))
+```
+
+The first six eligible test IDs start with ICU-0486. Both surveillance counts leave the six-feature fit. Hidden severity affects test frequency and injury risk. The class flag uses three observations available before the outcome.
+
+## 2. Which edits buy a classifier flip?
+
+Search with all four modes before revealing any oracle values. For cost-only search, inspect the actual action names. Raise the directional proxy price from 0.08 to 0.80 and count the selected plans that still use a proxy.
+
+```{r exercise2}
+pred <- predict_cases(fit)
+high <- predict_cases(fit, proxy_cost = 0.80)
+count_proxy <- function(p) {
+  x <- subset(p$plans, mode == "flat_priced" & status == "flip")
+  acts <- lapply(x$actions, jsonlite::fromJSON, simplifyVector = FALSE)
+  c(flips = nrow(x), using_proxy = sum(vapply(acts, function(a) any(names(a) %in% proxies), logical(1))))
+}
+print(table(pred$plans$mode, pred$plans$status))
+print(rbind(usual = count_proxy(pred), higher = count_proxy(high)))
+print(subset(pred$plans, mode == "flat_priced", c(patient_id, actions)))
+```
+
+At the supplied price, all five cost-only flips include a surveillance edit. Raising its price can change which action wins or exhaust the budget. Its path to the outcome is the same at either price.
+
+## 3. What does the turning team cost?
+
+For ICU-0486, price the two parts of the prescribed bundle separately and together. Use the training SDs and recover the joint price from the squared effort coordinates. Repeat with log-price SD 0.35.
+
+```{r exercise3}
+row <- fit$cases[1, ]
+bundle <- fixed_actions(row)$turn_bundle
+ref <- workshop_prices()
+rated <- workshop_prices(price_noise_sd = 0.35)
+unit_costs <- vapply(names(bundle), function(f) capre_total_cost(ref, row, bundle[f], fit$scales), numeric(1))
+joint <- capre_total_cost(ref, row, bundle, fit$scales)
+z <- capre_elastic_warp(ref, as.list(row[features]), bundle, fit$scales)
+print(c(separate = sum(unit_costs), joint = joint, squared_radius = sum(z^2),
+        noisy_quote = capre_total_cost(rated, row, bundle, fit$scales)))
+stopifnot(abs(sum(unit_costs) - joint - 0.45) < 1e-8, abs(sum(z^2) + 0.45 - joint) < 1e-8)
+```
+
+ICU-0486 needs a one-point mobility increase and 40 percentage points of turning. The joint cost is 2.903. Separate visits cost 3.353 because they require a second 0.45 setup. The perturbed quote uses the same actions.
+
+## 4. Does the class have support for this prediction?
+
+Compare the first factual profile, the propagated turn bundle, and a stress test that adds four training SDs to tissue tolerance. Compute ensemble risk, dispersion, and Kish ESS over the same six columns. Compare the decision at penalties 0, 0.5, and 1.
+
+```{r exercise4}
+state <- capre_intervene(fit$scm, row, bundle)
+q <- rbind(row[ancestors], as.data.frame(state[ancestors]))
+q <- rbind(q, q[2, ])
+q$tissue_tolerance[3] <- q$tissue_tolerance[3] + 4 * fit$scales["tissue_tolerance"]
+rownames(q) <- c("factual", "propagated", "stress")
+p <- capre_predict_superlearner(fit$ancestor, q)
+ess <- capre_overlap_ess(fit$train, ancestors, q)
+scores <- data.frame(risk = p$mean_risk, spread = p$model_disagreement, ess = ess, row.names = rownames(q))
+for (penalty in c(0, 0.5, 1)) {
+  scores[[paste0("pass_", penalty)]] <- scores$risk + penalty * scores$spread <= design$threshold
+}
+print(scores)
+```
+
+The stress row is a diagnostic query. Its tissue value is imposed directly. For a fixed prediction, increasing the penalty can remove a pass. Learners can agree where data are sparse if they extrapolate in similar ways.
+
+## 5. Which flips survive the oracle audit?
+
+Open the separate key now. Compare each optimized plan with its own replay and both prescribed plans with their matched risks. Repeat with severity coupling set to zero at the same seed. Report how the set of flagged IDs changes.
+
+```{r exercise5}
+key <- read.csv(file.path(data_dir, "oracle-answer-key.csv"))
+graded <- audit_workshop(fit, pred, key)
+print(graded$summary)
+print(graded$fixed[, c("patient_id", "plan", "model_flip", "oracle_after", "true_cost", "oracle_recourse")])
+proxy <- subset(graded$fixed, plan == "proxy_cut")
+turn <- subset(graded$fixed, plan == "turn_bundle")
+stopifnot(all(proxy$oracle_after == proxy$oracle_risk_factual), sum(turn$oracle_recourse) == 2)
+paired <- run_capre_exercise(seed = design$seed, gamma_u = 0)
+print(paired$summary)
+print(list(added = setdiff(paired$plans$patient_id, graded$plans$patient_id),
+           removed = setdiff(graded$plans$patient_id, paired$plans$patient_id)))
+```
+
+The proxy cut changes oracle risk by zero for every stay. The fixed turning bundle meets both criteria for ICU-0486 and ICU-0515. ICU-0517 reaches risk 0.381 at cost 3.478, above budget. Setting severity coupling to zero changes care assignment. Severity still enters the outcome and the surveillance process.

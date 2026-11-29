@@ -1,0 +1,27 @@
+{
+  "seed": 20261128,
+  "n_stays": 600,
+  "n_train": 480,
+  "n_flags": 6,
+  "threshold": 0.45,
+  "budget": 3.0,
+  "flag": {"max_mobility": 2, "max_turning": 65, "min_labs": 36},
+  "fixed": {"lab_cut": 12, "lactate_cut": 3, "mobility_goal": 3, "turning_goal": 80},
+  "dag": "dag {\nU [latent]\nU -> braden_mobility\nU -> turning_q2h_pct\nU -> enteral_nutrition_pct\nU -> serum_albumin\nU -> tissue_tolerance\nU -> lab_count_48h\nU -> lactate_draws_48h\nU -> hapri\nbmi -> tissue_tolerance\nbmi -> hapri\nbraden_mobility -> tissue_tolerance\nbraden_mobility -> hapri\nturning_q2h_pct -> tissue_tolerance\nenteral_nutrition_pct -> serum_albumin\nserum_albumin -> tissue_tolerance\ntissue_tolerance -> hapri\n}",
+  "levers": {
+    "bmi": {"modifiable": false, "domain": "baseline"},
+    "braden_mobility": {"domain": "mobility", "cost_up": 0.70, "convexity": 1.25, "bounds": [1, 4], "step": 1},
+    "turning_q2h_pct": {"domain": "mobility", "cost_up": 0.55, "convexity": 1.30, "bounds": [0, 100], "step": 5},
+    "enteral_nutrition_pct": {"domain": "nutrition", "setup_cost": 0.35, "cost_up": 0.80, "convexity": 1.20, "bounds": [0, 100], "step": 5},
+    "serum_albumin": {"modifiable": false, "domain": "physiology"},
+    "tissue_tolerance": {"modifiable": false, "domain": "physiology"},
+    "lab_count_48h": {"domain": "surveillance", "setup_cost": 0.04, "cost_up": 0.08, "cost_down": 0.08, "bounds": [0, 120], "step": 2},
+    "lactate_draws_48h": {"domain": "surveillance", "setup_cost": 0.04, "cost_up": 0.08, "cost_down": 0.08, "bounds": [0, 24], "step": 1}
+  },
+  "mobility_setup": 0.45,
+  "structural": {
+    "nutrition_albumin": 0.012, "mobility_tissue": 0.50, "turning_tissue": 0.032,
+    "albumin_tissue": 0.50, "bmi_tissue": -0.018, "tissue_logit": -1.15,
+    "mobility_logit": -0.28, "bmi_logit": 0.04
+  }
+}

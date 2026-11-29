@@ -1,0 +1,278 @@
+% Editable educator guide. See README.md for the BibTeX and pdfLaTeX commands.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=.82in,headheight=14pt,headsep=17pt,footskip=26pt]{geometry}
+\usepackage{xcolor,amsmath,amssymb,graphicx,booktabs,tabularx,array,enumitem,fancyhdr,titlesec}
+\definecolor{teal}{HTML}{087E83}
+\definecolor{ink}{HTML}{193D42}
+\definecolor{muted}{HTML}{53696A}
+\usepackage[colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal]{hyperref}
+\hypersetup{pdftitle={CAPRE for the Classroom},pdfsubject={An educator guide to causal recourse},pdfauthor={CAPRE for the Classroom}}
+\pdfinfoomitdate=1 \pdftrailerid{} \pdfsuppressptexinfo=15
+\renewcommand{\familydefault}{\sfdefault}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\renewcommand{\arraystretch}{1.25}
+\renewcommand{\baselinestretch}{1.045}
+\setlist[enumerate]{leftmargin=19pt,itemsep=5pt,topsep=3pt}
+\titleformat{\section}{\color{ink}\LARGE\bfseries}{}{0pt}{}
+\titleformat{\subsection}{\color{teal}\large\bfseries}{}{0pt}{}
+\titlespacing*{\section}{0pt}{0pt}{8pt}
+\titlespacing*{\subsection}{0pt}{9pt}{2pt}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{muted}CAPRE for the Classroom}
+\fancyhead[R]{\small\color{muted}Educator study guide}
+\fancyfoot[R]{\small\color{muted}\thepage\ / 6}
+\renewcommand{\headrulewidth}{0pt}
+\newcommand{\lead}[1]{{\large\color{ink}#1\par}}
+\newcommand{\task}[2]{\subsection{#1}#2}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\begin{document}
+{\small\color{teal}75-minute workshop \enspace / \enspace R or Python}\par
+{\fontsize{32}{36}\selectfont\bfseries\color{ink}Can a lower risk score buy\\a better outcome?\par}
+\lead{A teaching case in Causal Price-Elastic Recourse (CAPRE)}
+
+A ward team reviews a high pressure-injury score. Two changes look promising in the
+record. One cuts the number of laboratory tests. The other assigns a team to help
+the patient move and complete scheduled turns. What would each change do for this stay?
+
+\subsection{Learning goals}
+Students will distinguish a classifier flip from a change in interventional risk,
+use a directed graph to choose admissible actions, price a shared visit in effort
+coordinates, and judge a proposed state by learner disagreement and local support.
+Each pair will defend a decision for one simulated stay using its own cost and risk.
+
+\subsection{A 75-minute class sequence}
+\begin{tabularx}{\linewidth}{@{}p{.82in}Y@{}}
+\toprule \textbf{Minutes} & \textbf{Activity and question} \\ \midrule
+0--8 & Introduce ICU-0486. What decision does a risk score support on its own?\\
+8--20 & Trace severity, surveillance, and injury. Predict what a proxy cut can change.\\
+20--32 & Compare the four search modes. Follow a turn through tissue tolerance.\\
+32--42 & Price a joint visit. Recover its variable effort from two coordinates.\\
+42--52 & Compare extrapolations. Work a numerical spread and overlap example.\\
+52--67 & In pairs, run exercises 1 to 4 in either language. Save one proposed action.\\
+67--75 & Open the oracle in exercise 5. Explain one crossing and one failed plan.\\
+\bottomrule
+\end{tabularx}
+
+\subsection{Before class}
+Extract the whole kit. Ask pairs to open the student worksheet in one language.
+Keep the oracle key and instructor notebook closed through exercise 4. Basic
+probability and familiarity with a regression prediction are sufficient.
+For a 60-minute session, supply the two fitted-model summaries and work the price
+calculation together. Reserve the final eight minutes for the audit.
+
+\newpage
+\section{The Diagnostic-Proxy Goodhart Trap}
+\lead{What does a laboratory count measure about a patient?}
+
+The cohort contains 600 synthetic ICU stays. The outcome is a binary hospital-acquired
+pressure injury (HAPrI). Severity affects care, observed physiology, test frequency,
+and injury risk. The simulator keeps severity private. The learner receives eight
+measured predictors and one observed outcome per stay.
+
+\begin{center}\includegraphics[width=.96\linewidth]{figures/proxy-paths.pdf}\end{center}
+{\small\color{muted}Selected paths in the teaching graph. The dashed node is hidden.
+The full graph also includes body mass, mobility, nutrition, and albumin.}
+
+\subsection{One factual record, two questions}
+ICU-0486 has mobility score 2 and completes 40\% of scheduled turns. Its 48-hour
+record shows 44 laboratory tests and five lactate tests. Ask learners to predict
+the effects of each prescribed edit.
+
+\begin{tabularx}{\linewidth}{@{}p{1.2in}Y@{}}
+\toprule \textbf{Edit} & \textbf{Definition used in both workshops}\\ \midrule
+Proxy cut & Subtract 12 from the laboratory count and 3 from the lactate count.
+Bound each count below by zero. Preserve care and physiology.\\
+Turning bundle & Raise mobility to at least 3 and completion of scheduled turns to
+at least 80\%. Carry the changes to tissue tolerance.\\ \bottomrule
+\end{tabularx}
+
+\subsection{Prediction and intervention}
+Low test counts are common in less ill stays. A fitted model can use that association
+to lower a score when a count is edited. In this graph neither count has a directed
+path to injury. Intervening on counting leaves the stay's severity and every cause
+of injury fixed. Its injury probability is therefore identical under either count.
+This is the Diagnostic-Proxy Goodhart Trap. Giving a cheap operation a price still
+leaves it eligible to win a search over predictive inputs.
+
+\subsection{Who qualifies for the exercise?}
+At seed 20261128 in ID order, stays 1 to 480 form the training set. From the last 120 take
+the first six with mobility at most 2, turning at most 65\%, and at least 36 laboratory tests.
+This observable flag can select a stay whose model or oracle risk is already low.
+Keep all six in each denominator.
+
+\newpage
+\section{Structural ancestry and convex disutility}
+\lead{The graph governs which changes can reach injury. The price table governs how
+much effort the team can spend.}
+
+\begin{tabularx}{\linewidth}{@{}p{1.45in}Y@{}}
+\toprule \textbf{Search mode} & \textbf{What the search can change}\\ \midrule
+Flat, unpriced & Edit any of the eight features. Rank by standardized absolute
+movement. This can assign a new tissue tolerance directly.\\
+Flat, priced & Lock baseline BMI and both physiological states. Apply prices and
+the budget. Either surveillance count is still eligible.\\
+Flat, locked, priced & Use the six-ancestor predictor and gate out surveillance.
+Editing an upstream input holds the other predictor values fixed.\\
+Causal, priced & Use the same ancestor set and prices. Recompute descendants from
+fitted structural equations after each intervention.\\ \bottomrule
+\end{tabularx}
+
+\subsection{Abduct, act, predict}
+For a mediator \(M\) with observed parents \(P\), estimate \(g\) on the training
+stays. Recover the stay's residual \(e=M-g(P)\). Set the action, evaluate the new
+parents \(P'\), and carry \(M'=g(P')+e\) forward, clipped to training bounds.
+Locking a mediator blocks direct edits while letting parents move it; hidden
+severity can still bias observational \(g\) estimates.
+
+\subsection{The effort-equalizing coordinate warp}
+Write \(\delta_j=(x'_j-x_j)/s_j\), where \(s_j\) is the training SD. For an
+allowed direction, \(c_j^\pm\) is the directional price and \(\gamma_j\) is the
+effort exponent. Each active shared team charges its setup once.
+\[
+ z_j=\operatorname{sign}(\delta_j)\sqrt{c_j^\pm|\delta_j|^{\gamma_j}},
+ \qquad C=K+\sum_j z_j^2,\qquad \|z\|_2^2\leq B-K.
+\]
+Here \(K\) totals the setups for the chosen actions. For a fixed set of active
+workflows the remaining budget is a ball in effort coordinates, restricted to
+allowed directions and bounds. An exponent above one makes each additional unit
+more costly. Downward mobility, turning, and nutrition changes are forbidden.
+
+\subsection{A calculation for the board}
+At ICU-0486 the turning bundle costs 2.903 effort units. The squared coordinates
+sum to 2.453, and one shared mobility-team setup adds 0.450. Two separate visits
+cost 3.353. With budget \(B=3.0\), sharing the visit changes which plan fits.
+
+\newpage
+\section{Model dependence and local support}
+\lead{Two models can fit the ward records about equally well and disagree after a
+change in care.}
+
+King and Zeng (2006) describe how predictions for extreme counterfactuals can
+depend on modeling choices that observations do little to constrain
+\cite{king2006}. CAPRE uses disagreement among a specified library of learners
+as a sensitivity diagnostic. A small spread is compatible with several learners
+making the same extrapolation.
+
+\subsection{Two fitted SuperLearners}
+Each workshop fits an eight-feature ensemble and a six-ancestor ensemble.
+Three-fold out-of-fold predictions determine nonnegative mixing weights \(w_m\)
+that sum to one and minimize or approximate minimum binary log loss
+\cite{super2007}. For candidate predictions \(p_m(x')\), score and spread are
+\[
+ \hat p=\sum_m w_m p_m,\qquad v_m=\tfrac12w_m+\tfrac{1}{2M},\qquad
+ \sigma_{\rm MD}=\sqrt{\sum_m v_m(p_m-\textstyle\sum_k v_k p_k)^2}.
+\]
+The blend gives each learner a voice in the spread even when a single model
+receives nearly all the predictive weight. R uses regression and smoothing
+learners. Python includes trees. Their numerical predictions can differ.
+
+\subsection{A margin for disagreement}
+Starting above the class cutoff, a candidate must satisfy
+\(\hat p(x')+\lambda_{\rm MD}\sigma_{\rm MD}(x')\leq0.45\).
+At mean risk 0.42 and spread 0.08, the unpenalized proposal passes. With
+\(\lambda_{\rm MD}=0.5\) its decision score is 0.46. This margin has no
+confidence level attached to it.
+
+\subsection{Kish effective sample size}
+Let \(a_i\) be a Gaussian kernel weight derived from a regularized Mahalanobis
+distance to training stay \(i\). Kish's weight concentration measure
+\cite{kish1965} gives
+\[
+ \mathrm{ESS}(x')=\frac{(\sum_i a_i)^2}{\sum_i a_i^2}.
+\]
+Four equally weighted stays give ESS 4. Normalized weights \(0.7,0.1,0.1,0.1\)
+give ESS \(1/0.52\approx1.92\). Multiplying every weight by the same constant
+leaves the ratio intact. A distant profile usually concentrates kernel weight on a
+few nearest stays unless training points sit nearly equidistant.
+
+The lab reports ESS on eight columns for the flat modes and six for the gated
+modes. Compare values within a common feature set and bandwidth. A large ESS
+alone cannot establish causal identification in the presence of hidden severity.
+
+\newpage
+\section{Five hands-on exercises}
+\lead{One partner operates the notebook. The other records the prediction for a
+specific stay before either opens the answer key.}
+
+\task{1 \enspace Audit the split and fits}
+Open the R student worksheet or Python student notebook. Use
+\texttt{fit\_workshop} to inspect the flagged IDs, the two feature lists, and
+the ensemble weights. Explain why a surveillance variable can help prediction.
+Record the number of training and held-out stays and the IDs used for comparison.
+
+\task{2 \enspace Price a surveillance edit}
+Use \texttt{predict\_cases} to record four searches at the default proxy price
+of 0.08. Read the action names for every \texttt{flat\_priced} (cost-only) flip.
+Repeat at 0.80. Count the proposed plans with either count as an action. A proposal
+with both counts contributes one plan. Explain what changes when a proxy becomes expensive.
+
+\task{3 \enspace Reconstruct a shared visit}
+For ICU-0486, increase mobility from 2 to 3 and turn completion from 40\% to
+80\%. Calculate each lever's standalone price and the joint price with the
+training SDs. Recover the joint price from the warp. Requote the same actions
+with log-price SD 0.35. Record which quote is relevant to the simulator's budget.
+
+\task{4 \enspace Stress-test the predictor}
+Compare the factual row, its propagated bundle, and a copy with tissue tolerance
+raised four training SDs. Compute mean score, dispersion, and six-feature ESS.
+Apply penalties 0, 0.5, and 1 to those same rows. Identify a result that would
+make you ask for more evidence. The artificial tissue edit probes the predictor.
+
+\task{5 \enspace Reveal and explain}
+Read the key by patient ID. For each selected action, ask whether true risk started
+above 0.45, fell to 0.45 or below, and cost at most 3.0. Compare with the two
+prescribed edits. Repeat at \(\gamma_U=0\) using that scenario's key. Write two
+sentences explaining one discrepancy and which hidden relation could account for it.
+
+\subsection{If time runs short}
+Use the two cases ICU-0486 and ICU-0517. Compare the factual risk, the turn-bundle
+risk, and the joint cost for each. One stays within the three-unit budget. Ask
+the class to explain how different starting levels of mobility affect its price.
+
+\newpage
+\section{Instructor answer notes}
+\lead{Ask for the patient ID, action, initial risk, edited risk, and price before
+accepting a claim of recourse.}
+
+\textbf{1. Sampling.} There are 480 training stays and 120 test stays. The
+six flagged IDs end in 0486, 0507, 0515, 0517, 0524, and 0525. The learner
+never receives severity. Both surveillance counts are children of severity.
+
+\textbf{2. Proxy search.} At the default prices, both tracks find a cost-only
+flip for five of six stays. Each of the five plans edits surveillance. For the
+prescribed cut on ICU-0486, the eight-feature score falls from 0.709 to 0.293
+in R and from 0.755 to 0.348 in Python. Its oracle risk is 0.566 on both sides.
+
+\textbf{3. Effort.} Sharing the setup saves 0.450 on ICU-0486. Noise perturbs
+the team's quoted prices. The budget audit always uses the reference schedule.
+The larger mobility change for ICU-0517 helps push its joint price above budget.
+
+\textbf{4. Support.} A low ESS means a few training rows supply most local
+weight. Agreement among learners cannot fill a gap in support. For a fixed row,
+a larger penalty can only raise the decision score or leave it equal.
+
+\textbf{5. Oracle.} The fixed turning bundle achieves budget-valid recourse
+for two of six. Each optimized proposal requires its own replay. In the supplied
+runs both language tracks produce causal score flips, yet none of their selected
+plans passes the oracle risk and price tests together.
+
+\begin{tabularx}{\linewidth}{@{}lrrrrY@{}}
+\toprule \textbf{Stay} & \textbf{Factual} & \textbf{Proxy cut} & \textbf{Bundle} & \textbf{Cost} & \textbf{Bundle audit}\\ \midrule
+ICU-0486 & .566 & .566 & .113 & 2.903 & Within budget\\
+ICU-0507 & .150 & .150 & .039 & 1.808 & Starts below cutoff\\
+ICU-0515 & .772 & .772 & .408 & 1.934 & Within budget\\
+ICU-0517 & .908 & .908 & .381 & 3.478 & Over budget\\
+ICU-0524 & .991 & .991 & .894 & 3.243 & Above cutoff, over budget\\
+ICU-0525 & .845 & .845 & .572 & 1.727 & Above cutoff\\ \bottomrule
+\end{tabularx}
+
+At \(\gamma_U=0\) (\texttt{gamma\_u = 0}), severity still predicts
+testing and enters the injury equation, and removing its influence on care can
+change which stays meet the observed flag.
+
+{\small\renewcommand{\refname}{Readings}
+\bibliographystyle{plain}\bibliography{references}}
+\end{document}

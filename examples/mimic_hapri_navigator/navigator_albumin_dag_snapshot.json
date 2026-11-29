@@ -1,0 +1,9 @@
+{
+  "studyId": "7cee8adc-2c7a-421a-aa77-1ace9d669408",
+  "studyName": "Albumin and HAPrI (MIMIC-IV e2e run)",
+  "source": "Causal Navigator MCP get_dag snapshot (zero patient data)",
+  "updatedAt": "2026-08-23T01:55:03.852Z",
+  "exposureLabel": "alb_low_48h",
+  "outcomeLabel": "hapri_384h",
+  "dagittyText": "dag {\n  alb_low_48h [exposure]\n  hapri_384h [outcome]\n  age\n  braden_pressure_proxies\n  hgb_hct\n  map_vasopressors\n  lab_ordering\n  age -> hapri_384h\n  age -> alb_low_48h\n  braden_pressure_proxies -> hapri_384h\n  hgb_hct -> hapri_384h\n  map_vasopressors -> hapri_384h\n  lab_ordering -> alb_low_48h\n  alb_low_48h <-> hapri_384h\n  alb_low_48h <-> hgb_hct\n  alb_low_48h <-> map_vasopressors\n  alb_low_48h <-> braden_pressure_proxies\n  alb_low_48h <-> lab_ordering\n}"
+}

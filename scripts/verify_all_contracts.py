@@ -1,0 +1,209 @@
+"""Automated repository-wide contract verifier covering:
+  1. Strict prose rules across LaTeX, Markdown, R vignettes, Python vignettes, classroom kit, and HTML/JS primer
+  2. Tutorial JSON data contract (`docs/data/worked_cohort.json`), relative HTML links, and ES module syntax (`node --check`)
+  3. Classroom kit integrity (`docs/classroom/`, valid `.ipynb` JSON, `provenance.json`, and `docs/downloads/capre-classroom-kit.zip`)
+  4. Zero vendor-restricted leaks and zero patient-level EHR rows
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import pathlib
+import re
+import subprocess
+import sys
+import zipfile
+
+REPO = pathlib.Path(__file__).resolve().parents[1]
+
+BANNED_PATTERNS = [
+    r"\bdelve\w*",
+    r"\btapestr\w*",
+    r"\blandscape\w*",
+    r"\bunderscor\w*",
+    r"\bshowcas\w*",
+    r"\bpivotal\b",
+    r"\bcrucial\w*",
+    r"\bvibrant\b",
+    r"\bseamless\w*",
+    r"\bcompelling\b",
+    r"\btestament to\b",
+    r"\bplays a vital role\b",
+    r"\bboasts\b",
+    r"\bgrounded\b",
+    r"\banchored\b",
+    r"\btethered\b",
+    r"\brooted\b",
+    r"\braw\b",
+    r"\bcarefully\b",
+    r"\bfinally\b",
+    r"\bweight of\b",
+    r"not only\b",
+    r",\s+then\b",
+]
+
+
+def strip_rmd_frontmatter_and_code(text: str, suffix: str) -> str:
+    out = text
+    if suffix in {".Rmd", ".md"}:
+        out = re.sub(r"\A---\r?\n.*?\r?\n---\r?\n", "", out, flags=re.DOTALL)
+        out = re.sub(r"```.*?```", "", out, flags=re.DOTALL)
+        out = re.sub(r"`[^`]*`", "", out)
+    if suffix == ".Rnw":
+        out = re.sub(r"<<[^>]*>>=.*?^@", "", out, flags=re.DOTALL | re.MULTILINE)
+        out = re.sub(r"(?<!\\)%.*", "", out)
+    if suffix == ".tex":
+        out = re.sub(r"\\begin\{lstlisting\}.*?\\end\{lstlisting\}", "", out, flags=re.DOTALL)
+        out = re.sub(r"\\begin\{verbatim\}.*?\\end\{verbatim\}", "", out, flags=re.DOTALL)
+        out = re.sub(r"(?<!\\)%.*", "", out)
+    if suffix == ".html":
+        out = re.sub(r"<pre\b.*?</pre>", "", out, flags=re.DOTALL | re.IGNORECASE)
+        out = re.sub(r"<code\b.*?</code>", "", out, flags=re.DOTALL | re.IGNORECASE)
+        out = re.sub(r"<style\b.*?</style>", "", out, flags=re.DOTALL | re.IGNORECASE)
+        out = re.sub(r"<script\b.*?</script>", "", out, flags=re.DOTALL | re.IGNORECASE)
+    return out
+
+
+def check_local_html_links(html_path: pathlib.Path, issues: list[tuple[str, str]]) -> None:
+    txt = html_path.read_text(encoding="utf-8")
+    candidates: list[str] = [m.group(1) for m in re.finditer(r'(?:href|src)="([^"]+)"', txt)]
+    for m in re.finditer(r'srcset="([^"]+)"', txt):
+        for entry in m.group(1).split(","):
+            tokens = entry.strip().split()
+            if tokens:
+                candidates.append(tokens[0])
+    for target in candidates:
+        if target.startswith(("http://", "https://", "mailto:", "#")):
+            continue
+        clean = target.split("#", 1)[0].split("?", 1)[0]
+        if not clean:
+            continue
+        resolved = (html_path.parent / clean).resolve()
+        if not resolved.exists():
+            issues.append((str(html_path.relative_to(REPO)), f"broken_local_link: {target}"))
+
+
+def main() -> None:
+    issues: list[tuple[str, str]] = []
+
+    tex_files = (
+        [REPO / "manuscript" / "main.tex"]
+        + sorted((REPO / "manuscript" / "sections").glob("*.tex"))
+        + sorted((REPO / "manuscript" / "figures_src").glob("*.tex"))
+        + sorted((REPO / "docs" / "classroom").glob("*.tex"))
+        + sorted((REPO / "python" / "vignettes").glob("*.tex"))
+    )
+    prose_files = (
+        tex_files
+        + [
+            REPO / "README.md",
+            REPO / "python" / "README.md",
+            REPO / "theory" / "FORMAL_ARGUMENTS.md",
+            REPO / "docs" / "index.html",
+            REPO / "docs" / "vignettes" / "index.html",
+            REPO / "docs" / "classroom" / "index.html",
+            REPO / "docs" / "classroom" / "README.md",
+        ]
+        + sorted((REPO / "python" / "vignettes").glob("*.md"))
+        + sorted((REPO / "r" / "vignettes").glob("*.Rmd"))
+        + sorted((REPO / "r" / "vignettes").glob("*.Rnw"))
+        + sorted((REPO / "docs" / "classroom" / "r-workshop").glob("*.Rmd"))
+    )
+
+    for f in tex_files:
+        if not f.exists():
+            issues.append((str(f.relative_to(REPO)), "missing_tex"))
+            continue
+        txt = f.read_text(encoding="utf-8")
+        no_code = re.sub(r"\\begin\{(?:lstlisting|verbatim)\}.*?\\end\{(?:lstlisting|verbatim)\}", "", txt, flags=re.DOTALL)
+        no_comments = re.sub(r"(?<!\\)%.*", "", no_code)
+        if "\x60" in no_comments:
+            issues.append((str(f.relative_to(REPO)), "backtick_in_tex"))
+        if "**" in no_comments:
+            issues.append((str(f.relative_to(REPO)), "markdown_bold_in_tex"))
+        if "\u2014" in txt or "---" in no_comments:
+            issues.append((str(f.relative_to(REPO)), "emdash_in_tex"))
+
+    for f in prose_files:
+        if not f.exists():
+            issues.append((str(f.relative_to(REPO)), "missing_prose_file"))
+            continue
+        raw_txt = f.read_text(encoding="utf-8")
+        if "\u2014" in raw_txt or "&mdash;" in raw_txt or "&#8212;" in raw_txt:
+            issues.append((str(f.relative_to(REPO)), "emdash_character"))
+        prose = strip_rmd_frontmatter_and_code(raw_txt, f.suffix)
+        for pat in BANNED_PATTERNS:
+            for m in re.finditer(pat, prose, flags=re.IGNORECASE):
+                issues.append((str(f.relative_to(REPO)), f"banned({pat}): {m.group(0)}"))
+
+    # Check Jupyter notebooks in classroom kit
+    for nb_path in sorted((REPO / "docs" / "classroom" / "python-workshop").glob("*.ipynb")):
+        nb = json.loads(nb_path.read_text(encoding="utf-8"))
+        if nb.get("nbformat") != 4:
+            issues.append((str(nb_path.relative_to(REPO)), "invalid_nbformat"))
+        for cell in nb.get("cells", []):
+            src = "".join(cell.get("source", []))
+            if "\u2014" in src:
+                issues.append((str(nb_path.relative_to(REPO)), "emdash_in_notebook"))
+            if cell.get("cell_type") == "markdown":
+                md_prose = strip_rmd_frontmatter_and_code(src, ".md")
+                for pat in BANNED_PATTERNS:
+                    for m in re.finditer(pat, md_prose, flags=re.IGNORECASE):
+                        issues.append((str(nb_path.relative_to(REPO)), f"banned({pat}): {m.group(0)}"))
+
+    # Check JS syntax of docs/app.mjs and HTML link targets
+    js_res = subprocess.run(["node", "--check", str(REPO / "docs" / "app.mjs")], capture_output=True, text=True)
+    if js_res.returncode != 0:
+        issues.append(("docs/app.mjs", f"js_syntax_error: {js_res.stderr.strip()}"))
+    check_local_html_links(REPO / "docs" / "index.html", issues)
+    check_local_html_links(REPO / "docs" / "vignettes" / "index.html", issues)
+    check_local_html_links(REPO / "docs" / "classroom" / "index.html", issues)
+
+    # Check tutorial JSON contract
+    cohort_json = REPO / "docs" / "data" / "worked_cohort.json"
+    if not cohort_json.exists():
+        issues.append(("docs/data/worked_cohort.json", "missing_file"))
+    else:
+        payload = json.loads(cohort_json.read_text(encoding="utf-8"))
+        if len(payload.get("ward_patients", [])) < 6:
+            issues.append(("docs/data/worked_cohort.json", "fewer_than_6_ward_patients"))
+        if "model_dependence_rays" not in payload:
+            issues.append(("docs/data/worked_cohort.json", "missing_model_dependence_rays"))
+
+    # Check classroom ZIP & provenance digest
+    zip_path = REPO / "docs" / "downloads" / "capre-classroom-kit.zip"
+    prov_path = REPO / "docs" / "classroom" / "provenance.json"
+    if not zip_path.exists() or not prov_path.exists():
+        issues.append(("docs/downloads/capre-classroom-kit.zip", "missing_zip_or_provenance"))
+    else:
+        prov = json.loads(prov_path.read_text(encoding="utf-8"))
+        prov_sha = hashlib.sha256(prov_path.read_bytes()).hexdigest()
+        with zipfile.ZipFile(zip_path) as zf:
+            bad_zip = zf.testzip()
+            if bad_zip is not None:
+                issues.append(("docs/downloads/capre-classroom-kit.zip", f"corrupt_entry:{bad_zip}"))
+            comment = zf.comment.decode("ascii", errors="ignore")
+            if prov_sha not in comment:
+                issues.append(("docs/downloads/capre-classroom-kit.zip", "provenance_digest_mismatch"))
+            if len(prov.get("files", {})) < 30:
+                issues.append(("docs/classroom/provenance.json", "too_few_files"))
+
+    # Confidentiality check
+    for p in REPO.rglob("*"):
+        if p.is_file() and ".git" not in p.parts and p.name != "verify_all_contracts.py":
+            if p.suffix in {".py", ".R", ".Rmd", ".Rd", ".md", ".tex", ".bib", ".json", ".html", ".mjs", ".css", ".ipynb"}:
+                txt = p.read_text(encoding="utf-8", errors="ignore")
+                if "lumawarp" in txt.lower() or "dsgnlog" in txt.lower():
+                    issues.append((str(p.relative_to(REPO)), "confidential_token_leak"))
+                if "andystats/pricedice" in txt.lower() or "andystats.github.io/pricedice" in txt.lower():
+                    issues.append((str(p.relative_to(REPO)), "stale_pricedice_repo_url"))
+
+    print("CONTRACT_ISSUES:", issues)
+    if issues:
+        sys.exit(1)
+    print("ALL REPOSITORY CONTRACTS PASSED.")
+
+
+if __name__ == "__main__":
+    main()

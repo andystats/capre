@@ -1,0 +1,6 @@
+name = "CapreFormal"
+version = "0.2.0"
+defaultTargets = ["CapreFormal"]
+
+[[lean_lib]]
+name = "CapreFormal"

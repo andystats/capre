@@ -1,0 +1,205 @@
+% Editable 13-frame lecture. The hidden notes include timings and discussion prompts.
+\documentclass[aspectratio=169]{beamer}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,booktabs,tabularx,array,graphicx}
+\geometry{paperwidth=13.333in,paperheight=7.5in}
+\definecolor{teal}{HTML}{087E83}
+\definecolor{ink}{HTML}{193D42}
+\definecolor{muted}{HTML}{53696A}
+\setbeamercolor{normal text}{fg=ink,bg=white}
+\setbeamercolor{frametitle}{fg=ink}
+\setbeamercolor{structure}{fg=teal}
+\setbeamercolor{alerted text}{fg=teal}
+\setbeamerfont{frametitle}{size=\fontsize{32}{37}\selectfont,series=\bfseries}
+\setbeamersize{text margin left=.80in,text margin right=.80in}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{frametitle}{\vspace{.28in}\insertframetitle\par\vspace{.10in}}
+\setbeamertemplate{footline}{\hfill{\fontsize{12}{14}\selectfont\color{muted}\insertframenumber\,/\,\inserttotalframenumber}\hspace{.80in}\vspace{.18in}}
+\setbeameroption{hide notes}
+\newcommand{\bodytext}{\fontsize{22}{29}\selectfont}
+\newcommand{\gap}{\par\vspace{.24in}}
+\newcommand{\quiet}[1]{\par{\fontsize{17}{22}\selectfont\color{muted}#1\par}}
+\newcommand{\emphteal}[1]{{\color{teal}\bfseries #1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\renewcommand{\arraystretch}{1.23}
+\hypersetup{pdftitle={CAPRE for the Classroom},pdfsubject={A workshop on causal recourse},pdfauthor={CAPRE for the Classroom}}
+\pdfinfoomitdate=1 \pdftrailerid{} \pdfsuppressptexinfo=15
+\begin{document}
+
+\begin{frame}[plain]
+\vspace*{0pt}
+{\fontsize{21}{26}\selectfont\color{teal}CAPRE for the Classroom\par}
+\vspace{.33in}
+{\fontsize{45}{51}\selectfont\bfseries Can a lower risk score\\buy a better outcome?\par}
+\vspace{.38in}
+\bodytext Two proposals for one simulated ICU stay
+\gap
+\quiet{A 60--75 minute workshop in R or Python}
+\note{Start the 75-minute clock. Ask learners to name a change that might lower a prediction without helping the patient. Use the 60-minute option in the guide for a shorter class.}
+\end{frame}
+
+\begin{frame}{The ward flags ICU-0486}
+\bodytext
+\begin{tabular}{@{}lr@{\hspace{.58in}}lr@{}}
+\toprule Mobility score & 2 of 4 & Laboratory count & 44\\
+Scheduled turns completed & 40\% & Lactate count & 5\\ \bottomrule
+\end{tabular}
+\gap
+One proposal cuts 12 lab tests and 3 lactate tests from the counts.
+Another raises mobility to 3 and turn completion to 80\%.
+\gap
+\emphteal{Which change could alter injury risk for this stay?}
+\note{Minutes 0 to 8. Explain HAPrI, hospital-acquired pressure injury. The endpoint is simulated. Ask partners to commit to a prediction before seeing the graph.}
+\end{frame}
+
+\begin{frame}{Why a count can predict injury}
+\bodytext
+\includegraphics[width=.97\linewidth]{figures/proxy-paths.pdf}
+\gap
+Severity helps determine who gets tested. It also changes injury risk.
+Follow the arrows out of the surveillance count.
+\quiet{Selected paths in the simulator. The dashed node is hidden from both fits.}
+\note{Minutes 8 to 14. No arrow leaves the counts. Ask learners to trace the common cause. The complete design adds mobility, BMI, albumin and nutrition.}
+\end{frame}
+
+\begin{frame}{The Diagnostic-Proxy Goodhart Trap}
+\bodytext
+In this ward, frequent testing can signal severe illness. Editing the count to
+resemble a less ill stay can push an observational score below 0.45.
+\gap
+The unit-level contrast holds the patient's severity and other causes of injury fixed.
+\[
+ P(Y=1\mid \mathrm{do}(\mathrm{proxy\ cut}),u,e)
+ = P(Y=1\mid u,e).
+\]
+\quiet{Here \(u,e\) hold the stay's baseline state and physiological disturbances fixed.}
+\note{Minutes 14 to 20. Ask what would have to be added to the graph for a test to affect the outcome, such as a result that changes treatment.}
+\end{frame}
+
+\begin{frame}{What the four searches allow}
+\bodytext
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\toprule \textbf{Mode} & \textbf{Rule for a proposed edit}\\ \midrule
+Flat, unpriced & Score any edited input using standardized distance.\\
+Flat, priced & Apply effort prices and lock BMI and physiology.\\
+Flat, locked, priced & Also exclude both surveillance counts.\\
+Causal, priced & Also propagate the action to its descendants.\\ \bottomrule
+\end{tabularx}
+\gap
+\quiet{The first two score eight measured features. The last two score the six observed ancestors.}
+\note{Minutes 20 to 26. Ask which columns can be predictors while locked against direct intervention. BMI, serum albumin and tissue tolerance are examples.}
+\end{frame}
+
+\begin{frame}{A locked mediator can respond}
+\bodytext
+Turning changes tissue tolerance in the simulator. Holding tolerance fixed during
+a flat search removes that part of the predicted response.
+\gap
+\[
+ e_i=M_i-g(P_i),\qquad M'_i=g(P'_i)+e_i .
+\]
+\gap
+Keep the stay's residual. Change the parent values. Calculate the new tissue
+state and score it with the six-feature model.
+\note{Minutes 26 to 32. The fitted structural equations use training rows and observed parents. Hidden causes can still separate the projected and unit-level responses.}
+\end{frame}
+
+\begin{frame}{What does one team visit cost?}
+\bodytext
+For ICU-0486, the team increases mobility from 2 to 3 and turning from 40\% to 80\%.
+\gap
+\begin{tabular}{@{}lr@{}}
+\toprule Variable effort for both changes & 2.453\\
+Shared setup for one visit & 0.450\\ \midrule
+\textbf{Joint visit} & \textbf{2.903}\\
+Two separately initiated visits & 3.353\\ \bottomrule
+\end{tabular}
+\gap
+\quiet{The three-unit budget covers the joint visit. Prices use training-set standard deviations.}
+\note{Minutes 32 to 37. Have the class recover the second setup by subtraction. Prices are simulated staff-effort units.}
+\end{frame}
+
+\begin{frame}{The effort-equalizing coordinate warp}
+\bodytext
+Let \(\delta_j\) be the change in training SDs. Pick the slope for its direction.
+\[
+ z_j=\operatorname{sign}(\delta_j)\sqrt{c_j^\pm|\delta_j|^{\gamma_j}},
+ \qquad C=K+\|z\|_2^2 .
+\]
+\gap
+After paying setup \(K\), a bundle fits when its squared radius is at most
+\(B-K\). A steeper slope makes the same physical change travel farther
+in effort coordinates.
+\quiet{Compare the two coordinates for ICU-0486 in exercise 3.}
+\note{Minutes 37 to 42. Directions and bounds still restrict the ball. The geometry applies within a fixed collection of active workflows.}
+\end{frame}
+
+\begin{frame}{When fitted learners disagree}
+\bodytext
+King and Zeng (2006) show why distant counterfactuals give modeling choices more
+influence. CAPRE compares fitted learners at a proposed state.
+\[
+ \hat p_{\mathrm{SL}}+\lambda_{\mathrm{MD}}\sigma_{\mathrm{MD}}\leq 0.45
+\]
+\gap
+At mean 0.42 and spread 0.08, a penalty of 0.5 gives \emphteal{0.46}.
+Would the proposal pass at zero penalty?
+\quiet{The spread combines stack and uniform weights. It has no confidence-level interpretation.}
+\note{Minutes 42 to 47. Attribute the extreme-counterfactual argument to King and Zeng. The stack dispersion is CAPRE's implementation. The full citation is in the guide.}
+\end{frame}
+
+\begin{frame}{How many stays support this profile?}
+\bodytext
+Nearby training stays receive more kernel weight. Kish effective sample size
+describes how concentrated those weights are.
+\[
+ \mathrm{ESS}=\frac{(\sum_i a_i)^2}{\sum_i a_i^2}
+\]
+\gap
+Four equal weights give \emphteal{4}. Weights \(0.7, 0.1, 0.1, 0.1\) give
+\emphteal{1.92}. What happens if every weight is divided by ten?
+\quiet{Read ESS beside model spread. Both measures depend on the feature space.}
+\note{Minutes 47 to 52. Absolute scaling cancels. A distant point can still give similar relative weights. Avoid interpreting ESS as a proof of positivity.}
+\end{frame}
+
+\begin{frame}{At the keyboard}
+\bodytext
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\toprule \textbf{R} & Open \texttt{student-worksheet.Rmd}.\\
+\textbf{Python} & Open \texttt{student\_workshop.ipynb}.\\ \bottomrule
+\end{tabularx}
+\gap
+Find the six flags. Compare the actions under two proxy prices. Reconstruct the
+joint visit price. Stress-test the propagated profile and record its ESS.
+\gap
+\emphteal{Save one proposed action and its predicted risk before opening the key.}
+\note{Minutes 52 to 67. Pair an operator with a recorder. If time is short, use ICU-0486 and ICU-0517. Groups may use different learner libraries with the same simulated stays.}
+\end{frame}
+
+\begin{frame}{The oracle reveal}
+\bodytext
+\begin{tabular}{@{}lrrrr@{}}
+\toprule \textbf{Stay} & \textbf{Factual} & \textbf{Proxy cut} & \textbf{Turning bundle} & \textbf{Cost}\\ \midrule
+ICU-0486 & .566 & .566 & .113 & 2.903\\
+ICU-0515 & .772 & .772 & .408 & 1.934\\
+ICU-0517 & .908 & .908 & .381 & 3.478\\
+ICU-0525 & .845 & .845 & .572 & 1.727\\ \bottomrule
+\end{tabular}
+\gap
+Who crosses 0.45 within 3.0 effort units? Which stay shows a real risk
+reduction that the team cannot afford?
+\quiet{These are prescribed actions. The audit replays each search proposal separately.}
+\note{Minutes 67 to 72. Reveal the key in exercise 5. ICU-0486 and ICU-0515 meet both conditions. ICU-0517 crosses but is over budget. Omitted here: ICU-0507 starts below threshold (.150), and ICU-0524 remains above cutoff (.894 at cost 3.243).}
+\end{frame}
+
+\begin{frame}{What would you tell the ward team?}
+\bodytext
+Pick one proposed plan. Give the starting risk, the edited risk and the price.
+Trace the path by which the action could affect injury.
+\gap
+\emphteal{Which part of that explanation would still need evidence in a real ward?}
+\gap
+\quiet{Exit ticket, two sentences. Include one result from the class run and one assumption about hidden severity, workflow, or support.}
+\note{Minutes 72 to 75. Synthetic experiments provide a unit-level comparator. In an observational ward cohort the oracle is unavailable. Collect one exit ticket per pair.}
+\end{frame}
+\end{document}

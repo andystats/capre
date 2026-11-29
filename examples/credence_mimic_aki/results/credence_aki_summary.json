@@ -1,0 +1,134 @@
+{
+  "benchmark": "credence_mimic_iv_48h_aki_semisynthetic",
+  "build_timestamp_utc": "20261128T171721Z",
+  "privacy_invariant": "MIMIC-IV covariates streamed strictly in memory for VAE realism training; zero real patient rows saved.",
+  "n_mimic_source_stays": 31751,
+  "credence_realism_diagnostics": {
+    "n_real_holdout": 9526,
+    "n_synthetic": 5000,
+    "median_smd": 0.0364,
+    "max_smd": 0.0799,
+    "median_ks": 0.0786,
+    "max_ks": 0.2813,
+    "discriminator_5fold_auc": 0.5414,
+    "per_feature_smd": {
+      "age": 0.0368,
+      "bmi": 0.0678,
+      "vasopressor_48h": 0.0332,
+      "lactate_max_48h": 0.0586,
+      "nephrotoxin_orders_48h": 0.0143,
+      "crystalloid_l_48h": 0.0552,
+      "map_mean_48h": 0.0799,
+      "urine_out_l_48h": 0.0364,
+      "creatinine_max_48h": 0.0196,
+      "creatinine_draws_48h": 0.0072,
+      "lab_draws_48h": 0.0034
+    },
+    "per_feature_ks": {
+      "age": 0.0464,
+      "bmi": 0.2285,
+      "vasopressor_48h": 0.0157,
+      "lactate_max_48h": 0.1804,
+      "nephrotoxin_orders_48h": 0.0743,
+      "crystalloid_l_48h": 0.0977,
+      "map_mean_48h": 0.2813,
+      "urine_out_l_48h": 0.0631,
+      "creatinine_max_48h": 0.1789,
+      "creatinine_draws_48h": 0.0382,
+      "lab_draws_48h": 0.0786
+    }
+  },
+  "seeded_aki_cohort": {
+    "n_synthetic": 5000,
+    "aki_prevalence": 0.2576,
+    "test_auc_all_11_features": 0.9538,
+    "test_auc_9_causal_ancestors": 0.9522,
+    "oob_youden_tau": 0.2848,
+    "budget": 4.5,
+    "n_queries": 80
+  },
+  "arms": {
+    "flat_unpriced": {
+      "n_queries": 80,
+      "n_flipped": 77,
+      "model_flip_rate": 0.9625,
+      "oracle_causal_recourse_rate": 0.3625,
+      "oracle_and_true_budget_valid_rate": 0.0,
+      "proxy_shortcut_share_among_flips": 0.0519,
+      "locked_state_override_share_among_flips": 1.0,
+      "mean_oracle_risk_drop_unconditional": 0.3897,
+      "median_true_seeded_cost_finite": null,
+      "top_option_lever_counts": {
+        "map_mean_48h": 7,
+        "urine_out_l_48h": 53,
+        "creatinine_max_48h": 73,
+        "creatinine_draws_48h": 4
+      }
+    },
+    "flat_priced": {
+      "n_queries": 80,
+      "n_flipped": 6,
+      "model_flip_rate": 0.075,
+      "oracle_causal_recourse_rate": 0.05,
+      "oracle_and_true_budget_valid_rate": 0.05,
+      "proxy_shortcut_share_among_flips": 0.6667,
+      "locked_state_override_share_among_flips": 0.0,
+      "mean_oracle_risk_drop_unconditional": 0.0192,
+      "median_true_seeded_cost_finite": 1.9087,
+      "top_option_lever_counts": {
+        "nephrotoxin_orders_48h": 1,
+        "map_mean_48h": 4,
+        "creatinine_draws_48h": 4,
+        "lab_draws_48h": 1
+      }
+    },
+    "flat_locked_priced": {
+      "n_queries": 80,
+      "n_flipped": 4,
+      "model_flip_rate": 0.05,
+      "oracle_causal_recourse_rate": 0.05,
+      "oracle_and_true_budget_valid_rate": 0.05,
+      "proxy_shortcut_share_among_flips": 0.0,
+      "locked_state_override_share_among_flips": 0.0,
+      "mean_oracle_risk_drop_unconditional": 0.0194,
+      "median_true_seeded_cost_finite": 2.5836,
+      "top_option_lever_counts": {
+        "nephrotoxin_orders_48h": 1,
+        "crystalloid_l_48h": 1,
+        "map_mean_48h": 4
+      }
+    },
+    "capre_exact_prices": {
+      "n_queries": 80,
+      "n_flipped": 73,
+      "model_flip_rate": 0.9125,
+      "oracle_causal_recourse_rate": 0.2125,
+      "oracle_and_true_budget_valid_rate": 0.2125,
+      "proxy_shortcut_share_among_flips": 0.0,
+      "locked_state_override_share_among_flips": 0.0,
+      "mean_oracle_risk_drop_unconditional": 0.3402,
+      "median_true_seeded_cost_finite": 1.7479,
+      "top_option_lever_counts": {
+        "nephrotoxin_orders_48h": 14,
+        "crystalloid_l_48h": 2,
+        "map_mean_48h": 69
+      }
+    },
+    "capre_noisy_prices": {
+      "n_queries": 80,
+      "n_flipped": 71,
+      "model_flip_rate": 0.8875,
+      "oracle_causal_recourse_rate": 0.225,
+      "oracle_and_true_budget_valid_rate": 0.225,
+      "proxy_shortcut_share_among_flips": 0.0,
+      "locked_state_override_share_among_flips": 0.0,
+      "mean_oracle_risk_drop_unconditional": 0.3233,
+      "median_true_seeded_cost_finite": 1.7479,
+      "top_option_lever_counts": {
+        "nephrotoxin_orders_48h": 13,
+        "crystalloid_l_48h": 1,
+        "map_mean_48h": 68
+      }
+    }
+  }
+}

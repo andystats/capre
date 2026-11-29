@@ -1,0 +1,221 @@
+\documentclass[11pt]{article}
+%\VignetteIndexEntry{Counterfactual Model Dependence, SuperLearner Bounds, and Overlap in capre}
+%\VignetteEngine{knitr::knitr}
+%\VignetteEncoding{UTF-8}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage[round]{natbib}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal]{hyperref}
+
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+
+\title{\textbf{Counterfactual Model Dependence and\\\texttt{SuperLearner} Overlap Bounds in \texttt{capre}}}
+\author{Andrew Wilson\\Package \texttt{capre} version \Sexpr{as.character(packageVersion("capre"))} (\url{https://andystats.github.io/capre/})}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Statistical models with nearly identical cross-validated fit on observed hospital records can diverge substantially when queried at counterfactual feature combinations outside historical data support \citep{king2006dangers}. This vignette documents how \texttt{capre} pairs structural causal constraints and nonlinear cubic-spline mediation with a cross-validated ensemble library (\texttt{capre\_superlearner()}, following \citealp{vanderlaan2007super}) and Mahalanobis Gaussian-kernel Kish Effective Sample Size (\texttt{capre\_overlap\_ess()}). Requiring candidate plans to pass both an inter-learner disagreement bound $\hat{p}_{\mathrm{SL}}(x') + \lambda_{\mathrm{MD}}\sigma_{\mathrm{MD}}(x') \le \tau^*$ and a minimum local overlap floor prevents single-model extrapolation from driving bedside recourse recommendations.
+\end{abstract}
+
+<<setup, include=FALSE>>=
+knitr::opts_chunk$set(
+  comment = "#>",
+  fig.align = "center",
+  fig.width = 6.3,
+  fig.height = 2.95
+)
+old_opts <- options(digits = 4)
+@
+
+\section{Counterfactual Extrapolation and Model Dependence}
+
+\citet{king2006dangers} demonstrated that counterfactual inference becomes sensitive to arbitrary functional-form assumptions whenever a query point $x'$ lies far from the empirical support of the training sample. In counterfactual recourse, unconstrained optimization actively seeks low-predicted-risk regions where one parametric or tree-based classifier extrapolates optimistically.
+
+\texttt{capre} addresses model dependence at three levels:
+\begin{enumerate}
+  \item \textbf{Causal and workflow domain restriction:} Ancestor gating ($S \subseteq \mathrm{Anc}_G(Y)$), spline mediator propagation, and convex effort budgets keep candidate trajectories near physiologically coherent care combinations.
+  \item \textbf{Cross-validated ensemble dispersion ($\sigma_{\mathrm{MD}}$):} \texttt{capre\_superlearner()} stacks $K = 4$ distinct functional families via out-of-fold log-loss minimization \citep{vanderlaan2007super} and penalizes inter-learner spread.
+  \item \textbf{Local historical overlap ($\mathrm{ESS}$):} \texttt{capre\_overlap\_ess()} quantifies the effective number of comparable training stays supporting $x'$ \citep{kish1965survey}.
+\end{enumerate}
+
+\section{Fitting the Cross-Validated Ensemble Library}
+
+On the first $n = 750$ stays of \texttt{capre\_icu\_demo\_data()}, \texttt{capre\_superlearner()} fits four candidate functional forms across five stratified folds: main-effects logistic regression, ridge-penalized pairwise-interaction logistic regression, additive natural cubic splines, and empirical-quartile smoothed risk bins. All preprocessing parameters (imputation medians, standardization scales, spline knots, and bin cutpoints) are estimated strictly inside each training fold.
+
+<<fit-sl>>=
+library(capre)
+d <- capre_icu_demo_data()
+train <- d$df[seq_len(750), ]
+query <- d$df[758, d$feature_columns, drop = FALSE]
+
+sl <- capre_superlearner(train, d$ancestor_columns, d$outcome, cv_folds = 5)
+c(oof_log_loss = sl$oof_log_loss, oof_youden_threshold = sl$oof_youden_threshold)
+@
+
+Table~\ref{tab:sl} reports the simplex stacking weights $w_k \ge 0$ ($\sum_{k=1}^K w_k = 1$) alongside factual predictions $p_k(x)$ on held-out admission 758.
+
+<<sl-table, echo=FALSE, results='asis'>>=
+p_fact <- capre_predict_superlearner(sl, query)
+fmt_tex <- function(x) gsub("_", "\\\\_", x)
+cat("\\begin{table}[ht]\n\\centering\n\\small\n")
+cat("\\caption{Out-of-fold \\texttt{capre\\_superlearner} stacking weights and baseline predictions on held-out stay 758.}\n")
+cat("\\label{tab:sl}\n\\vspace{4pt}\n")
+cat("\\begin{tabular}{lrr}\n\\toprule\n")
+cat("Learner family ($k$) & Stacking weight ($w_k$) & Factual risk $p_k(x)$ \\\\\n\\midrule\n")
+for (nm in names(sl$weights)) {
+  cat(sprintf("\\texttt{%s} & %.3f & %.3f \\\\\n",
+              fmt_tex(nm), sl$weights[[nm]], p_fact$per_learner[1, nm]))
+}
+cat("\\midrule\n")
+cat(sprintf("Ensemble $\\hat{p}_{\\mathrm{SL}}(x)$ ($\\sigma_{\\mathrm{MD}} = %.3f$) & 1.000 & %.3f \\\\\n",
+            p_fact$model_disagreement, p_fact$mean_risk))
+cat("\\bottomrule\n\\end{tabular}\n\\end{table}\n")
+@
+
+To prevent $\sigma_{\mathrm{MD}}(x')$ from vanishing if cross-validation concentrates weight on one learner, \texttt{capre} defines blended dispersion weights $\omega_k = \frac{1}{2}w_k + \frac{1}{2K}$ around $\bar{p}_\omega(x') = \sum_{k=1}^K \omega_k p_k(x')$:
+\begin{equation}
+  \hat{p}_{\mathrm{SL}}(x') + \lambda_{\mathrm{MD}}\,\sigma_{\mathrm{MD}}(x') \;\le\; \tau^*,
+  \qquad
+  \sigma_{\mathrm{MD}}(x') \;=\; \sqrt{\sum_{k=1}^K \omega_k \bigl(p_k(x') - \bar{p}_\omega(x')\bigr)^2}.
+\end{equation}
+
+\section{Nonlinear Cubic-Spline Mediation}
+
+Setting \texttt{method = "spline"} in \texttt{capre\_fit\_scm()} fits natural cubic-spline structural equations for continuous mediators while preserving each admission's factual residual across counterfactual interventions:
+
+<<mediation>>=
+scm <- capre_fit_scm(d$dag, train, d$outcome, method = "spline")
+post_turn <- capre_intervene(
+  scm, query, list(turning_q2h_pct = 85), clip_to_observed = FALSE
+)
+resid_tol <- function(st) {
+  st[["tissue_tolerance"]] - capre_predict_node(scm, "tissue_tolerance", st)
+}
+c(factual_residual = resid_tol(query), post_action_residual = resid_tol(post_turn))
+stopifnot(isTRUE(all.equal(resid_tol(query), resid_tol(post_turn))))
+@
+
+\section{Conservative Disagreement Gating and Kish Overlap}
+
+Passing \texttt{sl} directly to \texttt{capre\_explain()} enforces both the conservative upper risk bound and the local overlap floor $\mathrm{ESS}(x') \ge m_{\min}$, where
+\begin{equation}
+  \mathrm{ESS}(x') \;=\; \frac{\bigl(\sum_{i=1}^n a_i(x')\bigr)^2}{\sum_{i=1}^n a_i^2(x')},
+  \qquad
+  a_i(x') \;=\; \exp\!\left(-\frac{d_{\Sigma}^2(x_{i,\mathrm{Anc}},\, x'_{\mathrm{Anc}})}{2h^2}\right),
+\end{equation}
+using ridge-stabilized Mahalanobis distance $d_{\Sigma}$ and Gaussian bandwidth scale $h$ (default $h = 1.0$ in Mahalanobis units).
+
+<<conservative>>=
+run_gate <- function(lam) {
+  capre_explain(
+    query_row = query, predict_fn = sl, train_df = train,
+    feature_columns = d$feature_columns, outcome = d$outcome,
+    price_table = d$price_table, dag = d$dag, scm = scm,
+    mode = "causal_priced", threshold = 0.40, budget = 5.0,
+    lambda_md = lam, min_overlap_ess = 12
+  )
+}
+res_mean <- run_gate(0)
+res_cons <- run_gate(2)
+stopifnot(length(res_mean$options) > 0L, length(res_cons$options) > 0L)
+
+summarize_top <- function(r) {
+  opt <- r$options[[1]]
+  data.frame(
+    lambda_md = r$lambda_md,
+    mean_risk = round(opt$risk_after, 3),
+    sigma_md = round(opt$model_disagreement, 3),
+    upper_bound = round(opt$risk_after + r$lambda_md * opt$model_disagreement, 3),
+    overlap_ess = round(opt$overlap_ess, 1),
+    effort = round(opt$total_cost, 2)
+  )
+}
+rbind(summarize_top(res_mean), summarize_top(res_cons))
+@
+
+At $\lambda_{\mathrm{MD}} = 0$, the lowest-effort candidate clears $\tau^* = 0.40$ on the ensemble mean ($\hat{p}_{\mathrm{SL}} = \Sexpr{round(res_mean$options[[1]]$risk_after, 3)}$), whereas at $\lambda_{\mathrm{MD}} = 2$, its caution-adjusted bound ($\Sexpr{round(res_mean$options[[1]]$risk_after + 2 * res_mean$options[[1]]$model_disagreement, 3)} > 0.40$) is rejected in favor of a stronger care bundle whose upper bound clears $\tau^*$ cleanly (Figure~\ref{fig:ray}).
+
+<<ray-plot, echo=FALSE, fig.cap="Individual learner predictions and \\texttt{capre\\_superlearner} disagreement band ($\\pm 1\\,\\sigma_{\\mathrm{MD}}$) along the conservative causal care ray for stay 758.\\label{fig:ray}">>=
+best_opt <- res_cons$options[[1]]
+target_state <- as.data.frame(best_opt$propagated_state[d$feature_columns])
+alphas <- seq(0, 1, length.out = 11)
+ray_rows <- do.call(rbind, lapply(alphas, function(a) {
+  act <- lapply(names(best_opt$actions), function(k) {
+    query[[k]] + a * (best_opt$actions[[k]] - query[[k]])
+  })
+  names(act) <- names(best_opt$actions)
+  as.data.frame(capre_intervene(scm, query, act)[d$feature_columns])
+}))
+pred_ray <- capre_predict_superlearner(sl, ray_rows)
+
+old_par <- par(mar = c(4.1, 4.1, 2.2, 1.2), cex = 0.86)
+plot(alphas * 100, pred_ray$mean_risk, type = "n", ylim = c(0.12, 0.62),
+     xlab = "Progress along causal care bundle (%)",
+     ylab = "Predicted pressure-injury risk",
+     main = "Learner agreement along supported causal care path")
+polygon(c(alphas * 100, rev(alphas * 100)),
+        c(pred_ray$mean_risk + pred_ray$model_disagreement,
+          rev(pmax(0, pred_ray$mean_risk - pred_ray$model_disagreement))),
+        col = rgb(0.03, 0.49, 0.55, 0.16), border = NA)
+abline(h = 0.40, lty = 2, col = "gray25")
+lcols <- c("#17365d", "#087e8b", "#8a6d3b", "#6b4c7a")
+for (j in seq_len(ncol(pred_ray$per_learner))) {
+  lines(alphas * 100, pred_ray$per_learner[, j], col = lcols[j], lty = j, lwd = 1.3)
+}
+lines(alphas * 100, pred_ray$mean_risk, col = "#075d65", lwd = 2.5)
+legend("topright", bty = "n", cex = 0.78,
+       legend = c("SuperLearner mean", colnames(pred_ray$per_learner), "Threshold (0.40)"),
+       col = c("#075d65", lcols, "gray25"),
+       lty = c(1, 1:4, 2), lwd = c(2.5, rep(1.3, 4), 1))
+par(old_par)
+@
+
+Evaluating \texttt{capre\_overlap\_ess()} directly confirms that the proposed causal state retains substantial historical support, whereas an artificial off-support perturbation (\texttt{bmi} shifted $+25\text{ kg/m}^2$ beyond the training maximum) collapses toward $\mathrm{ESS} = 1$:
+
+<<overlap>>=
+remote <- target_state
+remote$bmi <- max(train$bmi) + 25
+states <- rbind(
+  factual = query,
+  proposed_causal = target_state,
+  off_support_remote = remote
+)
+data.frame(
+  profile = rownames(states),
+  overlap_ess = round(capre_overlap_ess(train, d$ancestor_columns, states), 1)
+)
+@
+
+<<teardown, include=FALSE>>=
+options(old_opts)
+@
+
+\begin{thebibliography}{9}
+\bibitem[King and Zeng(2006)]{king2006dangers}
+King, G. and Zeng, L. (2006).
+The dangers of extreme counterfactuals.
+\emph{Political Analysis}, 14(2):131--159.
+
+\bibitem[Kish(1965)]{kish1965survey}
+Kish, L. (1965).
+\emph{Survey Sampling}.
+John Wiley \& Sons, New York.
+
+\bibitem[van~der Laan et~al.(2007)]{vanderlaan2007super}
+van~der Laan, M.~J., Polley, E.~C., and Hubbard, A.~E. (2007).
+Super learner.
+\emph{Statistical Applications in Genetics and Molecular Biology}, 6(1):Article 25.
+\end{thebibliography}
+
+\end{document}

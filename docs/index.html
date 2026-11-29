@@ -1,0 +1,896 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Is the patient safer? Elena's path through CAPRE</title>
+  <meta name="description" content="Follow an intensive care clinician from a misleading risk-score shortcut to causal, effort-aware bedside recourse, and test the methods on an interactive elastic surface.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=IBM+Plex+Mono:wght@400;600&family=Libre+Caslon+Display&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <a class="skip-link" href="#explore">Skip to the interactive lab</a>
+
+  <header class="site-header">
+    <div class="brand-stack">
+      <span class="wordmark">CAP<span class="trajectory-accent">RE</span></span>
+      <span class="edition">Causal Price-Elastic Recourse</span>
+    </div>
+    <a class="header-link" href="./classroom/index.html">CAPRE for the classroom →</a>
+  </header>
+
+  <main>
+    <!-- EDITABLE TEXT: HERO OPENING -->
+    <section class="hero reading-wide" id="story" aria-labelledby="title">
+      <div class="hero-copy">
+        <div class="hero-heading">
+          <h1 id="title">The risk score dropped.<br><em>Is the patient safer?</em></h1>
+        </div>
+        <div class="hero-opening">
+          <p class="dek">
+            Elena reviews an intensive care model that flags patients at high risk of pressure injury. When she asks an explanation tool what small chart change would move her flagged cardiac patient below the alert line, it suggests ordering fewer blood tests.
+          </p>
+          <p>
+            Follow that single admission (Bed 04) from a misleading chart shortcut to a bedside plan she can defend. Every patient, ward record and causal relationship here is synthetic, with known truth underneath so each method can be tested directly.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quiet Non-Jumping 6-Part Story Map -->
+    <ol class="chapter-nav" aria-label="Six parts of Elena's inquiry">
+      <li><span>00</span> The intuition</li>
+      <li><span>01</span> The shortcut</li>
+      <li><span>02</span> Causes and effort</li>
+      <li><span>03</span> Interactive lab</li>
+      <li><span>04</span> Model agreement</li>
+      <li><span>05</span> What can she say?</li>
+    </ol>
+
+    <!-- EDITABLE TEXT: PART 00 (FLAGSHIP INTUITION) -->
+    <section class="reading-wide section" id="intuition" aria-labelledby="part0-title">
+      <div class="section-lead">
+        <p class="eyebrow">Part 00 · The intuition</p>
+        <h2 id="part0-title">One mile on a flat map can hide a cliff.</h2>
+        <p>
+          CAPRE grew directly out of Diverse Counterfactual Explanations (DiCE; Mothilal, Sharma &amp; Tan, 2020) together with microeconomic cost theory. DiCE introduced the core insight of offering decision-makers a diverse menu of counterfactual paths into a safer region, and it already supports feature ranges, actionability locks and per-feature weights.
+        </p>
+        <p>
+          Bringing that idea to hospital charts calls for two additions: explicit <em>causal constraints</em> (separating upstream causes of injury from recording counts, while letting nursing and nutrition flow through physiological mediators) and <em>effort elasticity</em> (shared team setup costs and rising effort for steeper shifts). To a climber at the base of Llanberis Pass, heading straight up the vertical wall (<strong>R<sub>2</sub></strong>) or traversing into an overhang (<strong>R<sub>1</sub></strong>) looks short on a flat map; redrawing coordinates onto an equal-effort scale highlights walkable gullies such as <strong>R<sub>3</sub></strong> where DiCE's portfolio diversity can shine.
+        </p>
+      </div>
+
+      <div class="intuition-gallery">
+        <figure class="flagship-figure crag-figure">
+          <picture>
+            <source
+              type="image/avif"
+              srcset="./assets/llanberis-routes-640w.avif 640w, ./assets/llanberis-routes-1024w.avif 1024w"
+              sizes="(max-width: 980px) calc(100vw - 40px), 940px">
+            <source
+              type="image/webp"
+              srcset="./assets/llanberis-routes-640w.webp 640w, ./assets/llanberis-routes-1024w.webp 1024w"
+              sizes="(max-width: 980px) calc(100vw - 40px), 940px">
+            <img
+              src="./assets/llanberis-routes-1024w.jpg"
+              alt="Granite crag in Llanberis Pass annotated with a climber at the base and three candidate routes: R1 traverses easy ground before hitting a steep cliff (over budget), R2 climbs straight up the vertical rock wall (over budget), and R3 curves up a climbable gully on the right (just right)."
+              width="1024"
+              height="682"
+              fetchpriority="high">
+          </picture>
+          <figcaption>
+            Three routes from the same starting point. <strong>R<sub>2</sub></strong> looks shortest on a flat paper map yet scales a vertical wall (over budget), <strong>R<sub>1</sub></strong> traverses easy ground before hitting a cliff (over budget), and <strong>R<sub>3</sub></strong> follows a graded gully that stays within climbing effort (just right). <span class="photo-credit">Base photograph: Mike Peel, Llanberis Pass (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>); route sketch by the authors.</span>
+          </figcaption>
+        </figure>
+
+        <figure class="flagship-figure warp-figure">
+          <picture>
+            <source media="(prefers-reduced-motion: reduce)" type="image/webp" srcset="./assets/capre-recourse-warp-static.webp">
+            <source type="image/webp" srcset="./assets/capre-recourse-warp.webp">
+            <img
+              src="./assets/capre-recourse-warp.gif"
+              alt="Animated comparison of Feature space and Effort space: turning-led care (T, 1.65 effort units), diet plus turning (D+T, 2.65 effort units), and nutrition-heavy care (N, 3.88 effort units) sit 1.00 ruler unit from the flagged stay in feature space, while rescaling into effort space stretches N beyond the 3.20-unit shift budget."
+              width="1400"
+              height="656">
+          </picture>
+          <figcaption>
+            Three care plans (<strong>T</strong>, <strong>D+T</strong> and <strong>N</strong>) sit 1.00 ruler unit from the flagged stay and meet the same 21-percentage-point risk target. Rescaling coordinates by shift effort turns the 3.20-unit budget into a circular equal-effort arc (<em>isochrone</em>): turning-led care (<strong>1.65</strong>) and diet plus turning (<strong>2.65</strong>) stay within reach, whereas nutrition-heavy care (<strong>3.88</strong>) stretches past the shift limit.
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- EDITABLE TEXT: PART 01 (THE SHORTCUT) -->
+    <section class="reading-wide section" id="why-causal" aria-labelledby="part1-title">
+      <div class="section-lead">
+        <p class="eyebrow">Part 01 · The shortcut</p>
+        <h2 id="part1-title">What would happen to this patient if bedside care changed?</h2>
+        <p id="question">
+          That is Elena's clinical question. A standard prediction model answers a different question: how often pressure injury followed similar hospital charts in the past.
+        </p>
+        <p id="comparison">
+          Hospital charts blend patient biology with staff vigilance. Unstable patients receive frequent blood tests; stable patients receive few. When a search tool scans all chart inputs for the easiest way to lower the score, ordering fewer blood tests mimics stability on paper while skin and deep-tissue resilience, called <em>tissue tolerance</em>, stays unchanged.
+        </p>
+      </div>
+
+      <!-- Minimalist Fork Sketch -->
+      <figure class="notebook-figure">
+        <div class="figure-scroll">
+          <svg viewBox="0 0 860 232" role="img" aria-label="Elena's flagged cardiac patient compared across two counterfactual paths: changing bedside turning and nutrition lowers true injury risk, whereas ordering fewer blood tests lowers only the predicted score.">
+            <line x1="64" y1="116" x2="250" y2="116" stroke="#242a29" stroke-width="2"/>
+            <circle cx="64" cy="116" r="6" fill="#242a29"/>
+            <text x="64" y="92" font-family="DM Sans, sans-serif" font-size="14" font-weight="600" fill="#242a29">Elena's stay (Bed 04)</text>
+            <text x="64" y="144" font-family="DM Sans, sans-serif" font-size="13" fill="#656c68">Low mobility · 44 blood draws in 48h</text>
+
+            <path d="M 250 116 C 325 116, 345 56, 412 56 L 788 56" fill="none" stroke="#075d65" stroke-width="2.5"/>
+            <circle cx="788" cy="56" r="6" fill="#075d65"/>
+            <text x="418" y="40" font-family="DM Sans, sans-serif" font-size="14" font-weight="600" fill="#075d65">Bedside care path: scheduled turning and nutrition</text>
+            <text x="418" y="78" font-family="DM Sans, sans-serif" font-size="13" fill="#656c68">Improves tissue tolerance · Lower score and lower true risk</text>
+
+            <path d="M 250 116 C 325 116, 345 178, 412 178 L 788 178" fill="none" stroke="#a65736" stroke-width="2.2" stroke-dasharray="6,5"/>
+            <circle cx="788" cy="178" r="6" fill="#a65736"/>
+            <text x="418" y="162" font-family="DM Sans, sans-serif" font-size="14" font-weight="600" fill="#a65736">Recording shortcut: fewer routine blood draws</text>
+            <text x="418" y="200" font-family="DM Sans, sans-serif" font-size="13" fill="#656c68">Mimics stability on paper · Lower score, unchanged true risk</text>
+          </svg>
+        </div>
+        <figcaption>Two ways to move Bed 04's predicted risk score below the alert line. Only the upper path alters the physiological process that injures tissue.</figcaption>
+      </figure>
+
+      <div class="section-lead">
+        <h3>Begin with the bedside actions she can order.</h3>
+        <p>
+          Before searching for chart changes, Elena refits her risk model on clinical factors that sit upstream of injury, leaves out recording counts, and prices realistic nursing and nutrition effort across a single 12-hour shift.
+        </p>
+      </div>
+
+      <figure class="independent-roadmap">
+        <ol class="roadmap-flow" aria-label="Six steps of causal price-elastic recourse">
+          <li><span class="flow-number" aria-hidden="true">Step 1</span><strong>Define the window</strong><small>Set baseline window, injury outcome and shift horizon.</small></li>
+          <li><span class="flow-number" aria-hidden="true">Step 2</span><strong>Map the causes</strong><small>Keep upstream causes of injury; exclude recording counts.</small></li>
+          <li><span class="flow-number" aria-hidden="true">Step 3</span><strong>Price shift effort</strong><small>Account for team setup and rising effort for larger shifts.</small></li>
+          <li><span class="flow-number" aria-hidden="true">Step 4</span><strong>Trace physiology</strong><small>Let nursing and nutrition flow through intermediate states.</small></li>
+          <li><span class="flow-number" aria-hidden="true">Step 5</span><strong>Offer distinct plans</strong><small>Spread options across walkable bedside routes.</small></li>
+          <li><span class="flow-number" aria-hidden="true">Step 6</span><strong>Check data support</strong><small>Require model agreement and comparable past stays.</small></li>
+        </ol>
+        <figcaption>If no modifiable upstream cause clears the alert within realistic shift effort and historical data support, report that constraint without relaxing the causal map.</figcaption>
+      </figure>
+
+      <div class="section-lead">
+        <details id="assumptions">
+          <summary>What makes a recourse suggestion credible?</summary>
+          <div class="detail-body">
+            <ul>
+              <li><strong>Upstream causal path:</strong> every modified variable lies on a directed causal path to injury, excluding surveillance counts, post-onset notes and missing-value flags.</li>
+              <li><strong>Actionability and bounds:</strong> chronic traits such as admission body mass index, life-support settings and acute-phase lab markers cannot be rewritten by a single shift order.</li>
+              <li><strong>Mediated physiology:</strong> locking intermediate states against direct edits must be paired with structural equations so upstream nursing and nutritional care retain their indirect benefit.</li>
+              <li><strong>Historical overlap and confounding:</strong> proposed combinations must appear in comparable past stays, and causes shared with unmeasured illness severity must be flagged for clinical review.</li>
+            </ul>
+            <p>A flexible risk predictor verifies none of these four conditions on its own.</p>
+          </div>
+        </details>
+
+        <details data-technical id="ward-thought-experiment">
+          <summary>Compare six ward stays <span>See Elena's Bed 04 alongside five neighboring admissions</span></summary>
+          <div class="detail-body">
+            <p>
+              Elena's cardiac patient (<strong>Bed 04</strong>) sits alongside five neighboring flagged admissions on morning rounds. Compare what four search rules propose under the same 5.0-unit full-chart shift budget before revealing the simulated causal truth.
+            </p>
+
+            <div class="method-comparison">
+              <table>
+                <caption>Summary of the four counterfactual search rules</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Rule</th>
+                    <th scope="col">What it searches</th>
+                    <th scope="col">Failure mode</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Unpriced search</th>
+                    <td>Smallest standardized changes across all model inputs.</td>
+                    <td>Rewrites physiological states or chronic traits that no shift order can set directly.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Cost-only</th>
+                    <td>Lowest-effort feature changes on the full observational model without a causal diagram.</td>
+                    <td>Exploits inexpensive recording shortcuts such as ordering fewer blood draws.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Mediators fixed</th>
+                    <td>Modifiable upstream causes while holding intermediate physiology fixed at baseline.</td>
+                    <td>Misses indirect benefits that flow through tissue tolerance, starving solvable stays.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">CAPRE</th>
+                    <td>Modifiable upstream causes propagated through mediator equations on an ancestor-only model.</td>
+                    <td>Unmeasured severity confounding or misspecified mediator equations can still bias projections.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="counterfactual-controls">
+              <div class="mode-buttons" role="group" aria-label="Explanation rule">
+                <button type="button" data-ward-mode="observed" aria-pressed="true">Observed records</button>
+                <button type="button" data-ward-mode="flat_unpriced" aria-pressed="false">Unpriced search</button>
+                <button type="button" data-ward-mode="flat_priced" aria-pressed="false">Cost-only</button>
+                <button type="button" data-ward-mode="flat_locked_priced" aria-pressed="false">Mediators fixed</button>
+                <button type="button" data-ward-mode="causal_priced" aria-pressed="false">CAPRE</button>
+              </div>
+              <label class="truth-check" for="reveal-oracle">
+                <input type="checkbox" id="reveal-oracle" class="visually-hidden">
+                <span>Reveal simulated truth ◆</span>
+              </label>
+            </div>
+
+            <div class="counterfactual-result" id="ward-summary" aria-live="polite"></div>
+
+            <div tabindex="0" role="region" aria-labelledby="ward-table-caption" class="table-wrapper">
+              <table class="ward-table">
+                <caption id="ward-table-caption">
+                  Six synthetic ICU stays (alert threshold <span id="tau-display">31.2%</span>, full-chart shift budget 5.0 effort units). Bold teal values are observed; dotted italic entries are proposed edits.
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Stay</th>
+                    <th scope="col">Baseline profile</th>
+                    <th scope="col">Proposed change</th>
+                    <th scope="col">Model score</th>
+                    <th scope="col">Effort</th>
+                    <th scope="col">Simulated truth</th>
+                    <th scope="col">Finding</th>
+                  </tr>
+                </thead>
+                <tbody id="ward-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- EDITABLE TEXT: PART 02 (CAUSES AND EFFORT) -->
+    <section class="reading-wide section" id="two-axes" aria-labelledby="part2-title">
+      <div class="section-lead">
+        <p class="eyebrow">Part 02 · Causes and effort</p>
+        <h2 id="part2-title">Whether a variable causes injury is separate from how hard it is to move.</h2>
+        <p>
+          Adding effort weights without a causal diagram blocks impossible edits such as rewriting admission body mass index, yet steers optimization toward inexpensive recording counts.
+        </p>
+        <p>
+          In the causal diagram below, variables with a directed path to injury are <em>causal ancestors</em>; intermediate states such as tissue tolerance are <em>mediators</em> that carry upstream nursing and nutrition forward; and chart tallies such as 48-hour blood draws are <em>non-ancestors</em> with no causal effect on tissue. Holding mediators fixed without updating them hides indirect physiological recovery.
+        </p>
+      </div>
+
+      <div class="dag-workbench" role="group" aria-label="Interactive two-pathway causal diagram">
+        <div class="dag-layout">
+          <div>
+            <svg id="dag-svg" viewBox="0 0 660 368"></svg>
+            <div class="dag-legend" aria-label="Arrow key">
+              <span><i class="dag-line dag-line-solid"></i>Directed causal path</span>
+              <span><i class="dag-line dag-line-conf"></i>Shared unmeasured severity</span>
+              <span><i class="dag-line dag-line-proxy"></i>Recording shortcut (non-causal)</span>
+            </div>
+          </div>
+          <div class="dag-reading">
+            <span class="dag-pill" id="node-quad-pill">Causal lever · Low effort</span>
+            <h3 id="node-inspector-title" aria-live="polite">Mobility &amp; turning</h3>
+            <p id="node-inspector-desc">
+              Assisted repositioning and two-hour turning share one team setup cost, reducing mechanical load and supporting tissue tolerance.
+            </p>
+            <p class="dag-hint">
+              Select or focus any box in the diagram to inspect its causal role and shift effort.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-lead">
+        <details id="partial-dag">
+          <summary>Does Elena need to know the entire causal graph?</summary>
+          <div class="detail-body">
+            <p>
+              <strong>No, and avoiding that assumption prevents circularity.</strong> Nobody knows every pairwise arrow among dozens of intensive care variables, and CAPRE never requires a complete graph. Clinical physics and workflow timing supply <em>coarse exclusions and role tiers</em> (what cannot cause tissue injury), while the cohort data estimates how strongly each care lever moves physiology and risk.
+            </p>
+            <p>
+              Using <code>capre_dag_from_tiers()</code> in R or <code>DAGSpec.from_tiers()</code> in Python, a team can supply as little as <strong>sink-only knowledge</strong> (stating solely that blood-draw counts lie downstream of illness, with zero internal clinical arrows assumed) or <strong>four coarse buckets</strong> (baseline traits, bedside care orders, physiological mediators, and recording counts). By Frisch-Waugh-Lovell projection, updating mediators from upstream care orders yields the exact same linear counterfactual state regardless of unknown wiring inside the mediator bucket.
+            </p>
+          </div>
+        </details>
+
+        <details id="mediation-math">
+          <summary>Equations: tracing physiology and assigning causal credit</summary>
+          <div class="detail-body">
+            <p>
+              CAPRE uses the causal graph in two distinct steps: predicting what happens to Elena's specific patient when bedside care changes, and measuring which upstream levers carry causal influence across the cohort.
+            </p>
+
+            <figure class="equation-card">
+              <div class="math-scroll" tabindex="0" role="region" aria-label="Unit-level mediator propagation equations">
+                <math display="block">
+                  <mrow>
+                    <msub><mover accent="true"><mi>u</mi><mo stretchy="false">^</mo></mover><mi>M</mi></msub>
+                    <mo>=</mo>
+                    <msub><mi>x</mi><mi>M</mi></msub>
+                    <mo>&minus;</mo>
+                    <msub><mover accent="true"><mi>g</mi><mo stretchy="false">^</mo></mover><mi>M</mi></msub>
+                    <mo form="prefix" stretchy="false">(</mo>
+                    <msub><mi>x</mi><mrow><mtext>Pa</mtext><mo form="prefix" stretchy="false">(</mo><mi>M</mi><mo form="postfix" stretchy="false">)</mo></mrow></msub>
+                    <mo form="postfix" stretchy="false">)</mo>
+                  </mrow>
+                </math>
+                <math display="block">
+                  <mrow>
+                    <msubsup><mi>x</mi><mi>M</mi><mo>&prime;</mo></msubsup>
+                    <mo>=</mo>
+                    <msub><mover accent="true"><mi>g</mi><mo stretchy="false">^</mo></mover><mi>M</mi></msub>
+                    <mo form="prefix" stretchy="false">(</mo>
+                    <msubsup><mi>x</mi><mrow><mtext>Pa</mtext><mo form="prefix" stretchy="false">(</mo><mi>M</mi><mo form="postfix" stretchy="false">)</mo></mrow><mo>&prime;</mo></msubsup>
+                    <mo form="postfix" stretchy="false">)</mo>
+                    <mo>+</mo>
+                    <msub><mover accent="true"><mi>u</mi><mo stretchy="false">^</mo></mover><mi>M</mi></msub>
+                  </mrow>
+                </math>
+              </div>
+              <figcaption class="equation-caption">
+                <strong>Patient-level mediator propagation (abduct, act, predict):</strong> Here <math><mi>M</mi></math> denotes an intermediate physiological state (tissue tolerance), <math><msub><mi>x</mi><mi>M</mi></msub></math> is its observed baseline value in Elena's chart, and <math><msub><mi>x</mi><mrow><mtext>Pa</mtext><mo stretchy="false">(</mo><mi>M</mi><mo stretchy="false">)</mo></mrow></msub></math> collects its direct upstream parents <math><mtext>Pa</mtext><mo stretchy="false">(</mo><mi>M</mi><mo stretchy="false">)</mo></math> on the causal graph (mobility, turning, nutrition and baseline BMI). Using a ridge or cubic-spline regression <math><msub><mover accent="true"><mi>g</mi><mo stretchy="false">^</mo></mover><mi>M</mi></msub></math> fitted on training stays under an additive-error assumption, CAPRE recovers the patient's baseline residual <math><msub><mover accent="true"><mi>u</mi><mo stretchy="false">^</mo></mover><mi>M</mi></msub></math> and holds it fixed while updating the candidate mediator value <math><msubsup><mi>x</mi><mi>M</mi><mo>&prime;</mo></msubsup></math> in topological order whenever candidate parent values <math><msubsup><mi>x</mi><mrow><mtext>Pa</mtext><mo stretchy="false">(</mo><mi>M</mi><mo stretchy="false">)</mo></mrow><mo>&prime;</mo></msubsup></math> change.
+              </figcaption>
+            </figure>
+
+            <figure class="equation-card">
+              <div class="math-scroll" tabindex="0" role="region" aria-label="Interventional Causal Shapley value function">
+                <math display="block">
+                  <mrow>
+                    <msub><mi>v</mi><mrow><mi>x</mi><mo>,</mo><mi>G</mi></mrow></msub>
+                    <mo form="prefix" stretchy="false">(</mo><mi>S</mi><mo form="postfix" stretchy="false">)</mo>
+                    <mo>=</mo>
+                    <msub><mi>&Eopf;</mi><mi>U</mi></msub>
+                    <mrow>
+                      <mo fence="true" form="prefix">[</mo>
+                      <msub><mover accent="true"><mi>f</mi><mo stretchy="false">^</mo></mover><mtext>Anc</mtext></msub>
+                      <mrow>
+                        <mo fence="true" form="prefix">(</mo>
+                        <msub>
+                          <mrow>
+                            <msub><mover accent="true"><mi>&Mscr;</mi><mo stretchy="false">^</mo></mover><mi>G</mi></msub>
+                            <mo form="prefix" stretchy="false">(</mo>
+                            <mtext>do</mtext><mo form="prefix" stretchy="false">(</mo><msub><mi>X</mi><mi>S</mi></msub><mo>=</mo><msub><mi>x</mi><mi>S</mi></msub><mo form="postfix" stretchy="false">)</mo>
+                            <mo>;</mo><mspace width="3pt"/><mi>U</mi>
+                            <mo form="postfix" stretchy="false">)</mo>
+                          </mrow>
+                          <mtext>Anc</mtext>
+                        </msub>
+                        <mo fence="true" form="postfix">)</mo>
+                      </mrow>
+                      <mo fence="true" form="postfix">]</mo>
+                    </mrow>
+                  </mrow>
+                </math>
+              </div>
+              <figcaption class="equation-caption">
+                <strong>Value function for Causal Shapley attribution (Heskes et al., 2020):</strong> For patient chart <math><mi>x</mi></math> and causal graph <math><mi>G</mi></math>, <math><msub><mi>v</mi><mrow><mi>x</mi><mo>,</mo><mi>G</mi></mrow></msub><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></math> is the average predicted risk when feature subset <math><mi>S</mi></math> is set by intervention <math><mtext>do</mtext><mo stretchy="false">(</mo><msub><mi>X</mi><mi>S</mi></msub><mo>=</mo><msub><mi>x</mi><mi>S</mi></msub><mo stretchy="false">)</mo></math> (<math><msub><mi>X</mi><mi>S</mi></msub></math> names the random variables and <math><msub><mi>x</mi><mi>S</mi></msub></math> their observed values in <math><mi>x</mi></math>) and downstream variables respond through the fitted structural causal model <math><msub><mover accent="true"><mi>&Mscr;</mi><mo stretchy="false">^</mo></mover><mi>G</mi></msub><mo stretchy="false">(</mo><mo>&middot;</mo><mo>;</mo><mi>U</mi><mo stretchy="false">)</mo></math>, with <math><msub><mi>&Eopf;</mi><mi>U</mi></msub></math> averaging over cohort background residuals <math><mi>U</mi></math>. Here <math><mtext>Anc</mtext></math> denotes the set of <em>causal ancestors</em> of pressure injury on <math><mi>G</mi></math> (all features with a directed causal path to injury, excluding recording counts), <math><msub><mover accent="true"><mi>f</mi><mo stretchy="false">^</mo></mover><mtext>Anc</mtext></msub></math> is the risk model refitted on <math><mtext>Anc</mtext></math> alone, and the outer subscript <math><mtext>Anc</mtext></math> extracts the resulting ancestor vector. Each feature's Causal Shapley score averages its marginal contribution to <math><msub><mi>v</mi><mrow><mi>x</mi><mo>,</mo><mi>G</mi></mrow></msub><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></math> across all subsets <math><mi>S</mi></math>; non-ancestors such as blood-draw counts never alter <math><mtext>Anc</mtext></math>, so their attribution is identically zero.
+              </figcaption>
+            </figure>
+
+            <p>
+              Whenever an actionable cause shares unmeasured illness severity with the outcome, CAPRE records it in <code>confounded_ancestors</code> so clinicians read the projected risk drop as a structured sensitivity estimate.
+            </p>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- EDITABLE TEXT: PART 03 (INTERACTIVE LAB) -->
+    <section class="reading-wide section" id="explore" aria-labelledby="explore-title">
+      <div class="section-lead">
+        <p class="eyebrow">Part 03 · Interactive lab</p>
+        <h2 id="explore-title">Test the four routes on an elastic surface.</h2>
+        <p>
+          In Part 00, three causal care plans separated once feature coordinates stretched by shift effort. The interactive surface below places those same three causal plans (<strong>T</strong>, <strong>D+T</strong> and <strong>N</strong>) alongside the fourth candidate from morning rounds, ordering fewer blood draws (route <strong>S</strong>), all at 1.00 ruler unit from Bed 04's current chart <em>x</em>.
+        </p>
+        <p>
+          Drag the patient marker <em>x'</em> to feel supple turn-team care against stiffer solo nutrition, uncheck mediator propagation to watch nutrition lose its indirect path into the lower-risk region <em>Y'</em>, and switch between the unwarped feature-space map and the stretched equal-effort isochrone.
+        </p>
+      </div>
+
+      <!-- Unified Interactive Spring-Lattice Feature & Isochrone Lab -->
+      <figure class="elastic-workbench" aria-labelledby="elastic-caption">
+        <div class="elastic-toolbar">
+          <div class="mode-buttons" role="group" aria-label="Surface coordinate view">
+            <button type="button" data-sheet-view="flat" aria-pressed="true">Feature-space ruler map</button>
+            <button type="button" data-sheet-view="warped" aria-pressed="false">Stretch to equal-effort isochrone</button>
+          </div>
+          <div class="elastic-sliders">
+            <div class="range-field">
+              <label for="sl-sheet-stiff"><span>Nutrition stiffness</span><output id="val-sheet-stiff" for="sl-sheet-stiff">3.40</output></label>
+              <input type="range" id="sl-sheet-stiff" min="1.0" max="4.2" step="0.10" value="3.40">
+            </div>
+            <div class="range-field">
+              <label for="sl-sheet-budget"><span>Shift budget</span><output id="val-sheet-budget" for="sl-sheet-budget">3.20</output></label>
+              <input type="range" id="sl-sheet-budget" min="1.8" max="4.6" step="0.10" value="3.20">
+            </div>
+          </div>
+        </div>
+
+        <div class="elastic-stage figure-scroll">
+          <svg id="svg-elastic-sheet" viewBox="0 0 820 436" role="group" aria-label="Interactive elastic counterfactual surface for Elena's ICU stay showing starting point x, safe region Y prime, and four candidate paths"></svg>
+        </div>
+
+        <div class="elastic-subbar">
+          <div class="elastic-presets" role="group" aria-label="Test one of the four ruler-equal paths">
+            <span class="preset-label">Four 1.00-unit ruler paths:</span>
+            <button type="button" class="preset-chip" data-puck-preset="T">T · Turning-led care</button>
+            <button type="button" class="preset-chip" data-puck-preset="DT">D+T · Diet + turning</button>
+            <button type="button" class="preset-chip" data-puck-preset="N">N · Nutrition-heavy care</button>
+            <button type="button" class="preset-chip" data-puck-preset="S">S · Fewer blood draws</button>
+          </div>
+
+          <div class="elastic-actions">
+            <label class="truth-check" for="chk-elastic-scm">
+              <input type="checkbox" id="chk-elastic-scm" class="visually-hidden" checked>
+              <span>Propagate tissue-tolerance mediator</span>
+            </label>
+            <button type="button" class="text-button" id="reset-puck-btn">Reset to x</button>
+            <button type="button" class="text-button" id="copy-view-btn">Copy view <span aria-hidden="true">↗</span></button>
+          </div>
+        </div>
+
+        <div class="elastic-readout">
+          <div class="elastic-metric">
+            <span>Paper ruler distance</span>
+            <strong id="el-ruler">1.00 map units</strong>
+          </div>
+          <div class="elastic-metric">
+            <span>Bedside shift effort</span>
+            <strong id="el-effort">1.65 / 3.20 budget</strong>
+            <div class="tension-track" aria-hidden="true"><div class="tension-fill" id="el-tension-bar"></div></div>
+          </div>
+          <div class="elastic-metric">
+            <span>True causal risk change</span>
+            <strong id="el-causal-drop">&minus;22.3 pp</strong>
+          </div>
+          <div class="elastic-metric">
+            <span>Bedside verdict</span>
+            <strong id="el-verdict">Walkable causal route into Y'</strong>
+          </div>
+        </div>
+
+        <div id="elastic-sr-live" class="sr-only" aria-live="polite"></div>
+
+        <figcaption id="elastic-caption">
+          On an unwarped feature map, routes <strong>T, D+T, N and S</strong> all sit 1.00 unit from <strong>x</strong> (budgeted here at 3.20 effort units on this normalized two-lever slice, compared with 5.00 across all eight ward variables). Drag <strong>x'</strong> or press arrow keys to compare turn-team care against stiffer solo nutrition, uncheck mediator propagation to watch nutrition lose its indirect path into <strong>Y'</strong>, and stretch into the equal-effort isochrone where DiCE-style diversity spreads options across walkable causal plans while excluding non-causal route <strong>S</strong>.
+        </figcaption>
+      </figure>
+
+      <div class="section-lead">
+        <details id="warp-math">
+          <summary>Equations: shift disutility and the equal-effort warp</summary>
+          <div class="detail-body">
+            <p>
+              To price bedside work without letting recording shortcuts compete, CAPRE restricts search to modifiable causal ancestors (assigning infinite cost to non-ancestors and shift-fixed traits) and evaluates effort across active care teams:
+            </p>
+
+            <figure class="equation-card">
+              <div class="math-scroll" tabindex="0" role="region" aria-label="Shift disutility function">
+                <math display="block">
+                  <mrow>
+                    <mi>C</mi>
+                    <mo form="prefix" stretchy="false">(</mo>
+                    <mi>x</mi><mo>&rarr;</mo><msubsup><mi>x</mi><mi>S</mi><mo>&prime;</mo></msubsup>
+                    <mo form="postfix" stretchy="false">)</mo>
+                    <mo>=</mo>
+                    <munder>
+                      <mo movablelimits="false">&sum;</mo>
+                      <mrow><mi>d</mi><mo>:</mo><mspace width="2pt"/><mi>S</mi><mo>&cap;</mo><msub><mi>I</mi><mi>d</mi></msub><mo>&ne;</mo><mi>&empty;</mi></mrow>
+                    </munder>
+                    <msub><mi>&kappa;</mi><mi>d</mi></msub>
+                    <mo>+</mo>
+                    <munder>
+                      <mo movablelimits="false">&sum;</mo>
+                      <mrow><mi>j</mi><mo>&in;</mo><mi>S</mi></mrow>
+                    </munder>
+                    <msubsup><mi>c</mi><mi>j</mi><mrow><mo lspace="0" rspace="0">&plusmn;</mo></mrow></msubsup>
+                    <msup>
+                      <mrow>
+                        <mo fence="true" form="prefix">(</mo>
+                        <mfrac>
+                          <mrow><mo fence="true" form="prefix">|</mo><msubsup><mi>x</mi><mi>j</mi><mo>&prime;</mo></msubsup><mo>&minus;</mo><msub><mi>x</mi><mi>j</mi></msub><mo fence="true" form="postfix">|</mo></mrow>
+                          <msub><mi>&sigma;</mi><mi>j</mi></msub>
+                        </mfrac>
+                        <mo fence="true" form="postfix">)</mo>
+                      </mrow>
+                      <msub><mi>&gamma;</mi><mi>j</mi></msub>
+                    </msup>
+                  </mrow>
+                </math>
+              </div>
+              <figcaption class="equation-caption">
+                <strong>Shift disutility function:</strong> Total shift effort <math><mi>C</mi><mo stretchy="false">(</mo><mi>x</mi><mo>&rarr;</mo><msubsup><mi>x</mi><mi>S</mi><mo>&prime;</mo></msubsup><mo stretchy="false">)</mo></math> prices moving actionable ancestor subset <math><mi>S</mi></math> from observed chart <math><mi>x</mi></math> to candidate profile <math><msubsup><mi>x</mi><mi>S</mi><mo>&prime;</mo></msubsup></math> (any edit outside actionable causal ancestors carries infinite cost). Each bedside workflow domain <math><mi>d</mi></math> with feature index set <math><msub><mi>I</mi><mi>d</mi></msub></math> charges a one-time team setup cost <math><msub><mi>&kappa;</mi><mi>d</mi></msub><mo>&ge;</mo><mn>0</mn></math> when <math><mi>S</mi><mo>&cap;</mo><msub><mi>I</mi><mi>d</mi></msub><mo>&ne;</mo><mi>&empty;</mi></math> (for example, assembling a two-nurse turn team once; standalone levers outside a shared domain add their own setup charge <math><msub><mi>&kappa;</mi><mi>j</mi></msub></math>). Each modified feature <math><mi>j</mi><mo>&in;</mo><mi>S</mi></math> adds directional slope <math><msubsup><mi>c</mi><mi>j</mi><mrow><mo lspace="0" rspace="0">+</mo></mrow></msubsup></math> when <math><msubsup><mi>x</mi><mi>j</mi><mo>&prime;</mo></msubsup><mo>&gt;</mo><msub><mi>x</mi><mi>j</mi></msub></math> or <math><msubsup><mi>c</mi><mi>j</mi><mrow><mo lspace="0" rspace="0">&minus;</mo></mrow></msubsup></math> when <math><msubsup><mi>x</mi><mi>j</mi><mo>&prime;</mo></msubsup><mo>&lt;</mo><msub><mi>x</mi><mi>j</mi></msub></math>, scaled by training standard deviation <math><msub><mi>&sigma;</mi><mi>j</mi></msub></math> and elasticity exponent <math><msub><mi>&gamma;</mi><mi>j</mi></msub><mo>&ge;</mo><mn>1</mn></math>.
+              </figcaption>
+            </figure>
+
+            <figure class="equation-card">
+              <div class="math-scroll" tabindex="0" role="region" aria-label="Effort-equalizing coordinate transformation">
+                <math display="block">
+                  <mrow>
+                    <msub><mi>z</mi><mi>j</mi></msub>
+                    <mo>=</mo>
+                    <mtext>sign</mtext><mo form="prefix" stretchy="false">(</mo><msubsup><mi>x</mi><mi>j</mi><mo>&prime;</mo></msubsup><mo>&minus;</mo><msub><mi>x</mi><mi>j</mi></msub><mo form="postfix" stretchy="false">)</mo>
+                    <msqrt>
+                      <mrow>
+                        <msubsup><mi>c</mi><mi>j</mi><mrow><mo lspace="0" rspace="0">&plusmn;</mo></mrow></msubsup>
+                        <msup>
+                          <mrow>
+                            <mo fence="true" form="prefix">(</mo>
+                            <mfrac>
+                              <mrow><mo fence="true" form="prefix">|</mo><msubsup><mi>x</mi><mi>j</mi><mo>&prime;</mo></msubsup><mo>&minus;</mo><msub><mi>x</mi><mi>j</mi></msub><mo fence="true" form="postfix">|</mo></mrow>
+                              <msub><mi>&sigma;</mi><mi>j</mi></msub>
+                            </mfrac>
+                            <mo fence="true" form="postfix">)</mo>
+                          </mrow>
+                          <msub><mi>&gamma;</mi><mi>j</mi></msub>
+                        </msup>
+                      </mrow>
+                    </msqrt>
+                  </mrow>
+                </math>
+                <math display="block">
+                  <mrow>
+                    <msub><mi>&kappa;</mi><mi>d</mi></msub>
+                    <mo>+</mo>
+                    <msubsup><mrow><mo fence="true" form="prefix">&Vert;</mo><mi>z</mi><mo fence="true" form="postfix">&Vert;</mo></mrow><mn>2</mn><mn>2</mn></msubsup>
+                    <mo>=</mo>
+                    <mi>C</mi><mo form="prefix" stretchy="false">(</mo><mi>x</mi><mo>&rarr;</mo><msubsup><mi>x</mi><mi>S</mi><mo>&prime;</mo></msubsup><mo form="postfix" stretchy="false">)</mo>
+                    <mo>&le;</mo>
+                    <mi>B</mi>
+                  </mrow>
+                </math>
+              </div>
+              <figcaption class="equation-caption">
+                <strong>Equal-effort coordinate warp:</strong> Within a single active workflow domain <math><mi>d</mi></math>, mapping each shift <math><msubsup><mi>x</mi><mi>j</mi><mo>&prime;</mo></msubsup><mo>&minus;</mo><msub><mi>x</mi><mi>j</mi></msub></math> to rescaled coordinate <math><msub><mi>z</mi><mi>j</mi></msub></math> (where <math><mtext>sign</mtext><mo stretchy="false">(</mo><mo>&middot;</mo><mo stretchy="false">)</mo></math> is <math><mo>+</mo><mn>1</mn></math> for increases, <math><mo>&minus;</mo><mn>1</mn></math> for decreases and <math><mn>0</mn></math> for no change) makes squared Euclidean radius <math><msubsup><mrow><mo fence="true" form="prefix">&Vert;</mo><mi>z</mi><mo fence="true" form="postfix">&Vert;</mo></mrow><mn>2</mn><mn>2</mn></msubsup><mo>=</mo><munder><mo>&sum;</mo><mrow><mi>j</mi><mo>&in;</mo><mi>S</mi></mrow></munder><msubsup><mi>z</mi><mi>j</mi><mn>2</mn></msubsup></math> equal variable bedside effort. Under shift budget <math><mi>B</mi><mo>&ge;</mo><msub><mi>&kappa;</mi><mi>d</mi></msub></math>, every feasible plan lies inside an equal-effort circle of radius <math><msqrt><mrow><mi>B</mi><mo>&minus;</mo><msub><mi>&kappa;</mi><mi>d</mi></msub></mrow></msqrt></math>, so radial distance measures effort and angular separation spreads diverse options across distinct care mixes.
+              </figcaption>
+            </figure>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- EDITABLE TEXT: PART 04 (WHEN MODELS DISAGREE) -->
+    <section class="reading-wide section" id="model-dependence" aria-labelledby="king-title">
+      <div class="section-lead">
+        <p class="eyebrow">Part 04 · When models disagree</p>
+        <h2 id="king-title">Do different models agree on the proposed plan?</h2>
+        <p>
+          Political scientists Gary King and Langche Zeng showed that statistical models which fit observed records equally well can give conflicting predictions for an unusual combination of features that rarely appeared in past data. The further a counterfactual proposal strays from recorded stays, the more its predicted risk reflects each model's curve shape rather than observed patients.
+        </p>
+        <p>
+          On our travel-time map, historical admissions mark the surveyed ground. Moving Elena's cardiac patient (Bed 04) along a <strong>supported care plan</strong> of scheduled turning and nutrition stays inside well-recorded care patterns: logistic regression, cubic splines, boosted trees and random forests (combined in a cross-validated <em>SuperLearner</em> ensemble) predict nearly the same drop in risk. By contrast, when the full-chart model scores a <strong>blood-draw shortcut</strong> that cuts lab orders while illness physiology stays severe, the proposal leaves surveyed ground: fewer than four comparable stays exist in the cohort, so the four model families fan apart.
+        </p>
+        <p>
+          CAPRE runs two checks on every candidate plan. It counts comparable historical stays near the proposal (requiring at least 15), and it tests whether the plan still clears the alert after adding a caution margin for inter-model spread. Set the slider to 0 to judge by the blended ensemble curve alone, or raise it to require agreement near the top of the spread.
+        </p>
+      </div>
+
+      <figure class="king-workbench" aria-labelledby="king-caption">
+        <div class="counterfactual-controls">
+          <div class="mode-buttons" role="group" aria-label="Proposed counterfactual journey">
+            <button type="button" data-md-ray="capre" aria-pressed="true">Supported care plan (turning + nutrition)</button>
+            <button type="button" data-md-ray="proxy" aria-pressed="false">Unusual shortcut (full-chart blood-draw cut)</button>
+          </div>
+          <div class="range-field king-slider">
+            <label for="sl-lambda"><span>Disagreement caution</span><output id="val-lambda" for="sl-lambda">0.50</output></label>
+            <input type="range" id="sl-lambda" min="0.0" max="1.5" step="0.10" value="0.50">
+          </div>
+        </div>
+
+        <div class="svg-card figure-scroll">
+          <svg id="svg-md" viewBox="0 0 680 308" role="img" aria-label="Predicted pressure-injury risk across four distinct model families from Elena's observed patient Bed 04 to the proposed target"></svg>
+        </div>
+
+        <div class="legend-row">
+          <span><i class="legend-swatch swatch-stack" id="sl-swatch"></i>SuperLearner ensemble</span>
+          <span><i class="legend-swatch swatch-glm"></i>Logistic curve (solid)</span>
+          <span><i class="legend-swatch swatch-gam"></i>Cubic spline (dashed)</span>
+          <span><i class="legend-swatch swatch-gbdt"></i>Boosted trees (dotted)</span>
+          <span><i class="legend-swatch swatch-rf"></i>Random forest (dash-dot)</span>
+        </div>
+
+        <div class="lesson-observation king-observation">
+          <span aria-hidden="true">↳</span>
+          <p id="md-observation" aria-live="polite"></p>
+        </div>
+
+        <figcaption id="king-caption">
+          Four model families evaluated along two candidate paths for Bed 04. The shaded band marks one standard deviation of inter-model spread around the SuperLearner curve, and the dashed upper line adds your chosen caution multiple.
+        </figcaption>
+      </figure>
+
+      <div class="section-lead">
+        <details id="king-math">
+          <summary>Equations: SuperLearner disagreement bound and effective sample size</summary>
+          <div class="detail-body">
+            <p>
+              Instead of trusting a single parametric or tree learner outside historical support, CAPRE fits a cross-validated <code>SuperLearner</code> ensemble across <em>K</em> = 4 functional families and requires candidate plans to pass both an inter-model agreement check and a local data-overlap check:
+            </p>
+
+            <figure class="equation-card">
+              <div class="math-scroll" tabindex="0" role="region" aria-label="SuperLearner conservative upper risk bound">
+                <math display="block">
+                  <mrow>
+                    <msub><mover accent="true"><mi>p</mi><mo stretchy="false">^</mo></mover><mtext>SL</mtext></msub>
+                    <mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>&prime;</mo></msup><mo form="postfix" stretchy="false">)</mo>
+                    <mo>+</mo>
+                    <msub><mi>&lambda;</mi><mtext>MD</mtext></msub>
+                    <msub><mi>&sigma;</mi><mtext>MD</mtext></msub>
+                    <mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>&prime;</mo></msup><mo form="postfix" stretchy="false">)</mo>
+                    <mo>&le;</mo>
+                    <msup><mi>&tau;</mi><mrow><mo lspace="0" rspace="0">&lowast;</mo></mrow></msup>
+                  </mrow>
+                </math>
+                <math display="block">
+                  <mrow>
+                    <msub><mi>&sigma;</mi><mtext>MD</mtext></msub>
+                    <mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>&prime;</mo></msup><mo form="postfix" stretchy="false">)</mo>
+                    <mo>=</mo>
+                    <msqrt>
+                      <mrow>
+                        <munderover><mo movablelimits="false">&sum;</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mi>K</mi></munderover>
+                        <msub><mi>&omega;</mi><mi>k</mi></msub>
+                        <msup>
+                          <mrow>
+                            <mo fence="true" form="prefix">(</mo>
+                            <msub><mi>p</mi><mi>k</mi></msub><mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>&prime;</mo></msup><mo form="postfix" stretchy="false">)</mo>
+                            <mo>&minus;</mo>
+                            <msub><mover accent="true"><mi>p</mi><mo stretchy="false">&macr;</mo></mover><mi>&omega;</mi></msub><mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>&prime;</mo></msup><mo form="postfix" stretchy="false">)</mo>
+                            <mo fence="true" form="postfix">)</mo>
+                          </mrow>
+                          <mn>2</mn>
+                        </msup>
+                      </mrow>
+                    </msqrt>
+                  </mrow>
+                </math>
+              </div>
+              <figcaption class="equation-caption">
+                <strong>Model-dependence risk bound:</strong> At candidate profile <math><msup><mi>x</mi><mo>&prime;</mo></msup></math>, <math><msub><mi>p</mi><mi>k</mi></msub><mo stretchy="false">(</mo><msup><mi>x</mi><mo>&prime;</mo></msup><mo stretchy="false">)</mo></math> is the predicted injury probability from learner family <math><mi>k</mi><mo>&in;</mo><mo stretchy="false">{</mo><mn>1</mn><mo>,</mo><mo>&hellip;</mo><mo>,</mo><mi>K</mi><mo stretchy="false">}</mo></math> (<math><mi>K</mi><mo>=</mo><mn>4</mn></math>), combined using non-negative out-of-fold log-loss weights <math><msub><mi>w</mi><mi>k</mi></msub><mo>&ge;</mo><mn>0</mn></math> (<math><munderover><mo>&sum;</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mi>K</mi></munderover><msub><mi>w</mi><mi>k</mi></msub><mo>=</mo><mn>1</mn></math>) into ensemble prediction <math><msub><mover accent="true"><mi>p</mi><mo stretchy="false">^</mo></mover><mtext>SL</mtext></msub><mo stretchy="false">(</mo><msup><mi>x</mi><mo>&prime;</mo></msup><mo stretchy="false">)</mo><mo>=</mo><munderover><mo>&sum;</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mi>K</mi></munderover><msub><mi>w</mi><mi>k</mi></msub><msub><mi>p</mi><mi>k</mi></msub><mo stretchy="false">(</mo><msup><mi>x</mi><mo>&prime;</mo></msup><mo stretchy="false">)</mo></math> against alert threshold <math><msup><mi>&tau;</mi><mrow><mo lspace="0" rspace="0">&lowast;</mo></mrow></msup></math>. Blended weights <math><msub><mi>&omega;</mi><mi>k</mi></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><msub><mi>w</mi><mi>k</mi></msub><mo>+</mo><mfrac><mn>1</mn><mrow><mn>2</mn><mi>K</mi></mrow></mfrac></math> around mean <math><msub><mover accent="true"><mi>p</mi><mo stretchy="false">&macr;</mo></mover><mi>&omega;</mi></msub><mo stretchy="false">(</mo><msup><mi>x</mi><mo>&prime;</mo></msup><mo stretchy="false">)</mo><mo>=</mo><munderover><mo>&sum;</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mi>K</mi></munderover><msub><mi>&omega;</mi><mi>k</mi></msub><msub><mi>p</mi><mi>k</mi></msub><mo stretchy="false">(</mo><msup><mi>x</mi><mo>&prime;</mo></msup><mo stretchy="false">)</mo></math> ensure every learner family contributes to disagreement spread <math><msub><mi>&sigma;</mi><mtext>MD</mtext></msub><mo stretchy="false">(</mo><msup><mi>x</mi><mo>&prime;</mo></msup><mo stretchy="false">)</mo></math>, scaled by user-selected caution <math><msub><mi>&lambda;</mi><mtext>MD</mtext></msub><mo>&ge;</mo><mn>0</mn></math>.
+              </figcaption>
+            </figure>
+
+            <figure class="equation-card">
+              <div class="math-scroll" tabindex="0" role="region" aria-label="Kish effective sample size for local historical support">
+                <math display="block">
+                  <mrow>
+                    <mtext>ESS</mtext><mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>&prime;</mo></msup><mo form="postfix" stretchy="false">)</mo>
+                    <mo>=</mo>
+                    <mfrac>
+                      <msup>
+                        <mrow>
+                          <mo fence="true" form="prefix">(</mo>
+                          <munderover><mo movablelimits="false">&sum;</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover>
+                          <msub><mi>a</mi><mi>i</mi></msub><mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>&prime;</mo></msup><mo form="postfix" stretchy="false">)</mo>
+                          <mo fence="true" form="postfix">)</mo>
+                        </mrow>
+                        <mn>2</mn>
+                      </msup>
+                      <mrow>
+                        <munderover><mo movablelimits="false">&sum;</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover>
+                        <msubsup><mi>a</mi><mi>i</mi><mn>2</mn></msubsup><mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>&prime;</mo></msup><mo form="postfix" stretchy="false">)</mo>
+                      </mrow>
+                    </mfrac>
+                  </mrow>
+                </math>
+              </div>
+              <figcaption class="equation-caption">
+                <strong>Local historical support (Kish effective sample size):</strong> Across <math><mi>n</mi></math> training stays indexed by <math><mi>i</mi><mo>=</mo><mn>1</mn><mo>,</mo><mo>&hellip;</mo><mo>,</mo><mi>n</mi></math>, each stay receives Gaussian kernel similarity weight <math><msub><mi>a</mi><mi>i</mi></msub><mo stretchy="false">(</mo><msup><mi>x</mi><mo>&prime;</mo></msup><mo stretchy="false">)</mo><mo>=</mo><mi>exp</mi><mo stretchy="false">(</mo><mo>&minus;</mo><msubsup><mi>d</mi><mi>i</mi><mn>2</mn></msubsup><mo>/</mo><mn>2</mn><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false">)</mo></math>, where <math><msub><mi>d</mi><mi>i</mi></msub></math> is ridge-stabilized Mahalanobis distance to candidate <math><msup><mi>x</mi><mo>&prime;</mo></msup></math> and <math><mi>h</mi></math> is the Gaussian bandwidth scale in Mahalanobis units. When dozens of past stays resemble <math><msup><mi>x</mi><mo>&prime;</mo></msup></math>, <math><mtext>ESS</mtext><mo stretchy="false">(</mo><msup><mi>x</mi><mo>&prime;</mo></msup><mo stretchy="false">)</mo></math> stays well above CAPRE's 15-stay floor; in sparse corners of the chart space, weight concentrates on one or two stays and <math><mtext>ESS</mtext><mo stretchy="false">(</mo><msup><mi>x</mi><mo>&prime;</mo></msup><mo stretchy="false">)</mo></math> drops toward <math><mn>1</mn></math>.
+              </figcaption>
+            </figure>
+
+            <p class="json-download-note">
+              <a download href="./data/worked_cohort.json">Download the precomputed cohort trajectories (JSON) ↓</a>
+            </p>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- EDITABLE TEXT: PART 05 (CONCLUSION) -->
+    <section class="reading section" id="conclusion" aria-labelledby="part5-title">
+      <p class="eyebrow">Part 05 · What can she say?</p>
+      <h2 id="part5-title">What can she now say?</h2>
+      <p>
+        Elena can bring her bedside team nursing and nutritional plans for Bed 04 that act on upstream causes of injury and fit within a single shift's effort. Each candidate updates tissue tolerance automatically and stays inside historical care patterns where four distinct model families agree.
+      </p>
+      <p>
+        In the synthetic benchmark, refitting the risk model on the six upstream causes removes blood-draw shortcuts while holding held-out test discrimination steady (area under the ROC curve 0.8974 versus 0.8976 on all eight chart inputs). Even so, an observational risk model paired with a working causal diagram does not substitute for longitudinal treatment evaluation.
+      </p>
+
+      <details id="for-whom">
+        <summary>When is a counterfactual a sensitivity projection instead of a directive?</summary>
+        <div class="detail-body">
+          <p>
+            In electronic health records, nursing subscales record observed mobility alongside staff orders, 48-hour summaries blur within-window timing, and acute illness severity confounds both care delivery and injury. Flagging confounded ancestors reminds clinicians to interpret returned plans as structured bedside hypotheses alongside clinical judgment and longitudinal modified treatment policy studies.
+          </p>
+        </div>
+      </details>
+
+      <p class="conclusion-question">
+        What strengthens bedside recourse most: a more complex classifier, a clearer causal map of care and effort, or time-stamped longitudinal intervention data?
+      </p>
+      <p class="method-link">
+        <a href="https://ishuryak.github.io/causal-roadmap-primer/v2/#roadmap">Explore the Causal Roadmap Primer ↗</a>
+        <a href="https://ishuryak.github.io/cast_demo_website/tutorial/">Explore CAST for survival trajectories ↗</a>
+      </p>
+    </section>
+
+    <!-- EDITABLE TEXT: CLASSROOM KIT -->
+    <section class="reading section" id="class-kit">
+      <h2>CAPRE for the classroom.</h2>
+      <p>
+        Teach causal recourse and counterfactual model dependence with self-contained R and Python workshops, a 600-patient synthetic ward cohort, a separate oracle answer key, an educator study guide and draft slides. The study guide and slides include editable LaTeX sources alongside ready-to-use PDFs.
+      </p>
+      <div class="exercise-links">
+        <a class="button-primary" download href="./downloads/capre-classroom-kit.zip">Download the classroom kit <span aria-hidden="true">↓</span></a>
+      </div>
+      <p class="method-link">
+        <a href="./classroom/index.html">R &amp; Python workshop guide ↗</a>
+        <a href="./classroom/study-guide.pdf">Educator study guide (PDF) ↗</a>
+        <a href="./classroom/slides.pdf">Draft teaching slides (PDF) ↗</a>
+        <a href="./vignettes/index.html">R &amp; Python LaTeX package vignettes (PDF) ↗</a>
+      </p>
+
+      <details id="package-code-preview">
+        <summary>Preview the R, Python and Lean 4 package interfaces</summary>
+        <div class="detail-body">
+          <div class="code-tablist" role="tablist" focusgroup="tablist nomemory" aria-label="Implementation language">
+            <button type="button" role="tab" id="tab-r" aria-selected="true" focusgroupstart>R package</button>
+            <button type="button" role="tab" id="tab-py" aria-selected="false">Python package</button>
+            <button type="button" role="tab" id="tab-lean" aria-selected="false">Lean 4 proofs</button>
+          </div>
+
+          <div class="code-panels-grid">
+            <div role="tabpanel" id="panel-r" aria-labelledby="tab-r" tabindex="0">
+              <div class="tabpanel-inner">
+<pre class="code-block" tabindex="0" role="region" aria-label="R package example"><code>library(capre)
+
+demo &lt;- capre_icu_demo_data(n = 1200, seed = 42)
+# Partial knowledge works too: capre_dag_from_tiers("hapri", sinks = c("lab_count_48h", ...), ...)
+sl_anc &lt;- capre_superlearner(demo$df, demo$ancestor_columns, demo$outcome, cv_folds = 5)
+scm &lt;- capre_fit_scm(demo$dag, demo$df, outcome = demo$outcome, method = "spline")
+
+tau &lt;- sl_anc$oof_youden_threshold
+risks &lt;- capre_predict_superlearner(sl_anc, demo$df)$mean_risk
+patient &lt;- demo$df[which(risks &gt; tau + 0.15)[1], ]
+
+res &lt;- capre_explain(
+  query_row = patient, predict_fn = sl_anc, causal_predict_fn = sl_anc,
+  train_df = demo$df, feature_columns = demo$feature_columns,
+  outcome = demo$outcome, price_table = demo$price_table,
+  dag = demo$dag, scm = scm, threshold = tau, budget = 5.0,
+  mode = "causal_priced", lambda_md = 0.5, min_overlap_ess = 15
+)
+cat(capre_to_json(res))</code></pre>
+              </div>
+            </div>
+
+            <div role="tabpanel" id="panel-py" aria-labelledby="tab-py" hidden="until-found">
+              <div class="tabpanel-inner">
+<pre class="code-block" tabindex="0" role="region" aria-label="Python package example"><code>from capre import (
+    CapreExplainer,
+    CapreSuperLearner,
+    LinearStructuralModel,
+    make_icu_hapri_demo,
+)
+
+demo = make_icu_hapri_demo(n=1200, seed=42)
+# Partial knowledge works too: DAGSpec.from_tiers("hapri", sinks=["lab_count_48h", ...], ...)
+sl_anc = CapreSuperLearner(
+    feature_columns=demo.ancestor_columns,
+    monotonic_cst={"braden_mobility": -1, "turning_q2h_pct": -1},
+    seed=42,
+).fit(demo.df, demo.df[demo.outcome])
+
+scm = LinearStructuralModel(demo.dag, outcome=demo.outcome, method="spline").fit(demo.df)
+explainer = CapreExplainer.from_superlearner(
+    causal_superlearner=sl_anc, train_df=demo.df,
+    feature_columns=demo.feature_columns, outcome=demo.outcome,
+    price_table=demo.price_table, dag=demo.dag, scm=scm,
+)
+
+tau = sl_anc.oof_youden_threshold()
+patient = demo.df.loc[sl_anc.predict_risk(demo.df) &gt; tau + 0.15].iloc[0]
+res = explainer.explain(patient, threshold=tau, budget=5.0, lambda_md=0.5, min_overlap_ess=15.0)
+print(res.to_json())</code></pre>
+              </div>
+            </div>
+
+            <div role="tabpanel" id="panel-lean" aria-labelledby="tab-lean" hidden="until-found">
+              <div class="tabpanel-inner">
+<pre class="code-block" tabindex="0" role="region" aria-label="Lean 4 formal proof snippet"><code>-- theory/lean4/CapreFormal.lean (verified on leanprover/lean4:v4.36.0)
+def dirPowerCost (slope delta gamma : Nat) : Nat := slope * (delta ^ gamma)
+
+theorem elasticBall_iff_cost
+    (kappa budget : Nat) (hKap : kappa &lt;= budget)
+    (terms : List (Nat × Nat × Nat)) (zSqs : List Nat)
+    (hMatch : zSqs = terms.map (fun t =&gt; dirPowerCost t.1 t.2.1 t.2.2)) :
+    kappa + domainPowerVarCost terms &lt;= budget &lt;-&gt; sumWarpedSq zSqs &lt;= budget - kappa := by
+  subst hMatch
+  have hEq : sumWarpedSq (terms.map (fun t =&gt; dirPowerCost t.1 t.2.1 t.2.2))
+             = domainPowerVarCost terms := by
+    induction terms with
+    | nil =&gt; rfl
+    | cons hd tl ih =&gt; simp [domainPowerVarCost, sumWarpedSq, ih]
+  rw [hEq]; omega</code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- Collapsible Sources -->
+    <details class="reading source-disclosure">
+      <summary>Sources and technical reading</summary>
+      <div class="detail-body">
+        <ol class="source-list">
+          <li>
+            <a href="https://doi.org/10.1145/3351095.3372850">Mothilal, Sharma &amp; Tan · Explaining Machine Learning Classifiers through Diverse Counterfactual Explanations (DiCE)</a>
+            <span>FAT* 2020. Direct inspiration for CAPRE: diverse counterfactual portfolios, feature-level bounds and proximity weights.</span>
+          </li>
+          <li>
+            <a href="https://doi.org/10.1145/3442188.3445899">Karimi, Schölkopf &amp; Valera · Algorithmic Recourse: from Counterfactual Explanations to Interventions</a>
+            <span>FAccT 2021. Why associative perturbations fail without structural causal equations.</span>
+          </li>
+          <li>
+            <a href="https://proceedings.neurips.cc/paper/2020/hash/32e54441e6382a7fbacbbbaf3c450059-Abstract.html">Heskes, Sijben, Bucur &amp; Claassen · Causal Shapley Values: Exploiting Causal Knowledge to Explain Individual Predictions</a>
+            <span>NeurIPS 2020. Interventional feature attribution respecting directed causal ancestry.</span>
+          </li>
+          <li>
+            <a href="https://doi.org/10.1136/bmj.k1479">Agniel, Kohane &amp; Weber · Biases in electronic health record data due to processes within the healthcare system</a>
+            <span>BMJ 2018. How laboratory ordering timing and frequency encode clinician concern.</span>
+          </li>
+          <li>
+            <a href="https://doi.org/10.1111/jan.12405">Coleman et al. · A New Pressure Ulcer Conceptual Framework</a>
+            <span>Journal of Advanced Nursing 2014. Mechanical boundary conditions and internal tissue tolerance pathways.</span>
+          </li>
+          <li>
+            <a href="https://doi.org/10.1093/pan/mpj004">King &amp; Zeng · The Dangers of Extreme Counterfactuals</a>
+            <span>Political Analysis 2006. Counterfactual model dependence outside historical data support.</span>
+          </li>
+          <li>
+            <a href="https://doi.org/10.2202/1544-6115.1309">van der Laan, Polley &amp; Hubbard · Super Learner</a>
+            <span>SAGMB 2007. Cross-validated oracle ensembling across diverse functional families.</span>
+          </li>
+          <li>
+            <a href="https://proceedings.mlr.press/v162/parikh22a.html">Parikh, Varjao, Xu &amp; Tchetgen Tchetgen · Validating Causal Inference Methods (Credence)</a>
+            <span>ICML 2022. Generative semi-synthetic benchmarking with known causal ground truth.</span>
+          </li>
+          <li>
+            <a href="https://escholarship.org/uc/item/05r820mz">Tobler · Three Presentations on Geographical Analysis and Modeling (Non-Isotropic Modeling &amp; Time-Space Isochrones)</a>
+            <span>NCGIA Technical Report 93-1 (1993), building on Map Transformations of Geographic Space (1961).</span>
+          </li>
+          <li>
+            <a href="https://commons.wikimedia.org/wiki/File:Rock_face_in_Llanberis_Pass.jpg">Peel · Rock face in Llanberis Pass (Wikimedia Commons)</a>
+            <span>Photograph by Mike Peel (www.mikepeel.net), licensed under CC BY-SA 4.0.</span>
+          </li>
+          <li>
+            <a href="https://github.com/andystats/capre">CAPRE open-source repository</a>
+            <span>Python and R packages (v0.3.0), PDF vignettes, Lean 4 formalization, manuscript and classroom workshops.</span>
+          </li>
+        </ol>
+      </div>
+    </details>
+  </main>
+
+  <footer class="site-footer reading-wide">
+    <p>Methodology, packages and tutorial: Andrew Wilson and collaborators. Companion to the Causal Roadmap Primer and CAST. Synthetic examples throughout.</p>
+    <p>AI assistance: OpenAI Codex, Anthropic Claude and Google Gemini. The authors are responsible for the scientific content. <a href="https://github.com/andystats/capre/blob/main/python/LICENSE">MIT license</a>.</p>
+  </footer>
+
+  <script type="module" src="./app.mjs"></script>
+</body>
+</html>

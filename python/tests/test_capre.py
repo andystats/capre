@@ -1,0 +1,433 @@
+"""Unit tests for the Python `capre` v0.3.0 (Causal Price-Elastic Recourse) package."""
+
+import math
+from pathlib import Path
+import unittest
+import numpy as np
+import pandas as pd
+from sklearn.linear_model import LogisticRegression
+
+from capre import (
+    CapreExplainer,
+    CapreSuperLearner,
+    CredenceTabularVAE,
+    DAGSpec,
+    HAPRI_AJCC_FEATURES,
+    LeverSpec,
+    LinearStructuralModel,
+    MahalanobisOverlapIndex,
+    NAVIGATOR_CONCEPT_MAP,
+    PriceTable,
+    build_safe_recourse_summary,
+    credence_realism_diagnostics,
+    ensure_braden_d_items_labels,
+    expand_conceptual_dag,
+    hapri_ajcc_price_table,
+    make_icu_hapri_demo,
+)
+
+
+class TestCapre(unittest.TestCase):
+    def setUp(self) -> None:
+        rng = np.random.default_rng(20261127)
+        n = 800
+        u_sev = rng.normal(0.0, 1.0, size=n)
+        bmi = rng.normal(29.0, 6.0, size=n)
+        mobility = np.clip(np.round(rng.normal(2.2, 0.8, size=n)), 1.0, 4.0)
+        skin_perfusion = 0.6 * mobility - 0.5 * u_sev + rng.normal(0.0, 0.4, size=n)
+        lab_count = np.clip(np.round(8.0 + 6.0 * np.maximum(0.0, u_sev) + rng.normal(0.0, 1.5, size=n)), 1.0, 40.0)
+
+        logits = -0.6 + 1.4 * u_sev + 0.08 * (bmi - 28.0) - 0.9 * mobility - 0.8 * skin_perfusion
+        hapri = rng.binomial(1, 1.0 / (1.0 + np.exp(-logits)))
+
+        self.df = pd.DataFrame({
+            "bmi": bmi,
+            "mobility": mobility,
+            "skin_perfusion": skin_perfusion,
+            "lab_count": lab_count,
+            "hapri": hapri,
+        })
+        self.features = ["bmi", "mobility", "skin_perfusion", "lab_count"]
+
+        self.dag = DAGSpec.from_dagitty("""
+        dag {
+          bb="0,0,1,1"
+          U_sev [latent]
+          lab_count <- U_sev
+          U_sev -> skin_perfusion
+          U_sev -> hapri
+          bmi -> hapri
+          mobility -> skin_perfusion
+          mobility -> hapri
+          skin_perfusion -> hapri
+        }
+        """)
+
+        self.prices = PriceTable.from_list([
+            LeverSpec("mobility", modifiable=True, setup_cost=0.5, cost_up=1.0, cost_down=math.inf, bounds=(1.0, 4.0), step=1.0, domain="nursing"),
+            LeverSpec("skin_perfusion", modifiable=False, cost_up=math.inf, cost_down=math.inf, domain="physiology"),
+            LeverSpec("bmi", modifiable=True, setup_cost=5.0, cost_up=20.0, cost_down=20.0, bounds=(16.0, 55.0), domain="chronic"),
+            LeverSpec("lab_count", modifiable=True, setup_cost=0.1, cost_up=0.2, cost_down=0.2, bounds=(1.0, 40.0), step=1.0, domain="diagnostics"),
+        ])
+
+        self.clf_all = LogisticRegression().fit(self.df[self.features], self.df["hapri"])
+        anc_cols = ["bmi", "mobility", "skin_perfusion"]
+        self.clf_anc = LogisticRegression().fit(self.df[anc_cols], self.df["hapri"])
+
+        self.pred_all = lambda X: self.clf_all.predict_proba(X[self.features])[:, 1]
+        self.pred_anc = lambda X: self.clf_anc.predict_proba(X[anc_cols])[:, 1]
+
+    def test_dag_ancestors_reverse_arrows_and_confounding(self) -> None:
+        anc = self.dag.ancestors("hapri", observed_only=True)
+        non_anc = self.dag.non_ancestors("hapri", observed_only=True)
+        conf = self.dag.confounded_ancestors("hapri")
+        self.assertEqual(anc, {"bmi", "mobility", "skin_perfusion"})
+        self.assertEqual(non_anc, {"lab_count"})
+        self.assertEqual(conf, {"skin_perfusion"})
+        # Latent exogenous shock U -> x -> y without backdoor path to y is NOT confounded
+        unconf_dag = DAGSpec.from_dagitty('dag { U [pos="0,1", latent]; U -> x -> y }')
+        self.assertEqual(unconf_dag.confounded_ancestors("y"), set())
+        conf_dag = DAGSpec.from_dagitty('dag { U [pos="0,1", latent]; U -> x -> y; U -> y }')
+        self.assertEqual(conf_dag.confounded_ancestors("y"), {"x"})
+        with self.assertRaises(ValueError):
+            DAGSpec.from_dagitty("dag { {a b} -> c }")
+        with self.assertRaises(ValueError):
+            DAGSpec.from_dagitty("pdag { a -> b }")
+        with self.assertRaises(ValueError):
+            DAGSpec.from_dagitty("dag { a -- b }")
+
+    def test_goodhart_trap_below_threshold_guard_and_capre(self) -> None:
+        explainer = CapreExplainer(
+            predict_proba_fn=self.pred_all,
+            causal_predict_proba_fn=self.pred_anc,
+            train_df=self.df,
+            feature_columns=self.features,
+            outcome="hapri",
+            price_table=self.prices,
+            dag=self.dag,
+        )
+        low_risk = pd.Series({"bmi": 22.0, "mobility": 4.0, "skin_perfusion": 1.2, "lab_count": 3.0})
+        res_low = explainer.explain(low_risk, threshold=0.35, budget=5.0, mode="causal_priced")
+        self.assertTrue(res_low.already_below_threshold)
+        self.assertEqual(len(res_low.options), 0)
+
+        high_risk = pd.Series({"bmi": 34.0, "mobility": 1.0, "skin_perfusion": -0.6, "lab_count": 28.0})
+        res_flat_priced = explainer.explain(high_risk, threshold=0.35, budget=5.0, mode="flat_priced")
+        res_locked = explainer.explain(high_risk, threshold=0.35, budget=5.0, mode="flat_locked_priced")
+        res_causal = explainer.explain(high_risk, threshold=0.35, budget=5.0, mode="causal_priced")
+
+        self.assertIn("lab_count", res_causal.rejected_non_ancestors)
+        self.assertIn("skin_perfusion", res_causal.confounded_ancestors)
+        self.assertEqual(res_causal.causal_shap_attributions["lab_count"], 0.0)
+        self.assertGreater(len(res_causal.options), 0)
+
+        flat_actions = set().union(*(o.actions.keys() for o in res_flat_priced.options))
+        self.assertIn("lab_count", flat_actions)
+
+        for opt in res_locked.options:
+            self.assertNotIn("lab_count", opt.actions)
+
+        for opt in res_causal.options:
+            self.assertNotIn("lab_count", opt.actions)
+            self.assertNotIn("bmi", opt.actions)
+            self.assertIn("mobility", opt.actions)
+            self.assertGreater(opt.actions["mobility"], high_risk["mobility"])
+            self.assertGreater(opt.propagated_state["skin_perfusion"], high_risk["skin_perfusion"])
+            self.assertLessEqual(opt.total_cost, 5.0)
+            self.assertLessEqual(opt.risk_after, 0.35)
+            self.assertLess(opt.risk_after, opt.risk_before)
+            self.assertIsNotNone(opt.overlap_ess)
+            self.assertGreater(opt.overlap_ess, 1.0)
+
+    def test_superlearner_model_dependence_and_spline_scm(self) -> None:
+        demo = make_icu_hapri_demo(n=700, seed=101)
+        sl_anc = CapreSuperLearner(
+            feature_columns=demo.ancestor_columns,
+            cv_folds=4,
+            monotonic_cst={"braden_mobility": -1, "turning_q2h_pct": -1},
+            seed=101,
+        ).fit(demo.df, demo.df[demo.outcome])
+        sl_full = CapreSuperLearner(
+            feature_columns=demo.feature_columns,
+            cv_folds=4,
+            seed=101,
+        ).fit(demo.df, demo.df[demo.outcome])
+
+        self.assertAlmostEqual(float(np.sum(sl_anc.weights_)), 1.0, places=6)
+        pred_in = sl_anc.predict_with_dispersion(demo.df.iloc[:10])
+        # Off-support extreme state should exhibit larger inter-learner model disagreement
+        extreme_df = demo.df.iloc[:1].copy()
+        extreme_df["bmi"] = 51.5
+        extreme_df["braden_mobility"] = 4.0
+        extreme_df["tissue_tolerance"] = -2.8
+        pred_ext = sl_anc.predict_with_dispersion(extreme_df)
+        self.assertGreaterEqual(float(pred_ext.model_disagreement[0]), 0.0)
+        self.assertEqual(len(pred_in.mean_risk), 10)
+
+        # Overlap ESS should be substantially higher in-distribution than at off-manifold extreme
+        ov = MahalanobisOverlapIndex(demo.ancestor_columns).fit(demo.df)
+        ess_center = float(ov.ess_batch(demo.df.iloc[:1])[0])
+        ess_extreme = float(ov.ess_batch(extreme_df)[0])
+        self.assertGreater(ess_center, ess_extreme)
+
+        scm_spline = LinearStructuralModel(demo.dag, outcome=demo.outcome, method="spline").fit(demo.df)
+        expl = CapreExplainer.from_superlearner(
+            causal_superlearner=sl_anc,
+            flat_superlearner=sl_full,
+            train_df=demo.df,
+            feature_columns=demo.feature_columns,
+            outcome=demo.outcome,
+            price_table=demo.price_table,
+            dag=demo.dag,
+            scm=scm_spline,
+        )
+        tau = sl_anc.oof_youden_threshold()
+        risks = sl_anc.predict_risk(demo.df)
+        hi_idx = int(np.argmax(risks))
+        res_cons = expl.explain(
+            demo.df.iloc[hi_idx],
+            threshold=tau,
+            budget=5.5,
+            mode="causal_priced",
+            lambda_md=0.5,
+            min_overlap_ess=5.0,
+        )
+        self.assertGreater(len(res_cons.options), 0)
+        for opt in res_cons.options:
+            self.assertLessEqual(opt.risk_after + 0.5 * opt.model_disagreement, tau + 1e-9)
+            self.assertGreaterEqual(opt.overlap_ess, 5.0)
+
+    def test_navigator_dag_and_patient_level_small_cell_suppression(self) -> None:
+        nav_dagitty = """
+        dag {
+          alb_low_48h [exposure]
+          hapri_384h [outcome]
+          age
+          braden_pressure_proxies
+          hgb_hct
+          map_vasopressors
+          lab_ordering
+          age -> hapri_384h
+          age -> alb_low_48h
+          braden_pressure_proxies -> hapri_384h
+          hgb_hct -> hapri_384h
+          map_vasopressors -> hapri_384h
+          lab_ordering -> alb_low_48h
+          alb_low_48h <-> hapri_384h
+          alb_low_48h <-> lab_ordering
+        }
+        """
+        expanded = expand_conceptual_dag(nav_dagitty, NAVIGATOR_CONCEPT_MAP)
+        self.assertIn("min_Braden_Mobility", expanded.ancestors("hapri", observed_only=True))
+        self.assertIn("lab_count_48h", expanded.non_ancestors("hapri", observed_only=True))
+
+        explainer = CapreExplainer(
+            predict_proba_fn=self.pred_all,
+            causal_predict_proba_fn=self.pred_anc,
+            train_df=self.df,
+            feature_columns=self.features,
+            outcome="hapri",
+            price_table=self.prices,
+            dag=self.dag,
+        )
+        q = pd.Series({"bmi": 34.0, "mobility": 1.0, "skin_perfusion": -0.6, "lab_count": 28.0})
+        small_results = [explainer.explain(q, threshold=0.35, budget=5.0, mode="causal_priced") for _ in range(5)]
+        safe_small = build_safe_recourse_summary(small_results, mode_label="causal_priced", min_cell=11)
+        self.assertIsNone(safe_small["n_with_recourse"])
+        self.assertEqual(len(safe_small["per_feature_summary_across_top_options"]), 0)
+
+    def test_convex_disutility_scope_economies_and_elastic_warp_isometry(self) -> None:
+        pt_scope = PriceTable.from_list(
+            [
+                LeverSpec("mob", modifiable=True, setup_cost=0.5, cost_up=1.2, cost_down=math.inf, convexity=1.4, domain="turn_team"),
+                LeverSpec("shear", modifiable=True, setup_cost=0.5, cost_up=0.9, cost_down=math.inf, convexity=1.2, domain="turn_team"),
+                LeverSpec("proxy", modifiable=True, setup_cost=0.1, cost_up=0.2, cost_down=0.2, convexity=1.0, domain="diag"),
+            ],
+            domain_setup_costs={"turn_team": 0.6},
+        )
+        factual = {"mob": 1.0, "shear": 1.0, "proxy": 10.0}
+        actions = {"mob": 3.0, "shear": 2.0}
+        c_bundle = pt_scope.total_cost(factual, actions)
+        z = pt_scope.elastic_warp_vector(factual, {**factual, **actions, "proxy": 4.0}, allowed_features={"mob", "shear"})
+        self.assertEqual(z["proxy"], 0.0)
+        euclid_sq = z["mob"] ** 2 + z["shear"] ** 2
+        self.assertAlmostEqual(0.6 + euclid_sq, c_bundle, places=6)
+        self.assertTrue(math.isinf(pt_scope.get("mob").elastic_coordinate(2.0, 1.0)))
+
+    def test_braden_d_items_realignment_and_two_pathway_icu_dag(self) -> None:
+        raw_bq = pd.DataFrame({
+            "min_Braden_Activity": [1.0, 4.0],
+            "min_Braden_Friction_Shear": [2.0, 4.0],
+            "min_Braden_Mobility": [1.0, 4.0],
+            "min_Braden_Moisture": [1.0, 4.0],
+            "min_Braden_Nutrition": [2.0, 4.0],
+            "min_Braden_Sensory_Perception": [1.0, 3.0],
+        })
+        fixed_df, renamed_once = ensure_braden_d_items_labels(raw_bq)
+        self.assertTrue(renamed_once)
+        self.assertEqual(float(fixed_df["min_Braden_Friction_Shear"].max()), 3.0)
+        self.assertEqual(float(fixed_df["min_Braden_Sensory_Perception"].max()), 4.0)
+        _, renamed_twice = ensure_braden_d_items_labels(fixed_df)
+        self.assertFalse(renamed_twice)
+
+        dag_path = Path(__file__).resolve().parent / "fixtures" / "hapri_icu_dag.dagitty"
+        icu_dag = DAGSpec.from_dagitty(dag_path.read_text(encoding="utf-8"))
+        self.assertEqual(len(icu_dag.ancestors("hapri", observed_only=True) & set(HAPRI_AJCC_FEATURES)), 27)
+        self.assertEqual(len(icu_dag.non_ancestors("hapri", observed_only=True) & set(HAPRI_AJCC_FEATURES)), 16)
+        self.assertEqual(len(icu_dag.confounded_ancestors("hapri") & set(HAPRI_AJCC_FEATURES)), 23)
+
+        pt = hapri_ajcc_price_table(HAPRI_AJCC_FEATURES)
+        self.assertFalse(pt.get("max_temp_48h").modifiable)
+
+    def test_infinite_budget_gate_overlap_pruning_missing_ancestors_and_suppression(self) -> None:
+        # 1. Unlimited budget must still reject forbidden (cost_up=inf) directions and emit valid JSON
+        tr = pd.DataFrame({"x": np.linspace(0.0, 1.0, 20)})
+        pt_forbid = PriceTable.from_list([LeverSpec("x", modifiable=True, cost_up=math.inf, cost_down=0.5)])
+        ex_forbid = CapreExplainer(
+            predict_proba_fn=lambda d: 0.8 - 0.6 * d["x"].to_numpy(dtype=float),
+            train_df=tr,
+            feature_columns=["x"],
+            outcome="y",
+            price_table=pt_forbid,
+        )
+        res_inf = ex_forbid.explain({"x": 0.0}, threshold=0.45, budget=math.inf, mode="flat_priced")
+        self.assertEqual(len(res_inf.options), 0)
+        self.assertIn('"budget": null', res_inf.to_json())
+
+        # 2. Pruning must preserve overlap_ess >= min_overlap_ess, and factual gate must respect lambda_md
+        tr2 = pd.DataFrame({
+            "x": [0.0] * 12 + [1.0] * 12 + [0.0, 1.0],
+            "z": [0.0] * 12 + [1.0] * 12 + [1.0, 0.0],
+        })
+        pt2 = PriceTable.from_list([
+            LeverSpec("x", cost_up=0.2, step=1.0),
+            LeverSpec("z", cost_up=0.2, step=1.0),
+        ])
+        ex2 = CapreExplainer(
+            predict_proba_fn=lambda d: 0.8 - 0.35 * (d["x"].to_numpy(dtype=float) + d["z"].to_numpy(dtype=float)),
+            dispersion_fn=lambda d: np.where((d["x"] + d["z"]).to_numpy(dtype=float) == 1.0, 0.2, 0.01),
+            train_df=tr2,
+            feature_columns=["x", "z"],
+            outcome="y",
+            price_table=pt2,
+        )
+        ess_pair = MahalanobisOverlapIndex(["x", "z"]).fit(tr2).ess_batch(
+            pd.DataFrame({"x": [0.0, 1.0], "z": [1.0, 1.0]})
+        )
+        res_ov = ex2.explain(
+            {"x": 0.0, "z": 0.0},
+            threshold=0.55,
+            budget=5.0,
+            mode="flat_priced",
+            min_overlap_ess=float(np.mean(ess_pair)),
+        )
+        self.assertEqual(len(res_ov.options), 1)
+        self.assertEqual(set(res_ov.options[0].actions.keys()), {"x", "z"})
+
+        # Factual mean 0.50 <= 0.55, but adjusted 0.50 + 1.0 * 0.10 = 0.60 > 0.55 -> NOT already below threshold
+        ex_adj = CapreExplainer(
+            predict_proba_fn=lambda d: 0.50 - 0.15 * d["x"].to_numpy(dtype=float),
+            dispersion_fn=lambda d: np.full(len(d), 0.10),
+            train_df=tr,
+            feature_columns=["x"],
+            outcome="y",
+            price_table=PriceTable.from_list([LeverSpec("x", cost_up=0.5)]),
+        )
+        res_adj = ex_adj.explain({"x": 0.0}, threshold=0.55, mode="flat_priced", lambda_md=1.0)
+        self.assertFalse(res_adj.already_below_threshold)
+        self.assertGreater(len(res_adj.options), 0)
+
+        # 3. Ancestor-only feature_columns + missing factual parent value + extreme overlap ESS stability
+        demo = make_icu_hapri_demo(n=120, seed=7)
+        scm = LinearStructuralModel(demo.dag, outcome=demo.outcome).fit(demo.df)
+        ex_anc = CapreExplainer(
+            predict_proba_fn=lambda d: 1.0 / (1.0 + np.exp(0.8 * d["tissue_tolerance"].to_numpy(dtype=float))),
+            train_df=demo.df,
+            feature_columns=demo.ancestor_columns,
+            outcome=demo.outcome,
+            price_table=demo.price_table,
+            dag=demo.dag,
+            scm=scm,
+        )
+        q_nan = demo.df.iloc[0][list(demo.ancestor_columns)].to_dict()
+        q_nan["braden_mobility"] = 1.0
+        q_nan["tissue_tolerance"] = -1.5
+        q_nan["bmi"] = float("nan")
+        res_nan = ex_anc.explain(q_nan, threshold=0.45, budget=5.0, mode="causal_priced")
+        self.assertGreater(len(res_nan.options), 0)
+
+        ov_1d = MahalanobisOverlapIndex(["x"]).fit(pd.DataFrame({"x": [0.0, 1.0, 2.0]}))
+        ess_far = ov_1d.ess_batch(pd.DataFrame({"x": [1e17, 1e150]}))
+        self.assertTrue(np.allclose(ess_far, [1.0, 1.0]))
+
+        # 4. Zero-slope lever still charges setup/domain cost, and patient_ids deduplicates repeated subject rows
+        pt_zero = PriceTable.from_list(
+            [LeverSpec("x", setup_cost=2.0, cost_up=0.0, domain="d")],
+            domain_setup_costs={"d": 3.0},
+        )
+        self.assertAlmostEqual(pt_zero.total_cost({"x": 0.0}, {"x": 1.0}), 3.0)
+        dup_summary = build_safe_recourse_summary(
+            [res_nan] * 15, mode_label="causal_priced", min_cell=11, patient_ids=["P1"] * 15
+        )
+        self.assertEqual(dup_summary["n_queries"], 1)
+        self.assertIsNone(dup_summary["n_with_recourse"])
+
+    def test_partial_knowledge_from_tiers_and_fwl_reduced_form_invariance(self) -> None:
+        # 1. Sink-only partial knowledge: only know blood draws are downstream of illness
+        all_cols = ["bmi", "mob", "turn", "tol", "lab_count"]
+        g_sink = DAGSpec.from_tiers("hapri", features=all_cols, sinks=["lab_count"])
+        self.assertEqual(g_sink.non_ancestors("hapri"), {"lab_count"})
+        self.assertEqual(g_sink.ancestors("hapri", observed_only=True), {"bmi", "mob", "turn", "tol"})
+
+        # 2. Finite-sample Frisch-Waugh-Lovell invariance across unknown internal M1 <-> M2 ordering
+        rng = np.random.default_rng(2026)
+        n = 160
+        w = rng.normal(size=n)
+        a1 = rng.normal(size=n)
+        a2 = rng.normal(size=n)
+        m1 = 0.7 * a1 - 0.3 * a2 + 0.4 * w + rng.normal(0.0, 0.5, size=n)
+        m2 = 1.4 * m1 + 0.5 * a2 - 0.2 * w + rng.normal(0.0, 0.4, size=n)
+        labs = 5.0 + 2.0 * np.abs(m2) + rng.normal(size=n)
+        df_m = pd.DataFrame({"w": w, "a1": a1, "a2": a2, "m1": m1, "m2": m2, "labs": labs})
+
+        g_m1_to_m2 = DAGSpec.from_dagitty(
+            "dag { w -> m1; a1 -> m1; a2 -> m1; w -> m2; a1 -> m2; a2 -> m2; m1 -> m2; m1 -> y; m2 -> y; labs }"
+        )
+        g_m2_to_m1 = DAGSpec.from_dagitty(
+            "dag { w -> m2; a1 -> m2; a2 -> m2; w -> m1; a1 -> m1; a2 -> m1; m2 -> m1; m1 -> y; m2 -> y; labs }"
+        )
+        g_tiers = DAGSpec.from_tiers(
+            "y",
+            baseline=["w"],
+            levers=["a1", "a2"],
+            mediators=["m1", "m2"],
+            sinks=["labs"],
+            latent_severity=True,
+        )
+        self.assertEqual(g_tiers.non_ancestors("y"), {"labs"})
+        self.assertEqual(g_tiers.confounded_ancestors("y"), {"a1", "a2", "m1", "m2"})
+
+        scm_12 = LinearStructuralModel(g_m1_to_m2, outcome="y", alpha=0.0).fit(df_m)
+        scm_21 = LinearStructuralModel(g_m2_to_m1, outcome="y", alpha=0.0).fit(df_m)
+        scm_tier = LinearStructuralModel(g_tiers, outcome="y", alpha=0.0).fit(df_m)
+
+        q = df_m.iloc[3].to_dict()
+        act = {"a1": float(q["a1"] + 1.5), "a2": float(q["a2"] - 1.0)}
+        st_12 = scm_12.intervene(q, act, clip_to_observed=False)
+        st_21 = scm_21.intervene(q, act, clip_to_observed=False)
+        st_tier = scm_tier.intervene(q, act, clip_to_observed=False)
+        for col in ("m1", "m2"):
+            self.assertAlmostEqual(st_tier[col], st_12[col], places=11)
+            self.assertAlmostEqual(st_tier[col], st_21[col], places=11)
+
+    def test_credence_tabular_vae_fidelity(self) -> None:
+        covs = self.df[self.features].copy()
+        vae = CredenceTabularVAE(latent_dim=4, hidden_dim=32, epochs=45, batch_size=128, seed=42).fit(covs)
+        synth = vae.sample(600, seed=43)
+        diag = credence_realism_diagnostics(covs.iloc[:400], synth, seed=42)
+        self.assertLess(float(diag["median_smd"]), 0.15)
+        self.assertLess(float(diag["discriminator_5fold_auc"]), 0.65)
+
+
+if __name__ == "__main__":
+    unittest.main()

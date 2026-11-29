@@ -1,0 +1,32 @@
+Package: capre
+Type: Package
+Title: Causal Price-Elastic Recourse with Graph Gating
+Version: 0.3.0
+Authors@R: person("Andrew", "Wilson", email = "wilson.stats@gmail.com",
+    role = c("aut", "cre"))
+Description: Searches for counterfactual actions under directional workflow
+    prices, shared setup costs and causal graph constraints, building on
+    Diverse Counterfactual Explanations by Mothilal, Sharma and Tan (2020)
+    <doi:10.1145/3351095.3372850> and causal algorithmic recourse by Karimi,
+    Schoelkopf and Valera (2021) <doi:10.1145/3442188.3445899>. Propagates
+    interventions through additive ridge or natural spline structural equations
+    and scores candidate states with user-supplied risk functions or a
+    cross-validated ensemble following van der Laan, Polley and Hubbard (2007)
+    <doi:10.2202/1544-6115.1309>. Quantifies inter-learner disagreement and
+    local training overlap following King and Zeng (2006)
+    <doi:10.1093/pan/mpj004>.
+License: MIT + file LICENSE
+URL: https://andystats.github.io/capre/, https://github.com/andystats/capre
+BugReports: https://github.com/andystats/capre/issues
+Encoding: UTF-8
+Imports:
+    stats,
+    splines,
+    jsonlite,
+    utils
+Suggests:
+    testthat (>= 3.0.0),
+    knitr,
+    SuperLearner
+VignetteBuilder: knitr
+Config/testthat/edition: 3

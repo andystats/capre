@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CAPRE Package Vignettes &amp; PDF Guides (R &amp; Python)</title>
+  <meta name="description" content="Typeset LaTeX PDF mini-manuscript vignettes and reference manuals for the capre R (CRAN) and Python (PyPI) packages.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=IBM+Plex+Mono:wght@400;600&family=Libre+Caslon+Display&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand-stack">
+      <a class="wordmark" href="../index.html">CAP<span class="trajectory-accent">RE</span></a>
+      <span class="edition">Package Vignettes &amp; Reference Manuals (v0.3.0)</span>
+    </div>
+    <a class="header-link" href="../index.html">← Back to interactive primer</a>
+  </header>
+
+  <main>
+    <section class="reading section">
+      <p class="eyebrow">Documentation · R (CRAN) &amp; Python (PyPI)</p>
+      <h1>LaTeX-compiled package vignettes.</h1>
+      <p>
+        Each guide below is compiled from live executed <code>capre</code> v0.3.0 code into a self-contained PDF mini-manuscript covering structural causal graph gating, unit-level mediator propagation, effort-isometric coordinate warping, and <code>SuperLearner</code> counterfactual support bounds.
+      </p>
+
+      <div class="method-comparison">
+        <table>
+          <caption>Typeset PDF vignettes and reference documentation</caption>
+          <thead>
+            <tr>
+              <th scope="col">Package</th>
+              <th scope="col">Document</th>
+              <th scope="col">Topics covered</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Python (<code>PyPI</code>)</th>
+              <td><a href="./capre-python-guide.pdf">capre-python-guide.pdf ↗</a></td>
+              <td>Executed Python user guide: <code>DAGSpec</code>, <code>PriceTable</code>, four-mode proxy ablation, effort-isometric warping, <code>CapreSuperLearner</code>, and Kish <code>ESS</code>.</td>
+            </tr>
+            <tr>
+              <th scope="row">R (<code>CRAN</code>)</th>
+              <td><a href="./capre-getting-started.pdf">capre-getting-started.pdf ↗</a></td>
+              <td><code>knitr</code> Sweave (<code>.Rnw</code>) vignette 1: ICU pressure-injury recourse, Abduct-Act-Predict mediation, warped effort coordinates, and ICER / Net Clinical Benefit.</td>
+            </tr>
+            <tr>
+              <th scope="row">R (<code>CRAN</code>)</th>
+              <td><a href="./capre-superlearner-model-dependence.pdf">capre-superlearner-model-dependence.pdf ↗</a></td>
+              <td><code>knitr</code> Sweave (<code>.Rnw</code>) vignette 2: King &amp; Zeng model dependence, 5-fold <code>capre_superlearner</code> stacking, cubic-spline SCMs, and overlap <code>ESS</code>.</td>
+            </tr>
+            <tr>
+              <th scope="row">R (<code>CRAN</code>)</th>
+              <td><a href="./capre-manual.pdf">capre-manual.pdf ↗</a></td>
+              <td>LaTeX-compiled <code>Rd2pdf</code> API reference manual covering all exported R functions and arguments.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Quick install from source or archive</h3>
+      <pre class="code-block" tabindex="0" role="region" aria-label="Install capre in Python and R"><code># Python (>= 3.10)
+pip install capre
+
+# R (>= 4.1)
+install.packages("capre")</code></pre>
+
+      <p class="method-link">
+        <a href="https://github.com/andystats/capre">GitHub repository (andystats/capre) ↗</a>
+        <a href="../classroom/index.html">CAPRE for the classroom ↗</a>
+      </p>
+    </section>
+  </main>
+
+  <footer class="site-footer reading-wide">
+    <p>CAPRE v0.3.0 documentation. Companion to the interactive primer and classroom workshop kit.</p>
+    <p><a href="https://github.com/andystats/capre/blob/main/python/LICENSE">MIT license</a>.</p>
+  </footer>
+</body>
+</html>

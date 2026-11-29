@@ -1,0 +1,271 @@
+\documentclass[border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta,calc}
+
+\definecolor{ink}{HTML}{111827}
+\definecolor{slate}{HTML}{52525B}
+\definecolor{navy}{HTML}{1B365D}
+\definecolor{brick}{HTML}{8B2635}
+
+\begin{document}
+\begin{tikzpicture}[font=\small]
+
+  % ============================================================================
+  % PANEL (a): Four-Arm Synthetic Ablation (Cleveland Dot-and-Whisker, 3 Seeds)
+  % ============================================================================
+  \begin{axis}[
+    name=pa,
+    width=5.1cm,
+    height=4.6cm,
+    scale only axis,
+    axis x line*=bottom,
+    axis y line*=left,
+    xmin=-5, xmax=108,
+    ymin=0.45, ymax=4.55,
+    xtick={0,25,50,75,100},
+    ytick={1,2,3,4},
+    yticklabels={
+      {\texttt{CAPRE}},
+      {Locked-Proxy},
+      {Flat Priced},
+      {Flat Unpriced}
+    },
+    tick align=outside,
+    tick style={draw=ink, line width=0.5pt},
+    axis line style={draw=ink, line width=0.6pt},
+    ymajorgrids=true,
+    grid style={draw=black!14, densely dotted, line width=0.45pt},
+    xlabel={Percentage (\%, 3-seed mean $\pm$ SD)},
+    xlabel style={font=\scriptsize, text=ink, yshift=2pt},
+    tick label style={font=\scriptsize, text=ink},
+    title={(a) Four-Arm Synthetic Ablation},
+    title style={at={(0,1.04)}, anchor=south west, font=\small\bfseries, text=ink},
+    legend style={
+      at={(0.99,0.39)},
+      anchor=east,
+      font=\scriptsize,
+      draw=black!22,
+      fill=white,
+      inner sep=2.2pt,
+      cells={anchor=west}
+    },
+    clip=false
+  ]
+    \addplot[
+      only marks,
+      mark=o,
+      mark size=2.2pt,
+      draw=navy,
+      line width=0.7pt,
+      error bars/.cd,
+      x dir=both,
+      x explicit,
+      error bar style={draw=navy, line width=0.55pt},
+      error mark options={rotate=90, mark size=1.8pt, line width=0.55pt}
+    ] coordinates {
+      (73.75, 4.16) +- (6.50, 0)
+      (9.17,  3.16) +- (3.15, 0)
+      (4.58,  2.16) +- (1.91, 0)
+      (82.92, 1.16) +- (3.15, 0)
+    };
+    \addlegendentry{Model flip \%}
+
+    \addplot[
+      only marks,
+      mark=*,
+      mark size=2.2pt,
+      draw=ink,
+      fill=ink,
+      error bars/.cd,
+      x dir=both,
+      x explicit,
+      error bar style={draw=ink, line width=0.6pt},
+      error mark options={rotate=90, mark size=1.8pt, line width=0.6pt}
+    ] coordinates {
+      (27.92, 4.00) +- (4.73, 0)
+      (4.58,  3.00) +- (1.91, 0)
+      (3.75,  2.00) +- (1.25, 0)
+      (40.42, 1.00) +- (10.78, 0)
+    };
+    \addlegendentry{Oracle recourse \%}
+
+    \addplot[
+      only marks,
+      mark=triangle*,
+      mark size=2.6pt,
+      draw=brick,
+      fill=brick!18,
+      line width=0.65pt
+    ] coordinates {
+      (31.57, 3.84)
+      (62.86, 2.84)
+      (0.00,  1.84)
+      (0.00,  0.84)
+    };
+    \addlegendentry{Proxy share \%}
+
+    \node[anchor=west, font=\tiny, text=slate] at (axis cs:81.5, 4.18) {98\% med.};
+  \end{axis}
+
+  % ============================================================================
+  % PANEL (b): Pooled 3-Seed Price-Ratio Curve (240 Flagged Stays)
+  % ============================================================================
+  \begin{axis}[
+    name=pb,
+    at={($(pa.east)+(1.55cm,0)$)},
+    anchor=west,
+    width=4.8cm,
+    height=4.6cm,
+    scale only axis,
+    axis x line*=bottom,
+    axis y line*=left,
+    xmin=0.0, xmax=2.35,
+    ymin=-6, ymax=102,
+    xtick={0.2,0.6,1.0,1.4,1.8,2.2},
+    ytick={0,20,40,60,80,100},
+    tick align=outside,
+    tick style={draw=ink, line width=0.5pt},
+    axis line style={draw=ink, line width=0.6pt},
+    ymajorgrids=true,
+    grid style={draw=black!14, densely dotted, line width=0.45pt},
+    xlabel={Relative Proxy Price ($c_{\mathrm{proxy}} / c_{\mathrm{nursing}}$)},
+    xlabel style={font=\scriptsize, text=ink, yshift=2pt},
+    ylabel={Proxy Share Among Flips (\%)},
+    ylabel style={font=\scriptsize, text=ink, yshift=-3pt},
+    tick label style={font=\scriptsize, text=ink},
+    title={(b) Price-Ratio Curve ($240$ Stays)},
+    title style={at={(0,1.04)}, anchor=south west, font=\small\bfseries, text=ink},
+    clip=false
+  ]
+    \draw[draw=slate, densely dashed, line width=0.5pt] (axis cs:1.0, -6) -- (axis cs:1.0, 96);
+    \node[anchor=west, font=\scriptsize, text=slate] at (axis cs:1.04, 88) {Equal price ($1.0$)};
+
+    \addplot[
+      draw=brick,
+      line width=0.85pt,
+      mark=triangle*,
+      mark size=2.4pt,
+      mark options={fill=brick!20, draw=brick, line width=0.65pt}
+    ] coordinates {
+      (0.10, 68.18)
+      (0.20, 63.64)
+      (0.35, 61.90)
+      (0.60, 52.38)
+      (1.00, 50.00)
+      (1.50, 44.44)
+      (2.20, 44.44)
+    };
+    \node[anchor=south west, font=\scriptsize\bfseries, text=brick] at (axis cs:1.06, 51.5)
+      {Flat Priced (no DAG)};
+
+    \addplot[
+      draw=navy,
+      line width=0.9pt,
+      mark=*,
+      mark size=2.1pt,
+      mark options={fill=navy, draw=navy}
+    ] coordinates {
+      (0.10, 0.0)
+      (0.20, 0.0)
+      (0.35, 0.0)
+      (0.60, 0.0)
+      (1.00, 0.0)
+      (1.50, 0.0)
+      (2.20, 0.0)
+    };
+    \node[anchor=south west, font=\scriptsize\bfseries, text=navy] at (axis cs:0.30, 4.0)
+      {\texttt{CAPRE} (DAG gate): $0\%$};
+  \end{axis}
+
+  % ============================================================================
+  % PANEL (c): Latent Severity Confounding Sweep (\gamma_U)
+  % ============================================================================
+  \begin{axis}[
+    name=pc,
+    at={($(pb.east)+(1.55cm,0)$)},
+    anchor=west,
+    width=4.8cm,
+    height=4.6cm,
+    scale only axis,
+    axis x line*=bottom,
+    axis y line*=left,
+    xmin=-0.08, xmax=1.08,
+    ymin=-4, ymax=108,
+    xtick={0.0,0.5,1.0},
+    xticklabels={$0.0$, $0.5$, $1.0$},
+    ytick={0,20,40,60,80,100},
+    tick align=outside,
+    tick style={draw=ink, line width=0.5pt},
+    axis line style={draw=ink, line width=0.6pt},
+    ymajorgrids=true,
+    grid style={draw=black!14, densely dotted, line width=0.45pt},
+    xlabel={Latent Confounding Strength ($\gamma_U$)},
+    xlabel style={font=\scriptsize, text=ink, yshift=2pt},
+    ylabel={Recourse Rate (\%)},
+    ylabel style={font=\scriptsize, text=ink, yshift=-3pt},
+    tick label style={font=\scriptsize, text=ink},
+    title={(c) Confounding Sweep ($\gamma_U$)},
+    title style={at={(0,1.04)}, anchor=south west, font=\small\bfseries, text=ink},
+    clip=false
+  ]
+    \fill[navy!7]
+      (axis cs:0.0, 32.5) -- (axis cs:0.5, 46.25) -- (axis cs:1.0, 50.0)
+      -- (axis cs:1.0, 86.25) -- (axis cs:0.5, 92.5) -- (axis cs:0.0, 100.0) -- cycle;
+
+    \draw[{Stealth[length=3.6pt,width=2.6pt]}-{Stealth[length=3.6pt,width=2.6pt]}, draw=slate, line width=0.5pt]
+      (axis cs:0.20, 39.0) -- (axis cs:0.20, 95.8);
+    \node[anchor=west, font=\scriptsize, text=slate, align=left] at (axis cs:0.23, 68.5)
+      {Unit vs.\ marginal\\[-1pt]gap ($U_{\mathrm{sev}}$)};
+
+    \addplot[
+      draw=navy,
+      densely dashed,
+      line width=0.8pt,
+      mark=o,
+      mark size=2.3pt,
+      mark options={solid, draw=navy, line width=0.7pt}
+    ] coordinates {
+      (0.0, 100.0)
+      (0.5, 92.5)
+      (1.0, 86.25)
+    };
+    \node[anchor=south east, font=\scriptsize, text=navy] at (axis cs:1.02, 92.5)
+      {\texttt{CAPRE} flip \%};
+
+    \addplot[
+      draw=ink,
+      line width=0.9pt,
+      mark=*,
+      mark size=2.2pt,
+      mark options={fill=ink, draw=ink}
+    ] coordinates {
+      (0.0, 32.5)
+      (0.5, 46.25)
+      (1.0, 50.0)
+    };
+    \node[anchor=north west, font=\scriptsize\bfseries, text=ink] at (axis cs:0.35, 42.5)
+      {\texttt{CAPRE} oracle \%};
+
+    \addplot[
+      draw=brick,
+      densely dotted,
+      line width=0.8pt,
+      mark=square,
+      mark size=2.1pt,
+      mark options={solid, draw=brick, line width=0.65pt}
+    ] coordinates {
+      (0.0, 13.75)
+      (0.5, 3.75)
+      (1.0, 5.0)
+    };
+    \node[anchor=south west, font=\scriptsize, text=brick] at (axis cs:0.18, 12.0)
+      {Locked (no SCM) oracle \%};
+  \end{axis}
+
+\end{tikzpicture}
+\end{document}
