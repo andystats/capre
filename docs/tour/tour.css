@@ -1,0 +1,188 @@
+/* ==========================================================================
+   CAPRE package tour
+   Small additions to ../style.css. Same white paper, hairlines and type.
+   ========================================================================== */
+
+.tour .section {
+  padding-block: 64px 44px;
+}
+
+.tour .tour-opening {
+  padding-block: 72px 44px;
+}
+
+.tour .tour-opening h1 {
+  font-size: clamp(36px, 4.2vw, 54px);
+  margin-block-end: 26px;
+}
+
+.tour-lead {
+  font-size: 20px;
+  line-height: 1.65;
+}
+
+.tour-covers {
+  font-size: 14.5px;
+  color: var(--muted);
+  margin-block-start: 22px !important;
+}
+
+.tour code {
+  font-family: var(--mono);
+  font-size: 0.86em;
+}
+
+.tour pre code {
+  font-size: inherit;
+}
+
+/* Code and its printed output sit together as one unit */
+.code-pair {
+  margin-block: 24px;
+}
+
+.code-pair + p,
+.tour-table + p,
+.tour-note + p,
+.equation-card + p {
+  margin-block-start: 1.2em;
+}
+
+pre.code-output {
+  margin: 0;
+  padding: 14px 20px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-block-start: 0;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.62;
+  color: var(--muted);
+  overflow-x: auto;
+}
+
+/* Side notes: a hairline rule, no fill */
+.tour-note {
+  margin-block: 26px;
+  padding: 2px 0 2px 18px;
+  border-inline-start: 2px solid var(--teal-dark);
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.tour-note.is-caution {
+  border-inline-start-color: var(--caution);
+}
+
+.tour-note strong:first-child {
+  display: block;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--teal-dark);
+  margin-block-end: 4px;
+}
+
+.tour-note.is-caution strong:first-child {
+  color: var(--caution);
+}
+
+/* Tables reuse .method-comparison, narrowed to the reading column */
+.tour-table {
+  margin: 26px 0;
+  overflow-x: auto;
+}
+
+@media (max-width: 640px) {
+  .tour-table th,
+  .tour-table td {
+    padding-inline: 8px;
+  }
+}
+
+.tour-table td.num,
+.tour-table th.num {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.tour-table tbody th {
+  min-inline-size: 0;
+  white-space: nowrap;
+}
+
+.tour-terms {
+  margin: 22px 0 0;
+  padding: 0;
+}
+
+.tour-terms dt {
+  font-weight: 600;
+  margin-block-start: 16px;
+}
+
+.tour-terms dd {
+  margin: 2px 0 0;
+}
+
+.tour-list {
+  padding-inline-start: 22px;
+  margin-block: 16px 0;
+}
+
+.tour-list li + li {
+  margin-block-start: 10px;
+}
+
+.tour-status {
+  font-family: var(--mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  padding: 3px 8px;
+  background: var(--teal-wash);
+  color: var(--teal-dark);
+  white-space: nowrap;
+}
+
+.tour-status.is-pending {
+  background: var(--wash);
+  color: var(--muted);
+}
+
+.tour-figure-legend {
+  justify-content: center;
+}
+
+.tour-pager {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 28px;
+  font-size: 14.5px;
+  margin-block-start: 34px !important;
+}
+
+.tour-pager a {
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.tour-pager span {
+  color: var(--muted);
+}
+
+/* A section that holds a full-width figure keeps its rule at reading width */
+.tour .tour-wide {
+  border-block-end: 0;
+  padding-block-end: 0;
+}
+
+.tour .tour-wide > .reading:last-child {
+  padding-block-end: 44px;
+  border-block-end: 1px solid var(--line);
+}
+
+.tour .math-scroll math[display="block"] {
+  font-size: 1.02rem;
+}

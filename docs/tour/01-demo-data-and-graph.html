@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CAPRE package tour, Part 1: the demo cohort and its causal graph</title>
+  <meta name="description" content="Where the capre demo cohort comes from, the equations and coefficients that generate it, its causal graph, and how to read and build graphs with the capre R package.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=IBM+Plex+Mono:wght@400;600&family=Libre+Caslon+Display&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="./tour.css">
+</head>
+<body class="tour">
+  <header class="site-header">
+    <div class="brand-stack">
+      <a class="wordmark" href="../index.html">CAP<span class="trajectory-accent">RE</span></a>
+      <span class="edition">Package tour · R</span>
+    </div>
+    <a class="header-link" href="./index.html">← All tour parts</a>
+  </header>
+
+  <main>
+    <section class="reading section tour-opening">
+      <p class="eyebrow">Package tour · Part 1 of 6</p>
+      <h1>The demo cohort and its <em>causal graph</em>.</h1>
+      <p class="tour-lead">
+        Every example in the capre documentation starts from one built-in data set. This part explains where that data comes from, why its causal graph is known exactly, and how to read and build graphs with the package.
+      </p>
+      <p class="tour-covers">
+        Covers <code>capre_icu_demo_data</code>, <code>capre_dag_from_dagitty</code>, <code>capre_dag_from_tiers</code>, <code>capre_dag_spec</code>, <code>capre_parents</code>, <code>capre_children</code>, <code>capre_ancestors</code>, <code>capre_descendants</code>, <code>capre_non_ancestors</code>, <code>capre_confounded_ancestors</code> and <code>capre_topological_order</code>.
+      </p>
+    </section>
+
+    <section class="reading section" id="cohort">
+      <h2>A cohort with a known answer.</h2>
+      <p>
+        <code>capre_icu_demo_data()</code> returns a simulated intensive care cohort. No patient records are involved. The function draws every value from a short list of equations, given in full below. So the causal graph is not an assumption here. It is the recipe.
+      </p>
+      <p>
+        That matters for testing. With real records, nobody can see what would have happened to a patient under a different action. Here the true effect of any action can be worked out, so you can check whether a method recommends changes that would help.
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>library(capre)
+d &lt;- capre_icu_demo_data()
+names(d)
+dim(d$df)
+head(d$df, 4)
+mean(d$df$hapri)</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">[1] &quot;df&quot;               &quot;dag&quot;              &quot;price_table&quot;
+[4] &quot;feature_columns&quot;  &quot;ancestor_columns&quot; &quot;outcome&quot;
+[1] 800   9
+  braden_mobility turning_q2h_pct enteral_nutrition_pct  bmi serum_albumin
+1               3              87                    24 31.8         2.259
+2               4              52                    79 32.0         3.309
+3               3              64                    82 29.2         3.291
+4               2              53                    67 26.9         3.199
+  tissue_tolerance lab_count_48h lactate_draws_48h hapri
+1           0.5062            20                 5     1
+2           1.1112            12                 2     0
+3           0.7185             9                 2     0
+4          -0.2730            15                 6     1
+[1] 0.3362</pre>
+</div>
+
+      <p>
+        Each row is one simulated stay. The outcome <code>hapri</code> is a hospital-acquired pressure injury, and about a third of stays have one. Besides the data frame, the list carries the graph, a price table (the subject of Part 2) and the column names that later functions ask for.
+      </p>
+      <p>
+        The function has three arguments. <code>n</code> is the number of stays. <code>seed</code> fixes the random draws, and the default of 42 gives the cohort shown on this page. <code>gamma_u</code> sets how strongly unmeasured severity acts on injury, which is used further down.
+      </p>
+      <div class="tour-note">
+        <strong>Not MIMIC, not Credence</strong>
+        The repository also holds benchmarks built on MIMIC-IV and on Credence. Those are separate Python scripts under <a href="https://github.com/andystats/capre/tree/main/examples"><code>examples/</code></a>. This function does not use them.
+      </div>
+    </section>
+
+    <section class="reading section" id="recipe">
+      <h2>The recipe.</h2>
+      <p>
+        One unmeasured variable is drawn first: illness severity, written <math><mi>U</mi></math>. It is standard normal, it shapes much of what follows, and it is left out of the returned data. That is what makes it a hidden common cause.
+      </p>
+      <p>
+        Four features are then drawn independently of severity and of each other. Each is rounded and held inside a range.
+      </p>
+      <div class="method-comparison tour-table">
+        <table>
+          <caption>Features drawn independently of severity</caption>
+          <thead>
+            <tr>
+              <th scope="col">Feature</th>
+              <th scope="col">Meaning</th>
+              <th scope="col" class="num">Normal mean, SD</th>
+              <th scope="col">Rounding and range</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row"><code>braden_mobility</code></th><td>Braden mobility score</td><td class="num">2.5, 0.9</td><td>Whole number, 1 to 4</td></tr>
+            <tr><th scope="row"><code>turning_q2h_pct</code></th><td>Share of two-hour turns done</td><td class="num">63, 18</td><td>Whole number, 0 to 100</td></tr>
+            <tr><th scope="row"><code>enteral_nutrition_pct</code></th><td>Share of nutrition target met</td><td class="num">65, 20</td><td>Whole number, 0 to 100</td></tr>
+            <tr><th scope="row"><code>bmi</code></th><td>Body mass index</td><td class="num">28, 5.5</td><td>One decimal, 16 to 55</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Two physiological states sit in the middle. Nutrition raises albumin. Mobility, turning and albumin raise tissue tolerance. Severity lowers both.
+      </p>
+<figure class="equation-card">
+  <div class="math-scroll" tabindex="0" role="region" aria-label="Mediator equations">
+<math display="block"><mrow><mtext mathvariant="normal">albumin</mtext><mo>=</mo><mn>3.2</mn><mo>+</mo><mn>0.015</mn><mspace width="0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">nutrition</mtext><mo>−</mo><mn>65</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow><mo>−</mo><mn>0.21</mn><mspace width="0.167em"></mspace><mi>U</mi><mo>+</mo><msub><mi>ε</mi><mi>A</mi></msub></mrow></math>
+<math display="block"><mrow><mtext mathvariant="normal">tolerance</mtext><mo>=</mo><mn>0.52</mn><mspace width="0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">mobility</mtext><mo>−</mo><mn>2.5</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow><mo>+</mo><mn>0.48</mn><mspace width="0.167em"></mspace><mo>tanh</mo><mo stretchy="false" form="prefix">{</mo><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">turning</mtext><mo>−</mo><mn>60</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow><mi>/</mi><mn>18</mn><mo stretchy="false" form="postfix">}</mo></mrow></math>
+<math display="block"><mrow><mrow></mrow><mo>+</mo><mn>0.35</mn><mspace width="0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">albumin</mtext><mo>−</mo><mn>3.2</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow><mo>−</mo><mn>0.25</mn><mspace width="0.167em"></mspace><mi>U</mi><mo>+</mo><msub><mi>ε</mi><mi>T</mi></msub></mrow></math>
+<math display="block"><mrow><msub><mi>ε</mi><mi>A</mi></msub><mo>∼</mo><mi>N</mi><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mn>0</mn><mo>,</mo><mspace width="0.167em"></mspace><msup><mn>0.27</mn><mn>2</mn></msup><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>ε</mi><mi>T</mi></msub><mo>∼</mo><mi>N</mi><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mn>0</mn><mo>,</mo><mspace width="0.167em"></mspace><msup><mn>0.38</mn><mn>2</mn></msup><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow></mrow></math>
+  </div>
+  <figcaption class="equation-caption"><strong>Mediators.</strong> Serum albumin and tissue tolerance. The turning term uses a hyperbolic tangent, so the benefit of extra turns levels off once adherence is high. Each equation adds its own normal error, with the standard deviations shown.</figcaption>
+</figure>
+
+      <p>
+        Two surveillance counts record how often blood was drawn. They depend on severity and on nothing else.
+      </p>
+<figure class="equation-card">
+  <div class="math-scroll" tabindex="0" role="region" aria-label="Surveillance count equations">
+<math display="block"><mrow><mtext mathvariant="normal">labs</mtext><mo>∼</mo><mtext mathvariant="normal">Poisson</mtext><mspace width="-0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><msup><mi>e</mi><mrow><mspace width="0.167em"></mspace><mn>2.45</mn><mo>+</mo><mn>0.50</mn><mspace width="0.167em"></mspace><mi>U</mi></mrow></msup><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow><mo>,</mo><mspace width="2.0em"></mspace><mtext mathvariant="normal">lactates</mtext><mo>∼</mo><mtext mathvariant="normal">Poisson</mtext><mspace width="-0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><msup><mi>e</mi><mrow><mspace width="0.167em"></mspace><mn>0.85</mn><mo>+</mo><mn>0.60</mn><mspace width="0.167em"></mspace><mi>U</mi></mrow></msup><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow></mrow></math>
+  </div>
+  <figcaption class="equation-caption"><strong>Surveillance counts.</strong> <code>lab_count_48h</code> and <code>lactate_draws_48h</code> are Poisson counts. A sicker patient gets more draws.</figcaption>
+</figure>
+
+      <p>
+        Last comes the outcome, a yes or no draw whose log odds are
+      </p>
+<figure class="equation-card">
+  <div class="math-scroll" tabindex="0" role="region" aria-label="Outcome equation">
+<math display="block"><mrow><mtext mathvariant="normal">logit</mtext><mspace width="0.167em"></mspace><mo>Pr</mo><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">hapri</mtext><mo>=</mo><mn>1</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow><mo>=</mo><mrow><mo>−</mo><mn>0.85</mn></mrow><mo>+</mo><msub><mi>γ</mi><mi>U</mi></msub><mspace width="0.167em"></mspace><mi>U</mi><mo>+</mo><mn>0.055</mn><mspace width="0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">bmi</mtext><mo>−</mo><mn>28</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow></mrow></math>
+<math display="block"><mrow><mrow></mrow><mo>−</mo><mn>1.25</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">tolerance</mtext><mo>−</mo><mn>0.85</mn><mspace width="0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">albumin</mtext><mo>−</mo><mn>3.2</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow></mrow></math>
+  </div>
+  <figcaption class="equation-caption"><strong>Outcome.</strong> Higher tissue tolerance and higher albumin lower the risk of injury. Higher body mass index raises it. Severity raises it directly, with weight <math><msub><mi>γ</mi><mi>U</mi></msub></math> set by the <code>gamma_u</code> argument (default 1).</figcaption>
+</figure>
+
+      <p>
+        Notice what is missing. The two counts appear on the left of their own equations and nowhere on the right of any other. Nothing in the recipe lets a blood draw change a patient's risk.
+      </p>
+      <div class="tour-note">
+        <strong>R and Python differ here</strong>
+        This page describes the R function. The Python function <code>make_icu_hapri_demo()</code> uses a different set of equations, so the two packages do not return the same cohort.
+      </div>
+    </section>
+
+    <section class="section tour-wide" id="graph">
+      <div class="reading">
+        <h2>The graph.</h2>
+        <p>
+          Draw one arrow for every term in the recipe and you get the graph stored in <code>d$dag</code>. The label on each arrow is the coefficient from the matching equation.
+        </p>
+      </div>
+      <figure class="notebook-figure">
+        <div class="figure-scroll">
+<svg viewBox="0 0 920 448" role="img" aria-labelledby="dag-title dag-desc">
+<title id="dag-title">Causal graph that generates the demo cohort</title>
+<desc id="dag-desc">Mobility and turning point to tissue tolerance. Nutrition points to serum albumin. Albumin points to tissue tolerance and to injury. Tissue tolerance and body mass index point to injury. Unmeasured severity points to both mediators, to injury and to the two surveillance counts. The counts have no arrow leaving them.</desc>
+<defs>
+  <marker id="tip-solid" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0.8 L9.5 5 L0 9.2 z" fill="#075d65"/></marker>
+  <marker id="tip-latent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0.8 L9.5 5 L0 9.2 z" fill="#7f8682"/></marker>
+</defs>
+<path d="M210 164 L353 188" fill="none" stroke="#075d65" stroke-width="1.8" marker-end="url(#tip-solid)"/>
+<path d="M210 228 L353 204" fill="none" stroke="#075d65" stroke-width="1.8" marker-end="url(#tip-solid)"/>
+<path d="M210 340 L353 340" fill="none" stroke="#075d65" stroke-width="1.8" marker-end="url(#tip-solid)"/>
+<path d="M440 319 L440 219" fill="none" stroke="#075d65" stroke-width="1.8" marker-end="url(#tip-solid)"/>
+<path d="M526 206 L724 260" fill="none" stroke="#075d65" stroke-width="1.8" marker-end="url(#tip-solid)"/>
+<path d="M526 330 L724 278" fill="none" stroke="#075d65" stroke-width="1.8" marker-end="url(#tip-solid)"/>
+<path d="M800 383 L800 291" fill="none" stroke="#075d65" stroke-width="1.8" marker-end="url(#tip-solid)"/>
+<path d="M440 71 L440 174" fill="none" stroke="#7f8682" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#tip-latent)"/>
+<path d="M488 71 C580 140 590 280 513 318" fill="none" stroke="#7f8682" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#tip-latent)"/>
+<path d="M515 62 L741 246" fill="none" stroke="#7f8682" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#tip-latent)"/>
+<path d="M515 46 L709 40" fill="none" stroke="#7f8682" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#tip-latent)"/>
+<path d="M515 56 L709 100" fill="none" stroke="#7f8682" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#tip-latent)"/>
+<text x="282" y="165" text-anchor="middle" fill="#075d65" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">+0.52</text>
+<text x="282" y="236" text-anchor="middle" fill="#075d65" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">+0.48 tanh</text>
+<text x="282" y="332" text-anchor="middle" fill="#075d65" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">+0.015</text>
+<text x="448" y="273" text-anchor="start" fill="#075d65" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">+0.35</text>
+<text x="662" y="233" text-anchor="middle" fill="#075d65" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">−1.25</text>
+<text x="640" y="322" text-anchor="middle" fill="#075d65" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">−0.85</text>
+<text x="808" y="341" text-anchor="start" fill="#075d65" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">+0.055</text>
+<text x="448" y="127" text-anchor="start" fill="#656c68" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">−0.25</text>
+<text x="603" y="176" text-anchor="middle" fill="#656c68" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">−0.21</text>
+<text x="668" y="172" text-anchor="start" fill="#656c68" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">+gamma_u</text>
+<text x="612" y="33" text-anchor="middle" fill="#656c68" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">+0.50</text>
+<text x="604" y="99" text-anchor="middle" fill="#656c68" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">+0.60</text>
+<rect x="20" y="137" width="190" height="42" rx="3" fill="#ffffff" stroke="#075d65" stroke-width="1.6"/>
+<text x="115" y="162.5" text-anchor="middle" fill="#242a29" font-family="var(--mono), monospace" font-size="12.5" font-weight="600">braden_mobility</text>
+<rect x="20" y="213" width="190" height="42" rx="3" fill="#ffffff" stroke="#075d65" stroke-width="1.6"/>
+<text x="115" y="238.5" text-anchor="middle" fill="#242a29" font-family="var(--mono), monospace" font-size="12.5" font-weight="600">turning_q2h_pct</text>
+<rect x="20" y="319" width="190" height="42" rx="3" fill="#ffffff" stroke="#075d65" stroke-width="1.6"/>
+<text x="115" y="344.5" text-anchor="middle" fill="#242a29" font-family="var(--mono), monospace" font-size="12.5" font-weight="600">enteral_nutrition_pct</text>
+<rect x="354" y="175" width="172" height="42" rx="3" fill="#ffffff" stroke="#17365d" stroke-width="1.6"/>
+<text x="440" y="200.5" text-anchor="middle" fill="#242a29" font-family="var(--mono), monospace" font-size="12.5" font-weight="600">tissue_tolerance</text>
+<rect x="354" y="319" width="172" height="42" rx="3" fill="#ffffff" stroke="#17365d" stroke-width="1.6"/>
+<text x="440" y="344.5" text-anchor="middle" fill="#242a29" font-family="var(--mono), monospace" font-size="12.5" font-weight="600">serum_albumin</text>
+<rect x="725" y="247" width="150" height="42" rx="3" fill="#242a29" stroke="#242a29" stroke-width="1.6"/>
+<text x="800" y="272.5" text-anchor="middle" fill="#ffffff" font-family="var(--mono), monospace" font-size="12.5" font-weight="600">hapri</text>
+<rect x="725" y="383" width="150" height="42" rx="3" fill="#ffffff" stroke="#656c68" stroke-width="1.6"/>
+<text x="800" y="408.5" text-anchor="middle" fill="#242a29" font-family="var(--mono), monospace" font-size="12.5" font-weight="600">bmi</text>
+<rect x="365" y="29" width="150" height="42" rx="21" fill="#ffffff" stroke="#7f8682" stroke-width="1.6" stroke-dasharray="6 5"/>
+<text x="440" y="54.5" text-anchor="middle" fill="#656c68" font-family="var(--mono), monospace" font-size="12.5" font-weight="600">U_severity</text>
+<rect x="710" y="19" width="180" height="42" rx="3" fill="#fbefe8" stroke="#a83a10" stroke-width="1.6"/>
+<text x="800" y="44.5" text-anchor="middle" fill="#a83a10" font-family="var(--mono), monospace" font-size="12.5" font-weight="600">lab_count_48h</text>
+<rect x="710" y="83" width="180" height="42" rx="3" fill="#fbefe8" stroke="#a83a10" stroke-width="1.6"/>
+<text x="800" y="108.5" text-anchor="middle" fill="#a83a10" font-family="var(--mono), monospace" font-size="12.5" font-weight="600">lactate_draws_48h</text>
+<text x="20" y="126" font-family="var(--sans), sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="#656c68">LEVERS</text>
+<text x="354" y="164" font-family="var(--sans), sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="#656c68">MEDIATORS</text>
+<text x="826" y="236" font-family="var(--sans), sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="#656c68">OUTCOME</text>
+<text x="725" y="440" font-family="var(--sans), sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="#656c68">BASELINE</text>
+<text x="365" y="18" font-family="var(--sans), sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="#656c68">UNMEASURED</text>
+<text x="710" y="142" font-family="var(--sans), sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="#656c68">SURVEILLANCE COUNTS</text>
+</svg>
+        </div>
+        <div class="dag-legend tour-figure-legend" aria-label="Arrow key">
+          <span><i class="dag-line dag-line-solid"></i>Effect between measured variables</span>
+          <span><i class="dag-line dag-line-conf"></i>Effect of unmeasured severity</span>
+        </div>
+        <figcaption>
+          The causal graph that generates the demo cohort. Arrows into the two mediators are on the mediator's own scale, arrows into the counts are on the log of the expected count, and arrows into <code>hapri</code> are on the log odds scale.
+        </figcaption>
+      </figure>
+      <div class="reading">
+        <p>
+          The three levers on the left reach injury only through the mediators. Severity points into both mediators and into injury, so the mediators are confounded. And the two counts in the top right corner have arrows coming in but none going out.
+        </p>
+      </div>
+    </section>
+
+    <section class="reading section" id="trap">
+      <h2>Why the lab counts are a trap.</h2>
+      <p>
+        Sicker patients get more blood draws, and sicker patients get more injuries. So the lab count predicts injury well, even though it cannot cause it.
+      </p>
+      <div class="method-comparison tour-table">
+        <table>
+          <caption>Injury rate by number of lab draws in 48 hours (800 simulated stays)</caption>
+          <thead>
+            <tr><th scope="col">Lab draws</th><th scope="col" class="num">Stays</th><th scope="col" class="num">Injury rate</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">8 or fewer</th><td class="num">248</td><td class="num">16%</td></tr>
+            <tr><th scope="row">9 to 14</th><td class="num">279</td><td class="num">27%</td></tr>
+            <tr><th scope="row">15 or more</th><td class="num">273</td><td class="num">57%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Adjusting for everything that was measured does not make the signal go away, because severity was not measured.
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>fit &lt;- glm(hapri ~ ., data = d$df, family = binomial())
+round(coef(summary(fit))[&quot;lab_count_48h&quot;, ], 4)</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">  Estimate Std. Error    z value   Pr(&gt;|z|)
+    0.0752     0.0179     4.1940     0.0000</pre>
+</div>
+
+      <p>
+        Taken at face value, this model says that five fewer draws would cut the odds of injury by about 31 percent. The true effect is zero. Cancelling blood draws changes the chart, not the patient.
+      </p>
+      <p>
+        You can confirm that severity is the source. Set <code>gamma_u = 0</code>, so that severity acts on injury only through the two measured mediators, and the coefficient vanishes.
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>d0 &lt;- capre_icu_demo_data(gamma_u = 0)
+fit0 &lt;- glm(hapri ~ ., data = d0$df, family = binomial())
+round(coef(summary(fit0))[&quot;lab_count_48h&quot;, ], 4)</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">  Estimate Std. Error    z value   Pr(&gt;|z|)
+    0.0009     0.0167     0.0567     0.9548</pre>
+</div>
+
+      <p>
+        This is the problem capre exists to solve. A search that follows only the prediction model will recommend fewer labs, because they are cheap and they move the score. The graph is what tells the search to leave them alone.
+      </p>
+    </section>
+
+    <section class="reading section" id="reading">
+      <h2>Reading the graph.</h2>
+      <p>
+        A handful of terms cover everything the package does with a graph.
+      </p>
+      <dl class="tour-terms">
+        <dt>Parent and child</dt>
+        <dd>An arrow runs from a parent to its child. Tissue tolerance is a parent of injury.</dd>
+        <dt>Ancestor and descendant</dt>
+        <dd>Follow arrows forward from one variable and everything you can reach is a descendant. Follow them backward and you collect its ancestors. Only an ancestor of the outcome can change the outcome.</dd>
+        <dt>Non-ancestor</dt>
+        <dd>A variable with no forward path to the outcome. Changing it cannot change the outcome, however well it predicts it.</dd>
+        <dt>Latent</dt>
+        <dd>A variable in the graph that is missing from the data, such as severity.</dd>
+      </dl>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>capre_parents(d$dag, &quot;hapri&quot;)
+capre_ancestors(d$dag, &quot;hapri&quot;, observed_only = TRUE)
+capre_non_ancestors(d$dag, &quot;hapri&quot;)</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">[1] &quot;U_severity&quot;       &quot;bmi&quot;              &quot;serum_albumin&quot;
+[4] &quot;tissue_tolerance&quot;
+[1] &quot;bmi&quot;                   &quot;braden_mobility&quot;       &quot;enteral_nutrition_pct&quot;
+[4] &quot;serum_albumin&quot;         &quot;tissue_tolerance&quot;      &quot;turning_q2h_pct&quot;
+[1] &quot;lab_count_48h&quot;     &quot;lactate_draws_48h&quot;</pre>
+</div>
+
+      <p>
+        The last line is the gate. <code>capre_non_ancestors()</code> returns exactly the two counts, and the graph-aware search modes in Part 5 will not act on them. Set <code>observed_only = TRUE</code> to drop latent variables from any of these results.
+      </p>
+      <p>
+        Two more queries are useful when you trace an action through the graph. <code>capre_descendants()</code> lists what an action can move. <code>capre_topological_order()</code> lists the variables so that every parent comes before its children, which is the order used to update them.
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>capre_descendants(d$dag, &quot;enteral_nutrition_pct&quot;)
+capre_topological_order(d$dag, observed_only = TRUE)</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">[1] &quot;hapri&quot;            &quot;serum_albumin&quot;    &quot;tissue_tolerance&quot;
+[1] &quot;bmi&quot;                   &quot;braden_mobility&quot;       &quot;enteral_nutrition_pct&quot;
+[4] &quot;lab_count_48h&quot;         &quot;lactate_draws_48h&quot;     &quot;serum_albumin&quot;
+[7] &quot;turning_q2h_pct&quot;       &quot;tissue_tolerance&quot;      &quot;hapri&quot;</pre>
+</div>
+
+      <h3>Confounded ancestors.</h3>
+      <p>
+        One query looks for trouble. <code>capre_confounded_ancestors()</code> flags a measured ancestor when an unmeasured variable affects both it and the outcome.
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>capre_confounded_ancestors(d$dag, &quot;hapri&quot;)</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">[1] &quot;serum_albumin&quot;    &quot;tissue_tolerance&quot;</pre>
+</div>
+
+      <p>
+        Severity moves albumin and tissue tolerance, and it also moves injury. So a model fitted to these data will mix up the effect of the mediators with the effect of severity. The three levers are not flagged, because nothing unmeasured points at them.
+      </p>
+      <details>
+        <summary>What the flag does not tell you</summary>
+        <div class="detail-body">
+          <p>
+            The rule is simple. An ancestor is flagged when a latent variable reaches it and also reaches the outcome by some route that does not pass through that ancestor.
+          </p>
+          <p>
+            The rule does not ask whether another measured variable blocks the path. Take the graph <code>U -> A -> X -> Y</code> with <code>U -> Y</code>, where <code>U</code> is latent. Adjusting for the measured variable <code>A</code> is enough to recover the effect of <code>X</code>, yet both <code>A</code> and <code>X</code> are flagged.
+          </p>
+          <p>
+            So read the flag as "look closely here" and not as "this effect cannot be estimated."
+          </p>
+        </div>
+      </details>
+    </section>
+
+    <section class="reading section" id="building">
+      <h2>Building a graph for your own data.</h2>
+      <p>
+        There are three ways in. Choose by how much you know.
+      </p>
+      <h3>From DAGitty text.</h3>
+      <p>
+        If you have drawn your graph at <a href="https://www.dagitty.net/">dagitty.net</a>, paste its model code into <code>capre_dag_from_dagitty()</code>. This rebuilds the demo graph. Arrows can be chained, and <code>[latent]</code> marks an unmeasured variable.
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>g &lt;- capre_dag_from_dagitty(&quot;dag {
+  U_severity [latent]
+  U_severity -&gt; lab_count_48h
+  U_severity -&gt; lactate_draws_48h
+  U_severity -&gt; serum_albumin
+  U_severity -&gt; tissue_tolerance
+  U_severity -&gt; hapri
+  braden_mobility -&gt; tissue_tolerance
+  turning_q2h_pct -&gt; tissue_tolerance
+  enteral_nutrition_pct -&gt; serum_albumin -&gt; tissue_tolerance -&gt; hapri
+  serum_albumin -&gt; hapri
+  bmi -&gt; hapri
+}&quot;)
+nrow(g$edges)
+capre_non_ancestors(g, &quot;hapri&quot;)</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">[1] 12
+[1] &quot;lab_count_48h&quot;     &quot;lactate_draws_48h&quot;</pre>
+</div>
+
+      <p>
+        A two-headed arrow is shorthand for a hidden common cause. The parser adds a latent parent for the pair.
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>g2 &lt;- capre_dag_from_dagitty(&quot;dag {
+  nutrition -&gt; albumin -&gt; injury
+  albumin &lt;-&gt; injury
+}&quot;)
+g2$latent_nodes
+capre_confounded_ancestors(g2, &quot;injury&quot;)</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">[1] &quot;_U_albumin_injury&quot;
+[1] &quot;albumin&quot;</pre>
+</div>
+
+      <p>
+        Write one statement per line, or separate statements with semicolons. Grouped braces such as <code>{a b} -> c</code> and undirected edges are not supported.
+      </p>
+      <div class="tour-note is-caution">
+        <strong>Check the edge count in version 0.3.0</strong>
+        In version 0.3.0 the parser skips a line it cannot read, such as <code>a => b</code>, without a message, and it does not accept quoted names such as <code>"serum albumin"</code>. After parsing, compare <code>nrow(g$edges)</code> with the number of arrows you wrote. Later versions stop with an error on an unreadable line and accept quoted names.
+      </div>
+      <h3>From tiers, when you know only part of the picture.</h3>
+      <p>
+        Nobody knows every arrow among dozens of clinical variables. <code>capre_dag_from_tiers()</code> asks for much less. At the minimum, name the outcome and the variables you are sure are only records of illness. Everything else is treated as a possible cause.
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>g_sinks &lt;- capre_dag_from_tiers(
+  &quot;hapri&quot;,
+  sinks = c(&quot;lab_count_48h&quot;, &quot;lactate_draws_48h&quot;),
+  features = d$feature_columns
+)
+capre_non_ancestors(g_sinks, &quot;hapri&quot;)</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">[1] &quot;lab_count_48h&quot;     &quot;lactate_draws_48h&quot;</pre>
+</div>
+
+      <p>
+        That one piece of knowledge already closes the gate on the counts. If you know more, sort the remaining variables into baseline covariates, levers and mediators. You do not need to say how the mediators affect each other.
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>g_tiers &lt;- capre_dag_from_tiers(
+  &quot;hapri&quot;,
+  sinks = c(&quot;lab_count_48h&quot;, &quot;lactate_draws_48h&quot;),
+  baseline = &quot;bmi&quot;,
+  levers = c(&quot;braden_mobility&quot;, &quot;turning_q2h_pct&quot;, &quot;enteral_nutrition_pct&quot;),
+  mediators = c(&quot;serum_albumin&quot;, &quot;tissue_tolerance&quot;),
+  latent_severity = TRUE
+)
+capre_confounded_ancestors(g_tiers, &quot;hapri&quot;)</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">[1] &quot;braden_mobility&quot;       &quot;enteral_nutrition_pct&quot; &quot;serum_albumin&quot;
+[4] &quot;tissue_tolerance&quot;      &quot;turning_q2h_pct&quot;</pre>
+</div>
+
+      <p>
+        Setting <code>latent_severity = TRUE</code> adds a hidden severity variable that points at every lever, mediator and sink and at the outcome. That is the cautious choice for real records, where sicker patients are often treated differently. It is also why all three levers are flagged here, when the true demo graph leaves them unconfounded.
+      </p>
+      <h3>From a table of edges.</h3>
+      <p>
+        <code>capre_dag_spec()</code> takes a data frame with one row per arrow, in columns named <code>from</code> and <code>to</code>. Use it when the graph comes from a spreadsheet or from other software.
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>edges &lt;- data.frame(
+  from = c(&quot;turning&quot;, &quot;tolerance&quot;, &quot;severity&quot;, &quot;severity&quot;),
+  to   = c(&quot;tolerance&quot;, &quot;injury&quot;, &quot;labs&quot;, &quot;injury&quot;)
+)
+g_edges &lt;- capre_dag_spec(edges, latent_nodes = &quot;severity&quot;)
+capre_non_ancestors(g_edges, &quot;injury&quot;)</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">[1] &quot;labs&quot;</pre>
+</div>
+
+      <p>
+        All three constructors refuse a graph with a cycle or with an arrow from a variable to itself.
+      </p>
+    </section>
+
+    <section class="reading section" id="try">
+      <h2>Try it.</h2>
+      <ol class="tour-list">
+        <li>Refit the logistic model on <code>capre_icu_demo_data(gamma_u = 2)</code>. What happens to the lab count coefficient, and did any feature value change?</li>
+        <li>Delete the line <code>U_severity -> hapri</code> from the DAGitty text above and ask for the confounded ancestors again. Are the two mediators still flagged?</li>
+        <li>Suppose someone insists that blood draws harm patients, and adds <code>lab_count_48h -> hapri</code> to the graph. What does <code>capre_non_ancestors()</code> return now?</li>
+      </ol>
+      <details>
+        <summary>Answers</summary>
+        <div class="detail-body">
+          <p>
+            <strong>1.</strong> The coefficient grows from 0.075 to 0.138. The stronger the direct effect of severity, the more the counts look like causes. The feature values are identical, because <code>gamma_u</code> enters only the outcome equation.
+          </p>
+          <p>
+            <strong>2.</strong> Yes, both. Severity still reaches injury through the other mediator. Albumin is confounded by the path through tissue tolerance, and tissue tolerance by the path through albumin.
+          </p>
+          <p>
+            <strong>3.</strong> Only <code>lactate_draws_48h</code>. The lab count becomes an ancestor, so the gate opens and the search may act on it. The gate is only as good as the graph you give it.
+          </p>
+        </div>
+      </details>
+      <p class="tour-pager">
+        <a href="./index.html">← All tour parts</a>
+        <span>Next: Part 2, pricing the levers (in preparation)</span>
+      </p>
+    </section>
+  </main>
+
+  <footer class="site-footer reading-wide">
+    <p>CAPRE package tour. Output shown was produced with capre 0.3.0.9000 on R 4.3.3. Synthetic data throughout.</p>
+    <p><a href="https://github.com/andystats/capre">GitHub repository</a> · <a href="https://github.com/andystats/capre/blob/main/LICENSE">MIT license</a>.</p>
+  </footer>
+</body>
+</html>

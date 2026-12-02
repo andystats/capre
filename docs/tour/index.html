@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CAPRE package tour: the capre R package, one function family at a time</title>
+  <meta name="description" content="A guided, runnable tour of the capre R package. Each part explains one family of functions with real code and printed output on the built-in demo cohort.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=IBM+Plex+Mono:wght@400;600&family=Libre+Caslon+Display&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="./tour.css">
+</head>
+<body class="tour">
+  <header class="site-header">
+    <div class="brand-stack">
+      <a class="wordmark" href="../index.html">CAP<span class="trajectory-accent">RE</span></a>
+      <span class="edition">Package tour · R</span>
+    </div>
+    <a class="header-link" href="../index.html">← Back to the primer</a>
+  </header>
+
+  <main>
+    <section class="reading section tour-opening">
+      <p class="eyebrow">Package tour · R</p>
+      <h1>The <em>capre</em> package, one function family at a time.</h1>
+      <p class="tour-lead">
+        Each part of this tour takes one family of functions, explains the idea behind it in plain terms, and runs it on the built-in demo cohort with the printed output shown.
+      </p>
+      <p>
+        The <a href="../index.html">primer</a> tells the story of why causal recourse matters, and the <a href="../vignettes/index.html">vignettes</a> give two complete analyses. The tour sits between them. It moves slowly, covers every exported function, and points out the places where a result is easy to misread.
+      </p>
+    </section>
+
+    <section class="reading section" id="install">
+      <h2>Install the package.</h2>
+      <p>
+        The package is written in pure R, so it needs no compiler. It is under review at CRAN. Until it is accepted, install it from GitHub.
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="Install capre"><code># From GitHub
+install.packages(&quot;remotes&quot;)
+remotes::install_github(&quot;andystats/capre&quot;, subdir = &quot;r&quot;)
+
+# From CRAN, once the package is accepted
+install.packages(&quot;capre&quot;)</code></pre>
+</div>
+
+      <p>
+        Then load it and open the index of help pages.
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="Load capre"><code>library(capre)
+help(package = &quot;capre&quot;)</code></pre>
+</div>
+
+      <p>
+        The only required dependency outside base R is <code>jsonlite</code>. The <code>SuperLearner</code> package is optional and is used in Part 4.
+      </p>
+    </section>
+
+    <section class="reading section" id="parts">
+      <h2>The six parts.</h2>
+      <p>
+        The parts follow the order of a real analysis: describe the causal structure, price the actions, fit the equations and the risk model, then search.
+      </p>
+      <div class="method-comparison tour-table">
+        <table>
+          <caption>Tour contents and status</caption>
+          <thead>
+            <tr>
+              <th scope="col">Part</th>
+              <th scope="col">Topic</th>
+              <th scope="col">Functions covered</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Part 1</th>
+              <td><a href="./01-demo-data-and-graph.html">The demo cohort and its causal graph</a></td>
+              <td><code>capre_icu_demo_data</code>, <code>capre_dag_from_dagitty</code>, <code>capre_dag_from_tiers</code>, <code>capre_dag_spec</code> and the graph queries</td>
+              <td><span class="tour-status">Ready</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Part 2</th>
+              <td>Pricing the levers</td>
+              <td><code>capre_lever_spec</code>, <code>capre_price_table</code>, <code>capre_total_cost</code>, <code>capre_elastic_warp</code></td>
+              <td><span class="tour-status is-pending">In preparation</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Part 3</th>
+              <td>Structural equations and propagation</td>
+              <td><code>capre_fit_scm</code>, <code>capre_predict_node</code>, <code>capre_intervene</code>, <code>capre_causal_shap_local</code></td>
+              <td><span class="tour-status is-pending">In preparation</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Part 4</th>
+              <td>Risk models, disagreement and overlap</td>
+              <td><code>capre_superlearner</code>, <code>capre_predict_superlearner</code>, <code>capre_as_predictor</code>, <code>capre_overlap_ess</code></td>
+              <td><span class="tour-status is-pending">In preparation</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Part 5</th>
+              <td>Searching for recourse</td>
+              <td><code>capre_explain</code>, <code>capre_to_json</code></td>
+              <td><span class="tour-status is-pending">In preparation</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Part 6</th>
+              <td>R and Python side by side</td>
+              <td>Where the two packages agree and where they differ</td>
+              <td><span class="tour-status is-pending">In preparation</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="tour-pager">
+        <a href="./01-demo-data-and-graph.html">Start with Part 1 →</a>
+      </p>
+    </section>
+  </main>
+
+  <footer class="site-footer reading-wide">
+    <p>CAPRE package tour. Output shown was produced with capre 0.3.0.9000 on R 4.3.3. Synthetic data throughout.</p>
+    <p><a href="https://github.com/andystats/capre">GitHub repository</a> · <a href="https://github.com/andystats/capre/blob/main/LICENSE">MIT license</a>.</p>
+  </footer>
+</body>
+</html>
