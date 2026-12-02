@@ -375,3 +375,49 @@ test_that("backdoor confounding check, DAGitty validation, and seed = NULL behav
   expect_equal(out_tr[c("m1", "m2")], out_12[c("m1", "m2")], tolerance = 1e-11)
   expect_equal(out_tr[c("m1", "m2")], out_21[c("m1", "m2")], tolerance = 1e-11)
 })
+
+test_that("capre_dag_from_dagitty rejects statements it cannot read instead of dropping them", {
+  for (bad in c("dag { a => b }", "dag { a > b }", "dag { a - > b }", "dag { a to b\n b -> c }",
+                "dag { a b\n a -> c }", "dag { a=>b }", "dag { a>b }", "dag { a-->b }",
+                "dag { a:b -> y }")) {
+    expect_error(capre_dag_from_dagitty(bad), "Unrecognized", info = bad)
+  }
+  expect_error(capre_dag_from_dagitty("dag { a -> b c -> d }"), "Malformed")
+
+  g <- capre_dag_from_dagitty("dag {\n bb = \"0,0,1,1\"\n scale=2\n z\n a -> b\n}")
+  expect_equal(g$nodes, c("a", "b", "z"))
+  expect_equal(nrow(g$edges), 1L)
+})
+
+test_that("capre_dag_from_dagitty reads double-quoted node names", {
+  g <- capre_dag_from_dagitty("dag {
+    \"Serum albumin\" [pos=\"0.3,0.4\"]
+    \"U sev\" [latent]
+    Nutrition [exposure]
+    Nutrition -> \"Serum albumin\"
+    \"Serum albumin\" -> HAPrI
+    \"U sev\" -> \"Serum albumin\"
+    \"U sev\" -> HAPrI
+    \"lab count\"
+  }")
+  expect_equal(g$nodes, c("HAPrI", "Nutrition", "Serum albumin", "U sev", "lab count"))
+  expect_equal(g$latent_nodes, "U sev")
+  expect_equal(capre_parents(g, "HAPrI"), c("Serum albumin", "U sev"))
+  expect_equal(capre_non_ancestors(g, "HAPrI"), "lab count")
+  expect_equal(capre_confounded_ancestors(g, "HAPrI"), "Serum albumin")
+
+  same <- capre_dag_from_dagitty("dag { \"a\" -> b; a -> c }")
+  expect_equal(same$nodes, c("a", "b", "c"))
+  odd <- capre_dag_from_dagitty("dag { \"dose; mg -> {x}\" -> y; \"a:b\" -> y }")
+  expect_equal(capre_parents(odd, "y"), c("a:b", "dose; mg -> {x}"))
+
+  expect_error(capre_dag_from_dagitty("dag { \"a -> b }"), "Unbalanced")
+  expect_error(capre_dag_from_dagitty("dag { \"\" -> b }"), "Empty quoted")
+  expect_error(capre_dag_from_dagitty("dag { \"a\"b -> c }"), "Unrecognized")
+})
+
+test_that("capre_dag_from_dagitty reads the latent tag only as an attribute keyword", {
+  g <- capre_dag_from_dagitty("dag { x [label=\"latent class; score\"]; U [pos=\"1,2\", Latent]; U -> x -> y }")
+  expect_equal(g$latent_nodes, "U")
+  expect_equal(capre_ancestors(g, "y", observed_only = TRUE), "x")
+})

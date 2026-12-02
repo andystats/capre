@@ -47,6 +47,45 @@ capre_dag_from_dagitty <- function(text) {
   }
   body <- sub("^\\s*dag\\s*\\{", "", trimmed, ignore.case = TRUE, perl = TRUE)
   body <- sub("\\}\\s*$", "", body, perl = TRUE)
+
+  # Double-quoted node names may hold spaces and punctuation. Swap each one,
+  # outside attribute brackets, for a placeholder token until parsing is done.
+  q_prefix <- "__Q"
+  while (grepl(q_prefix, body, fixed = TRUE)) q_prefix <- paste0(q_prefix, "_")
+  q_hits <- gregexpr("\\[[^\\]]*\\]|\"[^\"]*\"", body, perl = TRUE)
+  q_found <- regmatches(body, q_hits)[[1L]]
+  is_quoted <- startsWith(q_found, "\"")
+  q_tokens <- sprintf("%s%d__", q_prefix, seq_len(sum(is_quoted)))
+  q_names <- trimws(substr(q_found[is_quoted], 2L, nchar(q_found[is_quoted]) - 1L))
+  q_found[is_quoted] <- q_tokens
+  q_found[!is_quoted] <- gsub("[;\n]", " ", q_found[!is_quoted], perl = TRUE)
+  regmatches(body, q_hits) <- list(q_found)
+  if (grepl("\"", gsub("\\[[^\\]]*\\]", "", body, perl = TRUE), fixed = TRUE)) {
+    stop("Unbalanced double quote in capre_dag_from_dagitty.")
+  }
+  show_line <- function(x) {
+    for (i in seq_along(q_tokens)) {
+      x <- gsub(q_tokens[[i]], paste0("\"", q_names[[i]], "\""), x, fixed = TRUE)
+    }
+    trimws(x)
+  }
+  arrow_glyphs <- c("\u2190", "\u2192", "\u2194")
+  node_name <- function(x, raw) {
+    hit <- match(x, q_tokens)
+    if (!is.na(hit)) {
+      if (!nzchar(q_names[[hit]])) stop("Empty quoted node name in DAGitty line: ", show_line(raw))
+      return(q_names[[hit]])
+    }
+    if (grepl(q_prefix, x, fixed = TRUE) ||
+        grepl("[<>=@'()|,:]", x, perl = TRUE) ||
+        grepl("^-|-$", x, perl = TRUE) ||
+        any(vapply(arrow_glyphs, grepl, logical(1), x = enc2utf8(x), fixed = TRUE, useBytes = TRUE))) {
+      stop("Unrecognized node name '", show_line(x), "' in DAGitty line: ", show_line(raw),
+           ". Check the arrow spelling, or wrap an unusual name in double quotes.")
+    }
+    x
+  }
+
   if (grepl("[\\{\\}]", body, perl = TRUE)) {
     stop("Grouped brace syntax '{a b} -> c' is not supported; expand edges explicitly.")
   }
@@ -61,33 +100,49 @@ capre_dag_from_dagitty <- function(text) {
     if (!nzchar(line) || grepl("^(#|//)", line, perl = TRUE)) next
     if (grepl("^bb\\s*=", line, ignore.case = TRUE, perl = TRUE)) next
 
-    lat_matches <- regmatches(
+    attr_hits <- regmatches(
       line,
-      gregexpr("([A-Za-z0-9_.-]+)\\s*\\[[^\\]]*\\blatent\\b[^\\]]*\\]", line, ignore.case = TRUE, perl = TRUE)
+      gregexpr("([^\\s\\[\\]]+)\\s*\\[[^\\]]*\\]", line, perl = TRUE)
     )[[1L]]
-    for (m in lat_matches) {
-      nm <- sub("\\s*\\[.*$", "", m, perl = TRUE)
-      latents <- unique(c(latents, nm))
+    for (m in attr_hits) {
+      attrs <- gsub("\"[^\"]*\"", " ", sub("^[^\\[]*\\[", "", m, perl = TRUE), perl = TRUE)
+      if (grepl("\\blatent\\b", attrs, ignore.case = TRUE, perl = TRUE)) {
+        latents <- unique(c(latents, node_name(sub("\\s*\\[.*$", "", m, perl = TRUE), raw)))
+      }
     }
 
     clean <- trimws(gsub("\\[[^\\]]*\\]", " ", line, perl = TRUE))
     if (!nzchar(clean)) next
     if (grepl("(?<!<)--(?!>)", clean, perl = TRUE)) {
-      stop("Undirected '--' edges are not supported in capre_dag_from_dagitty: ", raw)
+      stop("Undirected '--' edges are not supported in capre_dag_from_dagitty: ", show_line(raw))
     }
 
     op_hits <- gregexpr("(<->|->|<-)", clean, perl = TRUE)[[1L]]
     if (identical(as.integer(op_hits), -1L)) {
-      tok <- strsplit(clean, "\\s+", perl = TRUE)[[1L]][[1L]]
-      if (!grepl("=", tok, fixed = TRUE)) nodes <- unique(c(nodes, tok))
+      toks <- strsplit(clean, "\\s+", perl = TRUE)[[1L]]
+      if (length(toks) > 1L) {
+        stop("Unrecognized DAGitty statement: ", show_line(raw),
+             ". Write one node per line, or join nodes with '->', '<-' or '<->'.")
+      }
+      tok <- toks[[1L]]
+      if (grepl("=", tok, fixed = TRUE)) {
+        value <- sub("^[^=]*=", "", tok, perl = TRUE)
+        if (!grepl("^[A-Za-z][A-Za-z0-9_.]*=", tok, perl = TRUE) ||
+            !(value %in% q_tokens || grepl("^[A-Za-z0-9_.,+-]*$", value, perl = TRUE))) {
+          stop("Unrecognized DAGitty statement: ", show_line(raw))
+        }
+        next
+      }
+      nodes <- unique(c(nodes, node_name(tok, raw)))
       next
     }
 
     ops <- regmatches(clean, list(op_hits))[[1L]]
     operands <- trimws(regmatches(clean, list(op_hits), invert = TRUE)[[1L]])
     if (any(!nzchar(operands)) || any(grepl("\\s", operands, perl = TRUE))) {
-      stop("Malformed or ambiguous DAGitty edge line: ", raw)
+      stop("Malformed or ambiguous DAGitty edge line: ", show_line(raw))
     }
+    operands <- vapply(operands, node_name, character(1), raw = raw, USE.NAMES = FALSE)
     for (k in seq_along(ops)) {
       lhs <- operands[[k]]
       rhs <- operands[[k + 1L]]

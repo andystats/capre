@@ -1,7 +1,7 @@
 Package: capre
 Type: Package
 Title: Causal Price-Elastic Recourse with Graph Gating
-Version: 0.3.0
+Version: 0.3.0.9000
 Authors@R: person("Andrew", "Wilson", email = "wilson.stats@gmail.com",
     role = c("aut", "cre"))
 Description: Searches for counterfactual actions under directional workflow

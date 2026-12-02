@@ -48,7 +48,9 @@ capre_topological_order(dag, observed_only = FALSE)
   \item{latent_nodes}{Character vector of unobserved nodes.}
   \item{text}{DAGitty text with one declaration or edge chain per line or
   separated by semicolons. Supports forward, reverse and bidirected arrows,
-  and node declarations with \code{[latent]}. Expand grouped braces before use.}
+  and node declarations with \code{[latent]}. Wrap a name that contains spaces
+  or punctuation in double quotes. Expand grouped braces before use. A statement
+  that cannot be read as a node, an attribute or an edge produces an error.}
   \item{sinks}{Character vector of non-ancestor variables known to lie
   downstream of illness or clinical recording (for example, blood-draw counts).}
   \item{features}{Optional character vector of all candidate features; any
@@ -94,6 +96,8 @@ capre_descendants(g, "turning")
 g <- capre_dag_from_dagitty("dag { U [latent]; U -> labs; U -> m -> y; U -> y }")
 capre_non_ancestors(g, "y")
 capre_confounded_ancestors(g, "y")
+g_quoted <- capre_dag_from_dagitty("dag { \"serum albumin\" -> injury }")
+capre_parents(g_quoted, "injury")
 capre_topological_order(g, observed_only = TRUE)
 g_part <- capre_dag_from_tiers("y", sinks = "labs", levers = "turn",
                                mediators = c("m1", "m2"), latent_severity = TRUE)

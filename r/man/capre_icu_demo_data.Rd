@@ -30,6 +30,48 @@ albumin and tissue tolerance are locked against direct action. The surveillance
 counts carry low prices in both directions. The prices and risks are simulated
 quantities for comparing recourse methods.
 }
+\section{Generating model}{
+The cohort is simulated from the structural equations below. No patient
+records are used. The variable names follow risk factors for
+hospital-acquired pressure injury, and the coefficients are fixed in the
+function. Because the model is known, the true effect of any action can be
+worked out and compared with what a recourse method reports.
+
+Latent severity \eqn{U} is standard normal and is left out of the returned
+data. Four features are drawn independently of \eqn{U} and of each other,
+then rounded and limited to a range:
+\tabular{lll}{
+  Feature \tab Normal mean and standard deviation \tab Rounding and range \cr
+  \code{bmi} \tab 28, 5.5 \tab one decimal, 16 to 55 \cr
+  \code{braden_mobility} \tab 2.5, 0.9 \tab whole number, 1 to 4 \cr
+  \code{turning_q2h_pct} \tab 63, 18 \tab whole number, 0 to 100 \cr
+  \code{enteral_nutrition_pct} \tab 65, 20 \tab whole number, 0 to 100
+}
+
+The two mediators add independent normal errors with standard deviations
+0.27 and 0.38:
+\deqn{\mathrm{albumin} = 3.2 + 0.015\,(\mathrm{nutrition} - 65) - 0.21\,U + \varepsilon_A}{serum_albumin = 3.2 + 0.015 (enteral_nutrition_pct - 65) - 0.21 U + e_A}
+\deqn{\mathrm{tolerance} = 0.52\,(\mathrm{mobility} - 2.5) + 0.48\,\tanh\{(\mathrm{turning} - 60)/18\}}{tissue_tolerance = 0.52 (braden_mobility - 2.5) + 0.48 tanh((turning_q2h_pct - 60)/18)}
+\deqn{\qquad\qquad {} + 0.35\,(\mathrm{albumin} - 3.2) - 0.25\,U + \varepsilon_T}{                   + 0.35 (serum_albumin - 3.2) - 0.25 U + e_T}
+
+The two surveillance counts are Poisson draws that depend on severity alone:
+\deqn{\mathrm{labs} \sim \mathrm{Poisson}\{\exp(2.45 + 0.50\,U)\}}{lab_count_48h ~ Poisson(exp(2.45 + 0.50 U))}
+\deqn{\mathrm{lactates} \sim \mathrm{Poisson}\{\exp(0.85 + 0.60\,U)\}}{lactate_draws_48h ~ Poisson(exp(0.85 + 0.60 U))}
+
+The outcome is a Bernoulli draw with log odds
+\deqn{\mathrm{logit}\,\Pr(\mathrm{hapri} = 1) = -0.85 + \gamma_U\,U + 0.055\,(\mathrm{bmi} - 28)}{logit P(hapri = 1) = -0.85 + gamma_u U + 0.055 (bmi - 28)}
+\deqn{\qquad\qquad {} - 1.25\,\mathrm{tolerance} - 0.85\,(\mathrm{albumin} - 3.2)}{                     - 1.25 tissue_tolerance - 0.85 (serum_albumin - 3.2)}
+where \eqn{\gamma_U}{gamma_u} is the \code{gamma_u} argument.
+
+The returned graph has one edge for each term above: severity into both
+mediators, both counts and the outcome; mobility and turning into tissue
+tolerance; nutrition into albumin; albumin into tissue tolerance and the
+outcome; tissue tolerance and BMI into the outcome. The counts do not enter
+any other equation. They predict injury because both follow severity, yet
+changing them leaves injury risk unchanged. Mobility, turning, nutrition and
+BMI are independent of severity, so their effects are unconfounded. The two
+mediators share severity with the outcome.
+}
 \value{
 A list with \code{df} (eight observed numeric features and the binary
 hospital-acquired pressure injury outcome \code{hapri}), \code{dag} (including

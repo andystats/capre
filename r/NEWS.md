@@ -1,3 +1,10 @@
+# capre (development version)
+
+* Added a package overview help page, so `?capre` and `help("capre")` open a summary of the workflow with links to the main functions and vignettes.
+* `capre_dag_from_dagitty()` now stops on a statement it cannot read. Earlier, a line such as `a => b` or `a to b` was reduced to its first word and the edge was dropped without a message.
+* `capre_dag_from_dagitty()` reads double-quoted node names, including names with spaces as exported by dagitty.net, and reads a quoted node marked `[latent]` as latent. The word "latent" inside a quoted attribute value no longer marks a node as latent.
+* The `capre_icu_demo_data()` help page gives the full generating model: every structural equation, coefficient and error scale.
+
 # capre 0.3.0
 
 * Added a reproducible two-pathway ICU pressure-injury simulation with a causal graph, a price table and two surveillance proxies.
