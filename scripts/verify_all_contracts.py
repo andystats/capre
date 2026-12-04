@@ -100,6 +100,7 @@ def main() -> None:
             REPO / "README.md",
             REPO / "python" / "README.md",
             REPO / "theory" / "FORMAL_ARGUMENTS.md",
+            REPO / "theory" / "lean4" / "README.md",
             REPO / "docs" / "index.html",
             REPO / "docs" / "vignettes" / "index.html",
             REPO / "docs" / "classroom" / "index.html",
@@ -133,6 +134,14 @@ def main() -> None:
         if "\u2014" in raw_txt or "&mdash;" in raw_txt or "&#8212;" in raw_txt:
             issues.append((str(f.relative_to(REPO)), "emdash_character"))
         prose = strip_rmd_frontmatter_and_code(raw_txt, f.suffix)
+        if f.suffix == ".md":
+            no_fences = re.sub(r"```.*?```", "", raw_txt, flags=re.DOTALL)
+            if "\\operatorname" in no_fences:
+                issues.append((str(f.relative_to(REPO)), "github_disallowed_macro: \\operatorname"))
+            no_gfm_math = re.sub(r"\$`[^`]+`\$", "", no_fences)
+            no_inline_code = re.sub(r"`[^`]*`", "", no_gfm_math)
+            if "$" in no_inline_code:
+                issues.append((str(f.relative_to(REPO)), "bare_dollar_in_md_use_dollar_backtick"))
         for pat in BANNED_PATTERNS:
             for m in re.finditer(pat, prose, flags=re.IGNORECASE):
                 issues.append((str(f.relative_to(REPO)), f"banned({pat}): {m.group(0)}"))
@@ -159,6 +168,8 @@ def main() -> None:
     check_local_html_links(REPO / "docs" / "index.html", issues)
     check_local_html_links(REPO / "docs" / "vignettes" / "index.html", issues)
     check_local_html_links(REPO / "docs" / "classroom" / "index.html", issues)
+    for tour_html in sorted((REPO / "docs" / "tour").glob("*.html")):
+        check_local_html_links(tour_html, issues)
 
     # Check tutorial JSON contract
     cohort_json = REPO / "docs" / "data" / "worked_cohort.json"

@@ -833,6 +833,34 @@ theorem elasticBall_iff_cost
       </details>
     </section>
 
+    <!-- Collapsible Roadmap -->
+    <details class="reading source-disclosure" id="roadmap">
+      <summary>Scope today and planned extensions</summary>
+      <div class="detail-body">
+        <p>
+          Version 0.3.0 (live on <a href="https://pypi.org/project/capre/">PyPI</a> and under initial review at CRAN) addresses single-decision recourse: partial or full causal graphs, shared setup and directional convex effort, additive ridge or spline mediator equations, ensemble disagreement, and local training support.
+        </p>
+        <ul class="source-list">
+          <li>
+            <strong>Version 0.4 · Graph plotting, console summaries and full package tour</strong>
+            <span>In active development on <code>main</code> (<code>0.3.0.9000</code>): labeled causal recourse graph plotting (<code>plot(d$dag, ...)</code> and <code>capre_to_dagitty()</code> for <code>ggdag</code>), compact <code>print()</code> and <code>summary()</code> methods for price tables and recourse portfolios, and all six parts of the <a href="./tour/index.html">runnable package tour</a>.</span>
+          </li>
+          <li>
+            <strong>Longitudinal multi-decision recourse (v0.5+)</strong>
+            <span>Extending single-shift effort budgets across sequential care decisions under treatment-confounder feedback, connecting recourse search with longitudinal modified treatment policies (<code>lmtp</code> and <code>ltmle</code>).</span>
+          </li>
+          <li>
+            <strong>Empirical price calibration and mixed clinical orders (v0.5+)</strong>
+            <span>Estimating setup charges, directional slopes and convexity exponents from clinician Discrete Choice Experiments or time-motion logs, alongside native categorical clinical order sets and doubly robust counterfactual intervals.</span>
+          </li>
+          <li>
+            <a href="https://github.com/andystats/capre#roadmap">Follow development milestones on GitHub →</a>
+            <span>Release tracking, open issues and development installation instructions.</span>
+          </li>
+        </ul>
+      </div>
+    </details>
+
     <!-- Collapsible Sources -->
     <details class="reading source-disclosure">
       <summary>Sources and technical reading</summary>

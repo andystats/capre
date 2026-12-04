@@ -421,3 +421,43 @@ test_that("capre_dag_from_dagitty reads the latent tag only as an attribute keyw
   expect_equal(g$latent_nodes, "U")
   expect_equal(capre_ancestors(g, "y", observed_only = TRUE), "x")
 })
+
+test_that("capre_dag_layout, capre_to_dagitty, and plot.capre_dag_spec round-trip and render cleanly", {
+  d <- capre_icu_demo_data(n = 120)
+  lay <- capre_dag_layout(d$dag, outcome = d$outcome, price_table = d$price_table, labels = TRUE)
+  expect_equal(nrow(lay), length(d$dag$nodes))
+  expect_equal(lay$role[lay$node == "hapri"], "outcome")
+  expect_equal(lay$role[lay$node == "U_severity"], "latent")
+  expect_true(all(lay$role[lay$node %in% c("lab_count_48h", "lactate_draws_48h")] == "sink"))
+  expect_true(all(lay$role[lay$node %in% c("serum_albumin", "tissue_tolerance")] == "mediator"))
+  expect_true(all(lay$confounded[lay$node %in% c("serum_albumin", "tissue_tolerance")]))
+  expect_true(all(lay$role[lay$node %in% c("braden_mobility", "turning_q2h_pct", "enteral_nutrition_pct")] == "lever"))
+  expect_equal(lay$role[lay$node == "bmi"], "baseline")
+
+  txt <- capre_to_dagitty(d$dag, outcome = d$outcome,
+                          exposure = "turning_q2h_pct", price_table = d$price_table)
+  rt <- capre_dag_from_dagitty(txt)
+  expect_equal(rt$nodes, d$dag$nodes)
+  expect_equal(rt$latent_nodes, d$dag$latent_nodes)
+  expect_equal(rt$edges[order(rt$edges$from, rt$edges$to), ],
+               d$dag$edges[order(d$dag$edges$from, d$dag$edges$to), ],
+               ignore_attr = TRUE)
+
+  scm <- capre_fit_scm(d$dag, d$df, d$outcome)
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off(), add = TRUE)
+  lay_grid <- plot(d$dag, outcome = d$outcome, price_table = d$price_table,
+                   scm = scm, edge_labels = c("bmi->hapri" = "+0.06"), engine = "grid")
+  expect_s3_class(lay_grid, "data.frame")
+
+  if (requireNamespace("ggplot2", quietly = TRUE)) {
+    p <- plot(d$dag, outcome = d$outcome, price_table = d$price_table,
+              scm = scm, edge_labels = c("bmi->hapri" = "+0.06"), engine = "ggplot2")
+    expect_s3_class(p, "ggplot")
+    print(p)
+  }
+  if (requireNamespace("dagitty", quietly = TRUE)) {
+    dg <- capre_to_dagitty(d$dag, outcome = d$outcome, price_table = d$price_table, as_dagitty = TRUE)
+    expect_s3_class(dg, "dagitty")
+  }
+})

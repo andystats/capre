@@ -4,6 +4,7 @@
 * `capre_dag_from_dagitty()` now stops on a statement it cannot read. Earlier, a line such as `a => b` or `a to b` was reduced to its first word and the edge was dropped without a message.
 * `capre_dag_from_dagitty()` reads double-quoted node names, including names with spaces as exported by dagitty.net, and reads a quoted node marked `[latent]` as latent. The word "latent" inside a quoted attribute value no longer marks a node as latent.
 * The `capre_icu_demo_data()` help page gives the full generating model: every structural equation, coefficient and error scale.
+* Added `capre_plot_dag()` (and S3 method `plot.capre_dag_spec()`), `capre_dag_layout()`, and `capre_to_dagitty()` to lay out, role-classify, export to `dagitty`/`ggdag`, and plot labeled causal recourse graphs with optional fitted `capre_fit_scm()` or custom edge weights.
 
 # capre 0.3.0
 
