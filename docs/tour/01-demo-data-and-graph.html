@@ -29,7 +29,7 @@
         Every example in the capre documentation starts from one built-in data set. This part explains where that data comes from, why its causal graph is known exactly, and how to read and build graphs with the package.
       </p>
       <p class="tour-covers">
-        Covers <code>capre_icu_demo_data</code>, <code>capre_dag_from_dagitty</code>, <code>capre_dag_from_tiers</code>, <code>capre_dag_spec</code>, <code>capre_parents</code>, <code>capre_children</code>, <code>capre_ancestors</code>, <code>capre_descendants</code>, <code>capre_non_ancestors</code>, <code>capre_confounded_ancestors</code> and <code>capre_topological_order</code>.
+        Covers <code>capre_icu_demo_data</code>, <code>capre_dag_from_dagitty</code>, <code>capre_dag_from_tiers</code>, <code>capre_dag_spec</code>, <code>capre_parents</code>, <code>capre_children</code>, <code>capre_ancestors</code>, <code>capre_descendants</code>, <code>capre_non_ancestors</code>, <code>capre_confounded_ancestors</code>, <code>capre_topological_order</code>, <code>capre_dag_layout</code>, <code>capre_to_dagitty</code> and <code>plot.capre_dag_spec</code> (<code>capre_plot_dag</code>).
       </p>
     </section>
 
@@ -446,9 +446,89 @@ capre_non_ancestors(g_edges, &quot;injury&quot;)</code></pre>
       <p>
         All three constructors refuse a graph with a cycle or with an arrow from a variable to itself.
       </p>
-      <div class="tour-note">
-        <strong>Plotting the graph in version 0.4 (development)</strong>
-        In development version <code>0.3.0.9000</code>, <code>plot(d$dag, outcome = "hapri", price_table = d$price_table)</code> draws this graph directly with <code>ggplot2</code> (and <code>capre_to_dagitty()</code> exports coordinates for <code>ggdag</code>), coloring levers, confounded mediators, baseline traits and excluded sinks automatically. Pass <code>scm = capre_fit_scm(d$dag, d$df, "hapri")</code> to label arrows with fitted slopes.
+    </section>
+
+    <section class="section tour-wide" id="plotting">
+      <div class="reading">
+        <h2>Plotting the graph.</h2>
+        <p>
+          Once you have a graph, you can inspect how the package classifies every variable and draw the diagram straight from R. <code>capre_dag_layout()</code> combines the graph queries above with an optional price table (Part 2) to assign each node a causal role and left-to-right coordinates.
+        </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>lay &lt;- capre_dag_layout(d$dag, outcome = &quot;hapri&quot;, price_table = d$price_table)
+lay[, c(&quot;node&quot;, &quot;role&quot;, &quot;confounded&quot;)]</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">                  node     role confounded
+1           U_severity   latent      FALSE
+2                  bmi baseline      FALSE
+3      braden_mobility    lever      FALSE
+4 enteral_nutrition_pct    lever      FALSE
+5                hapri  outcome      FALSE
+6        lab_count_48h     sink      FALSE
+7    lactate_draws_48h     sink      FALSE
+8        serum_albumin mediator       TRUE
+9     tissue_tolerance mediator       TRUE
+10     turning_q2h_pct    lever      FALSE</pre>
+</div>
+
+        <p>
+          Calling <code>plot()</code> (or <code>capre_plot_dag()</code>) draws that layout with <code>ggplot2</code> when installed and falls back to base <code>grid</code> otherwise. Supplying a fitted structural model from <code>capre_fit_scm()</code> (Part 3) labels the feature-to-mediator arrows with their estimated slopes, and <code>edge_labels</code> adds any custom or outcome-model labels.
+        </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>scm &lt;- capre_fit_scm(d$dag, d$df, &quot;hapri&quot;)
+fit_y &lt;- glm(hapri ~ bmi + serum_albumin + tissue_tolerance,
+             data = d$df, family = binomial())
+out_lbls &lt;- setNames(
+  sprintf(&quot;%+.2f&quot;, coef(fit_y)[c(&quot;bmi&quot;, &quot;serum_albumin&quot;, &quot;tissue_tolerance&quot;)]),
+  c(&quot;bmi-&gt;hapri&quot;, &quot;serum_albumin-&gt;hapri&quot;, &quot;tissue_tolerance-&gt;hapri&quot;)
+)
+
+plot(
+  d$dag,
+  outcome     = &quot;hapri&quot;,
+  price_table = d$price_table,
+  scm         = scm,
+  edge_labels = out_lbls
+)</code></pre>
+</div>
+      </div>
+
+      <figure class="notebook-figure">
+        <div class="figure-scroll">
+          <img src="../assets/tour-plot-dag.svg" alt="ggplot2 diagram produced by plot(d$dag): three teal actionable levers on the left feed into two navy confounded mediators in the middle and the dark hapri outcome on the right, while dashed arrows from latent U_severity reach the mediators, outcome, and two terracotta excluded sink boxes in the upper right, with fitted slopes printed on the observed arrows." width="940" height="480" style="width:100%;height:auto;display:block;">
+        </div>
+        <figcaption>
+          Output of <code>plot(d$dag, ...)</code> on the 800-stay demo cohort. Compare the fitted mediator slopes (<code>+0.02</code>, <code>+0.52</code>, <code>+0.56</code>) and outcome log-odds coefficients (<code>-1.45</code>, <code>-1.44</code>, <code>+0.08</code>) with the true generating recipe at the top of this page: notice how unmeasured severity slightly inflates the apparent protective slopes of the two confounded mediators relative to <code>-0.85</code> and <code>-1.25</code>.
+        </figcaption>
+      </figure>
+
+      <div class="reading">
+        <h3>Exporting to DAGitty and <code>ggdag</code>.</h3>
+        <p>
+          If you build figures with <code>ggdag</code> or inspect adjustment sets in <code>dagitty</code>, <code>capre_to_dagitty()</code> runs the parser in reverse. It writes out a complete <code>dag { ... }</code> specification with <code>[latent]</code>, <code>[outcome]</code>, <code>[exposure]</code> and layered <code>pos="x,y"</code> coordinates attached, or returns a <code>dagitty</code> object directly when <code>as_dagitty = TRUE</code>.
+        </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>g_small &lt;- capre_dag_from_dagitty(
+  &quot;dag { U [latent]; U -&gt; labs; turn -&gt; tol -&gt; hapri; U -&gt; tol; U -&gt; hapri }&quot;
+)
+cat(capre_to_dagitty(g_small, outcome = &quot;hapri&quot;, exposure = &quot;turn&quot;))</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">dag {
+  U [latent pos=&quot;3.780,1.950&quot;]
+  hapri [outcome pos=&quot;7.000,0.000&quot;]
+  labs [pos=&quot;7.000,1.755&quot;]
+  tol [pos=&quot;3.500,0.000&quot;]
+  turn [exposure pos=&quot;0.000,0.000&quot;]
+  U -&gt; labs
+  turn -&gt; tol
+  tol -&gt; hapri
+  U -&gt; tol
+  U -&gt; hapri
+}</pre>
+</div>
+
+        <div class="tour-note">
+          <strong>Added in version 0.4 (development)</strong>
+          <code>plot()</code>, <code>capre_plot_dag()</code>, <code>capre_dag_layout()</code> and <code>capre_to_dagitty()</code> are part of development version <code>0.3.0.9000</code> (scheduled for CRAN release <code>0.4.0</code>). Install from GitHub with <code>remotes::install_github("andystats/capre", subdir = "r")</code> to use them today.
+        </div>
       </div>
     </section>
 
