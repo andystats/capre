@@ -35,14 +35,14 @@
          Percentages are Bed 04's values in ./data/worked_cohort.json (P4). -->
     <section class="intro reading-wide" aria-label="Intro animation">
       <div class="intro-stage" id="intro-stage" data-skin="light">
-        <canvas role="img" aria-label="Animated wireframe of two risk surfaces for one patient, Bed 04. On the model's surface, ordering fewer blood tests slides the patient's score from 46 percent to 28 percent, under the 31 percent alert line. A second surface, the true risk, appears next and shows the patient still at 43 percent. Bedside care lowers both the score, to 30 percent, and the true risk, to 13 percent."></canvas>
+        <canvas role="img" aria-label="Animated wireframe of two risk surfaces for one patient, Bed 04: the model's score and the true risk. Ordering fewer blood tests slides the score from 46 percent to 28 percent, under the 31 percent alert line, while the true risk holds at 43 percent and a gap opens between the two. Bedside care then lowers both, the score to 30 percent and the true risk to 13 percent."></canvas>
         <div class="intro-hud" aria-hidden="true">
           <h2>Bed 04 · Cardiac</h2>
           <div class="hud-row hud-model"><span class="k"><i></i>Model score</span><span class="v" id="hud-model">46%</span><div class="hud-bar"><b id="bar-model"></b></div></div>
-          <div class="hud-row hud-true"><span class="k"><i></i>True risk</span><span class="v" id="hud-true">?</span><div class="hud-bar"><b id="bar-true"></b></div></div>
+          <div class="hud-row hud-true"><span class="k"><i></i>True risk</span><span class="v" id="hud-true">43%</span><div class="hud-bar"><b id="bar-true"></b></div></div>
           <div class="hud-row hud-alert"><span class="k"><i></i>Alert line</span><span class="v">31%</span></div>
         </div>
-        <p class="intro-caption" id="intro-caption" aria-hidden="true">Bed 04 is flagged. Its score sits above the alert line.</p>
+        <p class="intro-caption" id="intro-caption" aria-hidden="true">Bed 04 is flagged. Score and true risk sit above the alert line.</p>
         <button type="button" class="intro-toggle" id="intro-toggle" aria-label="Pause animation">Pause</button>
       </div>
       <p class="intro-foot">Schematic surfaces. The Bed 04 percentages are the values in this site's worked cohort.</p>

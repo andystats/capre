@@ -3,7 +3,8 @@
      x axis: blood tests ordered (fewer to the left)
      y axis: bedside care (more toward the viewer)
    The model's score slopes along both axes. The true risk is flat along x:
-   blood tests do not appear in the equation for injury. */
+   blood tests do not appear in the equation for injury. Both are on screen
+   from the start, so the true risk is seen to hold while the score falls. */
 (function () {
   "use strict";
   var stage = document.getElementById("intro-stage");
@@ -194,7 +195,7 @@
   }
 
   var CAPTIONS = [
-    "Bed 04 is flagged. Its score sits above the alert line.",
+    "Bed 04 is flagged. Score and true risk sit above the alert line.",
     "Order fewer blood tests and the score drops under the line.",
     "The true risk has not moved.",
     "Bedside care lowers the score and the true risk."
@@ -206,8 +207,8 @@
     var fade = Math.min(seg(t, 0, 0.7), 1 - seg(t, LOOP - 0.9, LOOP - 0.1));
     var build = ease(seg(t, 0.1, 2.2));
     var shortU = ease(seg(t, 2.6, 5.6));
-    var reveal = ease(seg(t, 6.3, 8.4));
-    var tether = ease(seg(t, 7.2, 8.6));
+    var emph = ease(seg(t, 6.2, 7.5));          /* beat 3: the true surface comes forward */
+    var ghost = build * (0.30 + 0.65 * emph);   /* the true surface is faint until then */
     var rewind = ease(seg(t, 9.8, 10.7));
     var careU = ease(seg(t, 11.0, 14.3));
     var phase = t < 2.4 ? 0 : t < 6.1 ? 1 : t < 10.3 ? 2 : 3;
@@ -230,40 +231,43 @@
 
     /* sheets */
     var sweep = t < 2.4 ? build * 1.1 : ((t * 0.16) % 1.5) - 0.2;
-    sheet(fTrue, skin.tru, 0.95 * reveal, reveal, t < 8.6 ? reveal * 1.1 : sweep + 0.5);
-    sheet(fModel, skin.model, 0.95 * (1 - 0.25 * reveal), build, sweep);
+    sheet(fTrue, skin.tru, ghost, build, sweep + 0.5);
+    sheet(fModel, skin.model, 0.95 * (1 - 0.25 * emph), build, sweep);
     contour(fModel, 0.95, build);
-    contour(fTrue, 0.95 * reveal, reveal);
+    contour(fTrue, 0.35 + 0.60 * emph, build);
     if (W >= 720) label("ALERT LINE 31%", a01, "right", rgba(skin.alert, build), -12, 0);
     edgeLabel("fewer blood tests", a11, a01, rgba(skin.muted, build), 17, true, false);
     edgeLabel("more bedside care", a10, a11, rgba(skin.muted, build), 17, true, false);
     if (W >= 720) {   /* on narrow stages the readout is the legend */
       label("MODEL SCORE", proj(0, 0, fModel(0, 0)), "right", rgba(skin.model, build), -10, 0);
-      label("TRUE RISK", proj(0, 0, fTrue(0, 0)), "right", rgba(skin.tru, reveal), -10, 0);
+      label("TRUE RISK", proj(0, 0, fTrue(0, 0)), "right", rgba(skin.tru, build), -10, 0);
     }
 
     /* where the patient is */
     var su = shortU * (1 - rewind);
     var mx = lerp(S.x, A.x, su), my = lerp(S.y, B.y, careU);
     var pm = proj(mx, my, fModel(mx, my)), pt = proj(mx, my, fTrue(mx, my));
-    trail(fModel, S, A, shortU, skin.model, rewind > 0 ? 0.5 * (1 - 0.4 * rewind) : 1, rewind > 0.5);
+    var shortA = rewind > 0 ? 0.5 * (1 - 0.4 * rewind) : 1;
+    trail(fTrue, S, A, shortU, skin.tru, shortA, rewind > 0.5);     /* level: same height all the way */
+    trail(fModel, S, A, shortU, skin.model, shortA, rewind > 0.5);
     trail(fModel, S, B, careU, skin.model, 1, false);
     trail(fTrue, S, B, careU, skin.tru, 1, false);
 
     var pf = proj(mx, my, TAU);
     ctx.save(); ctx.setLineDash([1, 4]); ctx.lineCap = "round";
     ctx.strokeStyle = rgba(skin.ink, 0.55 * build); ctx.lineWidth = 1.1;
-    poly([pf, pm]); ctx.stroke();
-    if (reveal > 0.5) { ctx.strokeStyle = rgba(skin.ink, 0.55 * reveal); poly([pf, pt]); ctx.stroke(); }
+    poly([pf, pm]); ctx.stroke(); poly([pf, pt]); ctx.stroke();
     ctx.restore();
-    if (tether > 0) {
-      var top = [lerp(pm[0], pt[0], tether), lerp(pm[1], pt[1], tether)];
-      poly([pm, top]); glowStroke(skin.ink, 0.75, 1.2);
-    }
+    /* the gap between what the chart says and what is true */
+    if (Math.abs(pm[1] - pt[1]) > 3) { poly([pm, pt]); glowStroke(skin.ink, 0.8 * build, 1.3); }
     var pulse = (t * 0.9) % 1;
-    marker(pt, skin.tru, reveal, (pulse + 0.5) % 1, false);
+    marker(pt, skin.tru, build, (pulse + 0.5) % 1, false);
     marker(pm, skin.model, build, pulse, true);
-    var tagAt = reveal > 0.5 && pt[1] < pm[1] ? pt : pm;
+    if (emph > 0 && emph < 1) {                 /* one ring to mark the moment */
+      ctx.strokeStyle = rgba(skin.tru, (1 - emph) * 0.9); ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(pt[0], pt[1], 6 + emph * 40, 0, 6.2832); ctx.stroke();
+    }
+    var tagAt = pt[1] < pm[1] ? pt : pm;
     label("BED 04", tagAt, "center", rgba(skin.ink, build), 0, -19);
 
     ctx.globalAlpha = 1;
@@ -273,8 +277,8 @@
     var truth = lerp(BED.true0, BED.trueCare, careU);
     elModel.textContent = pct(score);
     barModel.style.inlineSize = (score / 0.6 * 100).toFixed(1) + "%";
-    elTrue.textContent = reveal > 0.35 ? pct(truth) : "?";
-    barTrue.style.inlineSize = (reveal > 0.35 ? truth / 0.6 * 100 : 0).toFixed(1) + "%";
+    elTrue.textContent = pct(truth);
+    barTrue.style.inlineSize = (truth / 0.6 * 100).toFixed(1) + "%";
     if (phase !== lastCap) { elCaption.textContent = CAPTIONS[phase]; lastCap = phase; }
   }
 
