@@ -3,6 +3,9 @@
 \alias{capre_price_table}
 \alias{capre_total_cost}
 \alias{capre_elastic_warp}
+\alias{print.capre_lever_spec}
+\alias{print.capre_price_table}
+\alias{as.data.frame.capre_price_table}
 \title{Price an action bundle and express variable effort in warped coordinates}
 \description{
 Specify which features can change, the cost of each direction and how levers
@@ -19,6 +22,12 @@ capre_total_cost(price_table, factual, actions, scale_by = NULL)
 
 capre_elastic_warp(price_table, factual, candidate, scale_by = NULL,
   allowed_features = NULL)
+
+\method{print}{capre_lever_spec}(x, ...)
+
+\method{print}{capre_price_table}(x, ...)
+
+\method{as.data.frame}{capre_price_table}(x, row.names = NULL, optional = FALSE, ...)
 }
 \arguments{
   \item{feature}{Name of one numeric feature.}
@@ -35,13 +44,15 @@ capre_elastic_warp(price_table, factual, candidate, scale_by = NULL,
   \item{domain_setup_costs}{Named numeric vector or list of nonnegative charges.
   Each named domain pays once per bundle in place of its individual setup costs.}
   \item{price_table}{A \code{capre_price_table} object.}
-  \item{factual}{Named numeric vector, list or one-row data frame of initial values.}
+  \item{factual}{Named numeric vector, list or one-row data frame of finite initial values.}
   \item{actions, candidate}{Named targets on the original feature scales.
   The warp treats omitted targets as unchanged.}
   \item{scale_by}{Optional named positive scale units. The default is one
   original feature unit.}
   \item{allowed_features}{Optional character vector of coordinates to include.
   The warp projects other coordinates to zero.}
+  \item{x}{A \code{capre_lever_spec} or \code{capre_price_table} object.}
+  \item{row.names, optional, ...}{Passed to \code{data.frame} or ignored by \code{print}.}
 }
 \details{
 For signed change \eqn{\delta} in scale units, directional price \eqn{p}

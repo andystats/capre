@@ -10,6 +10,7 @@
 \alias{capre_non_ancestors}
 \alias{capre_confounded_ancestors}
 \alias{capre_topological_order}
+\alias{print.capre_dag_spec}
 \title{Construct and query a directed acyclic graph}
 \description{
 Declare full or partial causal structure over observed and latent variables.
@@ -40,6 +41,8 @@ capre_non_ancestors(dag, outcome, observed_only = TRUE)
 capre_confounded_ancestors(dag, outcome)
 
 capre_topological_order(dag, observed_only = FALSE)
+
+\method{print}{capre_dag_spec}(x, ...)
 }
 \arguments{
   \item{edges_df}{Data frame with character columns \code{from} and \code{to}.
@@ -67,6 +70,8 @@ capre_topological_order(dag, observed_only = FALSE)
   \item{outcome}{Name of the outcome node.}
   \item{observed_only}{Logical. Remove latent nodes from the returned names.
   Paths can still pass through latent nodes.}
+  \item{x}{A \code{capre_dag_spec} object.}
+  \item{...}{Ignored by \code{print}.}
 }
 \value{
 The constructors return a \code{capre_dag_spec} list with \code{nodes},

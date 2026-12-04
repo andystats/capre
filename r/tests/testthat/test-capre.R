@@ -461,3 +461,30 @@ test_that("capre_dag_layout, capre_to_dagitty, and plot.capre_dag_spec round-tri
     expect_s3_class(dg, "dagitty")
   }
 })
+
+test_that("pricing print/as.data.frame methods and edge-case validations hold", {
+  d <- capre_icu_demo_data(n = 80)
+  tbl <- as.data.frame(d$price_table)
+  expect_equal(nrow(tbl), 8L)
+  expect_equal(tbl$setup_cost[tbl$feature == "braden_mobility"], 0)
+  expect_equal(tbl$setup_cost[tbl$feature == "enteral_nutrition_pct"], 0.35)
+  expect_output(print(d$dag), "capre_dag_spec: 10 nodes")
+  expect_output(print(d$price_table$turning_q2h_pct), "capre_lever_spec: turning_q2h_pct")
+  expect_output(print(d$price_table), "Shared domain setup: mobility = 0.45")
+
+  pt0 <- capre_price_table(list(capre_lever_spec("x", cost_up = 0, cost_down = 0)))
+  expect_equal(capre_total_cost(pt0, c(x = 1), c(x = Inf)), Inf)
+  expect_equal(unname(capre_elastic_warp(pt0, c(x = 1), c(x = -Inf))[["x"]]), -Inf)
+
+  expect_error(capre_price_table(list(capre_lever_spec("x")),
+                                 domain_setup_costs = c(a = 1, a = 2)), "unique")
+  expect_error(capre_total_cost(d$price_table, c(turning_q2h_pct = 50),
+                                c(turning_q2h_pct = 60, turning_q2h_pct = 70)), "unique")
+  expect_error(capre_elastic_warp(d$price_table, c(turning_q2h_pct = 50),
+                                  c(turn_typo = 60)), "missing from factual")
+  expect_error(capre_total_cost(d$price_table, c(turning_q2h_pct = Inf),
+                                c(turning_q2h_pct = 60)), "finite")
+  expect_error(capre_total_cost(d$price_table, c(turning_q2h_pct = 50),
+                                c(turning_q2h_pct = 60),
+                                scale_by = c(turning_q2h_pct = -5)), "scale_by")
+})

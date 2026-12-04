@@ -446,6 +446,10 @@ capre_non_ancestors(g_edges, &quot;injury&quot;)</code></pre>
       <p>
         All three constructors refuse a graph with a cycle or with an arrow from a variable to itself.
       </p>
+      <div class="tour-note">
+        <strong>Plotting the graph in version 0.4 (development)</strong>
+        In development version <code>0.3.0.9000</code>, <code>plot(d$dag, outcome = "hapri", price_table = d$price_table)</code> draws this graph directly with <code>ggplot2</code> (and <code>capre_to_dagitty()</code> exports coordinates for <code>ggdag</code>), coloring levers, confounded mediators, baseline traits and excluded sinks automatically. Pass <code>scm = capre_fit_scm(d$dag, d$df, "hapri")</code> to label arrows with fitted slopes.
+      </div>
     </section>
 
     <section class="reading section" id="try">
@@ -471,7 +475,7 @@ capre_non_ancestors(g_edges, &quot;injury&quot;)</code></pre>
       </details>
       <p class="tour-pager">
         <a href="./index.html">← All tour parts</a>
-        <span>Next: Part 2, pricing the levers (in preparation)</span>
+        <a href="./02-pricing-the-levers.html">Next: Part 2, pricing the levers →</a>
       </p>
     </section>
   </main>
