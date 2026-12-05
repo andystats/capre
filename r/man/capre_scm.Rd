@@ -1,5 +1,6 @@
 \name{capre_scm}
 \alias{capre_fit_scm}
+\alias{print.capre_scm}
 \alias{capre_predict_node}
 \alias{capre_intervene}
 \alias{capre_causal_shap_local}
@@ -12,6 +13,8 @@ affected descendants in topological order.
 \usage{
 capre_fit_scm(dag, df, outcome, ridge_lambda = 1e-3,
   method = c("ridge", "spline"))
+
+\method{print}{capre_scm}(x, ...)
 
 capre_predict_node(scm, col, state_list)
 
@@ -29,15 +32,16 @@ capre_causal_shap_local(scm, factual, predict_fn, background_df,
   The intercept is free. Zero fits least squares.}
   \item{method}{Use linear parent terms (\code{"ridge"}) or additive natural
   cubic spline terms (\code{"spline"}).}
-  \item{scm}{A fitted \code{capre_scm} object.}
+  \item{scm, x}{A fitted \code{capre_scm} object.}
+  \item{...}{Ignored by \code{print}.}
   \item{col}{One observed feature in the fitted equations.}
   \item{state_list}{Named values of the parents, or a data frame of states.}
   \item{factual}{Named numeric vector, list or one-row data frame describing
   one observation. Missing modeled features use their fitted means.}
   \item{actions}{Named numeric targets on the original feature scales.}
-  \item{clip_to_observed}{Logical. Clip propagated descendants to their
+  \item{clip_to_observed}{\code{TRUE} or \code{FALSE}. Clip propagated descendants to their
   training ranges after adding their residuals.}
-  \item{ancestors_only}{Logical. Restrict propagation to outcome ancestors.
+  \item{ancestors_only}{\code{TRUE} or \code{FALSE}. Restrict propagation to outcome ancestors.
   Explicit action targets still take their assigned values.}
   \item{predict_fn}{Function returning a numeric risk per row, or an object
   supported by \code{\link{capre_as_predictor}}.}

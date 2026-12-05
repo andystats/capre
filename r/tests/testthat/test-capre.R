@@ -592,3 +592,93 @@ test_that("capre_explain chooses its mode from the inputs it is given", {
   expect_warning(r4 <- run(dag = d$dag, price_table = capre_price_table(list()), mode = "causal_priced"), "No input can move")
   expect_length(r4$options, 0L)
 })
+
+test_that("graph inputs are checked and reported in plain terms", {
+  g <- capre_dag_from_dagitty("dag { U [latent]; U -> a -> b; a -> c }")
+
+  # A non-ASCII name without an encoding mark, as produced in a C locale
+  bare <- rawToChar(charToRaw("gr\u00f6\u00dfe"))
+  intl <- capre_dag_spec(data.frame(from = c(bare, " z "), to = c("y", "y")))
+  expect_equal(intl$nodes, c("gr\u00f6\u00dfe", "y", "z"))
+  expect_equal(capre_parents(intl, "y"), c("gr\u00f6\u00dfe", "z"))
+  expect_equal(capre_dag_from_tiers("y", levers = bare)$nodes, c("gr\u00f6\u00dfe", "y"))
+
+  expect_error(capre_parents(g, c("a", "b")), "one node name")
+  expect_error(capre_ancestors(g, NA_character_), "one node name")
+  expect_error(capre_parents(g, "zzz"), "Node 'zzz' is not present")
+  expect_error(capre_topological_order("a -> b"), "Expected a capre_dag_spec")
+  expect_error(capre_topological_order(list(nodes = "a")), "Expected a capre_dag_spec")
+
+  expect_error(capre_ancestors(g, "b", observed_only = "yes"), "observed_only must be TRUE or FALSE")
+  expect_error(capre_parents(g, "a", observed_only = NA), "observed_only must be TRUE or FALSE")
+  expect_error(capre_non_ancestors(g, "b", observed_only = 1), "observed_only must be TRUE or FALSE")
+  expect_error(capre_topological_order(g, observed_only = "no"), "observed_only must be TRUE or FALSE")
+  expect_error(capre_dag_from_tiers("y", levers = "x", latent_severity = "yes"), "latent_severity must be TRUE or FALSE")
+  expect_error(capre_lever_spec("x", modifiable = "yes"), "modifiable must be TRUE or FALSE")
+  expect_equal(capre_ancestors(g, "b", observed_only = TRUE), "a")
+  expect_equal(capre_descendants(g, "U"), c("a", "b", "c"))
+
+  expect_error(capre_dag_spec(data.frame(from = c("a", ""), to = c("b", "c"))), "non-empty")
+  expect_error(capre_dag_spec(data.frame(from = "a", to = "  ")), "non-empty")
+  expect_warning(empty <- capre_dag_from_dagitty("dag { }"), "No nodes or edges")
+  expect_length(empty$nodes, 0L)
+  expect_warning(capre_dag_from_dagitty("dag {\n bb=\"0,0,1,1\"\n}"), "No nodes or edges")
+  expect_silent(capre_dag_from_dagitty("dag { z }"))
+
+  expect_error(capre_icu_demo_data(n = 0), "n must be a single finite whole number of at least 1")
+  expect_error(capre_credit_demo_data(n = 2.5), "n must be a single finite whole number of at least 1")
+  expect_error(capre_credit_demo_data(n = 50, seed = 1.5), "seed must be a single finite whole number\\.")
+  expect_error(capre_icu_demo_data(n = 50, seed = "a"), "seed must be a single finite whole number\\.")
+})
+
+test_that("capre_confounded_ancestors stays quick on a large layered graph", {
+  set.seed(11)
+  n <- 200L
+  nodes <- paste0("n", seq_len(n))
+  e <- do.call(rbind, lapply(2:n, function(i) {
+    data.frame(from = nodes[sample(max(1, i - 6):(i - 1), min(3, i - 1))], to = nodes[i])
+  }))
+  g <- capre_dag_spec(rbind(e, data.frame(from = "U", to = nodes[c(5, 50, n)])), latent_nodes = "U")
+  y <- nodes[n]
+  slow_latent_path <- function(dag, outcome) {
+    out <- character(0)
+    for (x in capre_ancestors(dag, outcome, observed_only = TRUE)) {
+      x_lat <- intersect(capre_ancestors(dag, x), dag$latent_nodes)
+      cut <- dag
+      cut$edges <- dag$edges[dag$edges$from != x, , drop = FALSE]
+      if (length(intersect(x_lat, capre_ancestors(cut, outcome)))) out <- c(out, x)
+    }
+    out
+  }
+  adj <- capre_confounded_ancestors(g, y)
+  lat <- capre_confounded_ancestors(g, y, rule = "latent_path")
+  expect_equal(lat, slow_latent_path(g, y))
+  expect_true(all(adj %in% lat))
+  expect_true(length(adj) > 0L)
+})
+
+test_that("fitted objects have predict and print methods", {
+  d <- capre_credit_demo_data(n = 300)
+  sl <- capre_superlearner(d$df, d$ancestor_columns, d$outcome, cv_folds = 2)
+  expect_equal(predict(sl, d$df[1:5, ]), capre_predict_superlearner(sl, d$df[1:5, ])$mean_risk)
+  expect_equal(stats::predict(sl, newdata = d$df[1:5, ]), capre_as_predictor(sl)(d$df[1:5, ]))
+  expect_output(print(sl), "capre_superlearner: 4 learners on [0-9]+ features, outcome loan_default")
+  expect_output(print(sl), "Out-of-fold log loss = ")
+
+  scm <- capre_fit_scm(d$dag, d$df, d$outcome)
+  expect_output(print(scm), "capre_scm: [0-9]+ observed features, [0-9]+ fitted equations \\(ridge\\), outcome loan_default")
+  expect_output(print(scm), "No observed parents:")
+
+  query <- d$df[which(predict(sl, d$df) > 0.2)[1], d$feature_columns, drop = FALSE]
+  res <- capre_explain(query_row = query, predict_fn = sl, train_df = d$df,
+                       feature_columns = d$feature_columns, outcome = d$outcome,
+                       price_table = d$price_table, dag = d$dag, causal_predict_fn = sl,
+                       mode = "causal_priced", threshold = 0.15, budget = 6)
+  expect_output(print(res), "capre_recourse_result: mode causal_priced, threshold 0.15, budget 6")
+  expect_output(print(res), sprintf("Options: %d", length(res$options)))
+  flat <- capre_explain(query_row = query, predict_fn = function(x) rep(0.01, nrow(x)), train_df = d$df,
+                        feature_columns = d$feature_columns, outcome = d$outcome, mode = "flat_unpriced")
+  expect_output(print(flat), "no budget")
+  expect_output(print(flat), "already passes")
+  expect_output(expect_invisible(print(res)))
+})

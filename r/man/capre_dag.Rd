@@ -47,14 +47,15 @@ capre_topological_order(dag, observed_only = FALSE)
 }
 \arguments{
   \item{edges_df}{Data frame with character columns \code{from} and \code{to}.
-  Each row points from a parent to a child.}
+  Each row points from a parent to a child. A blank endpoint is an error.}
   \item{nodes}{Optional character vector of extra nodes, including isolated nodes.}
   \item{latent_nodes}{Character vector of unobserved nodes.}
   \item{text}{DAGitty text with one declaration or edge chain per line or
   separated by semicolons. Supports forward, reverse and bidirected arrows,
   and node declarations with \code{[latent]}. Wrap a name that contains spaces
   or punctuation in double quotes. Expand grouped braces before use. A statement
-  that cannot be read as a node, an attribute or an edge produces an error.}
+  that cannot be read as a node, an attribute or an edge produces an error.
+  Text with no nodes and no edges gives a warning and an empty graph.}
   \item{sinks}{Character vector of non-ancestor variables known to lie
   downstream of illness or clinical recording (for example, blood-draw counts).}
   \item{features}{Optional character vector of all candidate features; any
@@ -67,9 +68,9 @@ capre_topological_order(dag, observed_only = FALSE)
   \item{latent_severity}{Logical. Add a latent severity parent into
   \code{levers}, \code{mediators}, \code{sinks} and \code{outcome}.}
   \item{dag}{A \code{capre_dag_spec} object.}
-  \item{node}{Name of one graph node.}
+  \item{node}{Name of one graph node, as a single character string.}
   \item{outcome}{Name of the outcome node.}
-  \item{observed_only}{Logical. Remove latent nodes from the returned names.
+  \item{observed_only}{\code{TRUE} or \code{FALSE}. Remove latent nodes from the returned names.
   Paths can still pass through latent nodes.}
   \item{rule}{How \code{capre_confounded_ancestors} decides. See Details.}
   \item{x}{A \code{capre_dag_spec} object.}

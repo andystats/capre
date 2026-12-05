@@ -18,7 +18,10 @@
 .check_scalar <- function(x, name, lower = 0, whole = FALSE) {
   if (!is.numeric(x) || length(x) != 1L || !is.finite(x) || x < lower ||
       (whole && x != floor(x))) {
-    stop("Invalid value for ", name, ".", call. = FALSE)
+    stop(sprintf("%s must be a single finite %s%s.", name,
+                 if (whole) "whole number" else "number",
+                 if (is.finite(lower)) sprintf(" of at least %s", format(lower)) else ""),
+         call. = FALSE)
   }
 }
 
@@ -263,6 +266,23 @@ capre_predict_superlearner <- function(sl, newdata) {
   disagreement <- sqrt(drop(((p - mu_disp)^2) %*% w_disp))
   list(mean_risk = risk, model_disagreement = disagreement,
        min_risk = apply(p, 1L, min), max_risk = apply(p, 1L, max), per_learner = p)
+}
+
+predict.capre_superlearner <- function(object, newdata, ...) {
+  capre_predict_superlearner(object, newdata)$mean_risk
+}
+
+print.capre_superlearner <- function(x, ...) {
+  n_feat <- length(x$feature_columns)
+  cat(sprintf("capre_superlearner: %d learners on %d %s, outcome %s\n",
+              length(x$weights), n_feat, if (n_feat == 1L) "feature" else "features", x$outcome))
+  cat("  Weights:", paste(sprintf("%s = %s", names(x$weights), format(round(x$weights, 3), trim = TRUE)),
+                          collapse = ", "), "\n")
+  cat(sprintf("  Out-of-fold log loss = %s, Youden cutoff = %s (%d folds)\n",
+              format(round(x$oof_log_loss, 4), trim = TRUE),
+              format(round(x$oof_youden_threshold, 4), trim = TRUE),
+              length(unique(x$fold_id))))
+  invisible(x)
 }
 
 capre_as_predictor <- function(obj) {

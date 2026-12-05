@@ -1,6 +1,8 @@
 \name{capre_superlearner}
 \alias{capre_superlearner}
 \alias{capre_predict_superlearner}
+\alias{predict.capre_superlearner}
+\alias{print.capre_superlearner}
 \alias{capre_as_predictor}
 \alias{capre_overlap_ess}
 \title{Stack binary risk learners and measure disagreement and local overlap}
@@ -13,6 +15,10 @@ number of training rows supporting a query.
 capre_superlearner(df, feature_columns, outcome, cv_folds = 5, seed = 42)
 
 capre_predict_superlearner(sl, newdata)
+
+\method{predict}{capre_superlearner}(object, newdata, ...)
+
+\method{print}{capre_superlearner}(x, ...)
 
 capre_as_predictor(obj)
 
@@ -29,7 +35,8 @@ capre_overlap_ess(train_df, columns, query_df, ridge = 0.01,
   number of training rows.}
   \item{seed}{Integer seed for allocating rows to folds, or \code{NULL} to
   advance the active random number stream.}
-  \item{sl}{A fitted \code{capre_superlearner} object.}
+  \item{sl, object, x}{A fitted \code{capre_superlearner} object.}
+  \item{...}{Ignored.}
   \item{newdata, query_df}{Data frame with one row per query and all selected
   feature columns. Other columns are ignored.}
   \item{obj}{A risk function, a \code{capre_superlearner}, or a fitted object
@@ -82,6 +89,9 @@ and \code{oof_youden_threshold}.
 \code{model_disagreement}, \code{min_risk} and \code{max_risk}, and a
 \code{per_learner} matrix with rows for queries and columns for learners.
 The extremes span all four learners, including any with zero weight.
+The \code{predict} method returns the \code{mean_risk} vector alone. The
+\code{print} method shows the learner weights, the out-of-fold log loss and
+the Youden cutoff, and returns its argument invisibly.
 \code{capre_as_predictor} returns a function of one data frame that supplies
 a risk per row. \code{capre_overlap_ess} returns one numeric effective sample
 size per query in input order.
@@ -102,6 +112,7 @@ cols <- c("bmi", "tissue_tolerance")
 sl <- capre_superlearner(d$df, cols, d$outcome, cv_folds = 2)
 patient <- d$df[1:2, ]
 capre_predict_superlearner(sl, patient)$model_disagreement
+predict(sl, patient)
 capre_as_predictor(sl)(patient)
 capre_overlap_ess(d$df, cols, patient)
 }

@@ -1,6 +1,7 @@
 \name{capre_explain}
 \alias{capre_explain}
 \alias{capre_to_json}
+\alias{print.capre_recourse_result}
 \title{Search for priced recourse under risk and overlap constraints}
 \description{
 Evaluate individual actions and bundles on a finite grid. Compare operational
@@ -17,6 +18,8 @@ capre_explain(query_row, predict_fn, train_df, feature_columns, outcome,
   lambda_md = 0, min_overlap_ess = 0)
 
 capre_to_json(result)
+
+\method{print}{capre_recourse_result}(x, ...)
 }
 \arguments{
   \item{query_row}{Named numeric values, a list or one-row data frame with
@@ -55,7 +58,8 @@ capre_to_json(result)
   ancestor-gated mode. It takes precedence in those modes.}
   \item{lambda_md}{Nonnegative multiplier on model disagreement.}
   \item{min_overlap_ess}{Minimum permitted kernel effective sample size.}
-  \item{result}{A result from \code{capre_explain}.}
+  \item{result, x}{A result from \code{capre_explain}.}
+  \item{...}{Ignored by \code{print}.}
 }
 \details{
 Only a predictor and training data are required. With \code{mode = "auto"}
@@ -127,7 +131,9 @@ elements:
   to final state).}
 }
 \code{capre_to_json} returns a length-one character JSON representation of
-\code{result}.
+\code{result}. The \code{print} method shows the mode, the risk before and
+one line per option with its cost, risk and actions. It returns its argument
+invisibly. Use \code{str} or \code{unclass} to see every element.
 }
 \examples{
 train <- data.frame(x = seq(0, 1, length.out = 30))

@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 import json
 import math
 import re
+import warnings
 from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 FrozenSetStr = frozenset
@@ -63,6 +64,50 @@ class DAGSpec:
         if re.match(r"^(pdag|mag|pag|digraph)\b", uncommented, flags=re.IGNORECASE):
             raise ValueError("Only 'dag { ... }' specifications are supported in DAGSpec.from_dagitty.")
         body = re.sub(r"^\s*dag\s*\{|\}\s*$", "", uncommented, flags=re.IGNORECASE | re.DOTALL)
+
+        # Double-quoted node names may hold spaces and punctuation. Swap each one,
+        # outside attribute brackets, for a placeholder token until parsing is done.
+        q_prefix = "__Q"
+        while q_prefix in body:
+            q_prefix += "_"
+        q_names: List[str] = []
+
+        def _swap(m: "re.Match[str]") -> str:
+            found = m.group(0)
+            if found.startswith('"'):
+                q_names.append(found[1:-1].strip())
+                return f"{q_prefix}{len(q_names)}__"
+            return re.sub(r"[;\n]", " ", found)
+
+        body = re.sub(r'\[[^\]]*\]|"[^"]*"', _swap, body)
+        if '"' in re.sub(r"\[[^\]]*\]", "", body):
+            raise ValueError("Unbalanced double quote in DAGSpec.from_dagitty.")
+        q_tokens = [f"{q_prefix}{i + 1}__" for i in range(len(q_names))]
+
+        def _show(x: str) -> str:
+            for tok, nm in zip(q_tokens, q_names):
+                x = x.replace(tok, f'"{nm}"')
+            return x.strip()
+
+        def _node_name(x: str, raw: str) -> str:
+            if x in q_tokens:
+                nm = q_names[q_tokens.index(x)]
+                if not nm:
+                    raise ValueError(f"Empty quoted node name in DAGitty line: {_show(raw)}")
+                return nm
+            if (
+                q_prefix in x
+                or re.search(r"[<>=@'()|,:]", x)
+                or x.startswith("-")
+                or x.endswith("-")
+                or any(glyph in x for glyph in "←→↔")
+            ):
+                raise ValueError(
+                    f"Unrecognized node name {_show(x)!r} in DAGitty line: {_show(raw)}. "
+                    "Check the arrow spelling, or wrap an unusual name in double quotes."
+                )
+            return x
+
         if "{" in body or "}" in body:
             raise ValueError(
                 "Grouped brace syntax '{a b} -> c' is not supported; expand edges explicitly."
@@ -78,26 +123,43 @@ class DAGSpec:
             if re.match(r"^bb\s*=", line, flags=re.IGNORECASE):
                 continue
 
-            for m in re.finditer(r"([A-Za-z0-9_.-]+)\s*\[[^\]]*\blatent\b[^\]]*\]", line, flags=re.IGNORECASE):
-                latents.add(m.group(1))
+            for m in re.finditer(r"([^\s\[\]]+)\s*\[([^\]]*)\]", line):
+                attrs = re.sub(r'"[^"]*"', " ", m.group(2))
+                if re.search(r"\blatent\b", attrs, flags=re.IGNORECASE):
+                    latents.add(_node_name(m.group(1), raw_line))
 
             clean = re.sub(r"\[[^\]]*\]", " ", line).strip()
             if not clean:
                 continue
             if re.search(r"(?<!<)--(?!>)", clean):
-                raise ValueError(f"Undirected '--' edges are not supported in DAGSpec.from_dagitty: {raw_line!r}")
+                raise ValueError(
+                    f"Undirected '--' edges are not supported in DAGSpec.from_dagitty: {_show(raw_line)}"
+                )
 
             tokens = re.split(r"\s*(<->|->|<-)\s*", clean)
             if len(tokens) == 1:
-                tok = tokens[0].split()[0]
-                if "=" not in tok:
-                    nodes.add(tok)
+                words = clean.split()
+                if len(words) > 1:
+                    raise ValueError(
+                        f"Unrecognized DAGitty statement: {_show(raw_line)}. "
+                        "Write one node per line, or join nodes with '->', '<-' or '<->'."
+                    )
+                tok = words[0]
+                if "=" in tok:
+                    value = tok.split("=", 1)[1]
+                    if not re.match(r"^[A-Za-z][A-Za-z0-9_.]*=", tok) or not (
+                        value in q_tokens or re.fullmatch(r"[A-Za-z0-9_.,+-]*", value)
+                    ):
+                        raise ValueError(f"Unrecognized DAGitty statement: {_show(raw_line)}")
+                    continue
+                nodes.add(_node_name(tok, raw_line))
                 continue
 
             operands = [t.strip() for t in tokens[0::2]]
             ops = tokens[1::2]
             if any(not opnd or len(opnd.split()) != 1 for opnd in operands):
-                raise ValueError(f"Ambiguous or malformed DAGitty edge statement: {raw_line!r}")
+                raise ValueError(f"Malformed or ambiguous DAGitty edge line: {_show(raw_line)}")
+            operands = [_node_name(opnd, raw_line) for opnd in operands]
 
             for idx, op in enumerate(ops):
                 lhs, rhs = operands[idx], operands[idx + 1]
@@ -112,6 +174,11 @@ class DAGSpec:
                     edges.append((u_name, lhs))
                     edges.append((u_name, rhs))
 
+        if not edges and not nodes and not latents:
+            warnings.warn(
+                "No nodes or edges were found in the DAGitty text. Returning an empty graph.",
+                stacklevel=2,
+            )
         return cls.from_edges(edges=edges, nodes=nodes, latent_nodes=latents)
 
     @classmethod
@@ -247,13 +314,23 @@ class DAGSpec:
             pool -= set(self.latent_nodes)
         return pool
 
-    def _reach(self, nodes: Sequence[str], up: bool = True) -> Set[str]:
-        step: Dict[str, List[str]] = {}
+    def _steps(self) -> Tuple[Dict[str, List[str]], Dict[str, List[str]]]:
+        """Parents by node and children by node."""
+        up: Dict[str, List[str]] = {}
+        down: Dict[str, List[str]] = {}
         for u, v in self.edges:
-            if up:
-                step.setdefault(v, []).append(u)
-            else:
-                step.setdefault(u, []).append(v)
+            up.setdefault(v, []).append(u)
+            down.setdefault(u, []).append(v)
+        return up, down
+
+    @staticmethod
+    def _reach(
+        step: Dict[str, List[str]],
+        nodes: Iterable[str],
+        skip: Optional[Tuple[str, Set[str]]] = None,
+    ) -> Set[str]:
+        """Nodes reachable from `nodes` along `step`. `skip=(x, targets)` ignores the
+        moves between `x` and each node in `targets`."""
         visited: Set[str] = set()
         stack = list(nodes)
         while stack:
@@ -261,20 +338,29 @@ class DAGSpec:
             if cur in visited:
                 continue
             visited.add(cur)
-            stack.extend(step.get(cur, []))
+            nxt = step.get(cur, ())
+            if skip is not None and cur in skip[1]:
+                nxt = [n for n in nxt if n != skip[0]]
+            stack.extend(nxt)
         return visited
 
-    def _d_separated(self, a: str, b: str, given: Set[str]) -> bool:
-        keep = self._reach([a, b, *given], up=True)
-        edges = [(u, v) for u, v in self.edges if u in keep and v in keep]
+    @staticmethod
+    def _d_separated(
+        up: Dict[str, List[str]],
+        a: str,
+        b: str,
+        given: Set[str],
+        skip: Optional[Tuple[str, Set[str]]] = None,
+    ) -> bool:
+        keep = DAGSpec._reach(up, [a, b, *given], skip=skip)
         links: Dict[str, Set[str]] = {}
-        parents: Dict[str, List[str]] = {}
-        for u, v in edges:
-            links.setdefault(u, set()).add(v)
-            links.setdefault(v, set()).add(u)
-            parents.setdefault(v, []).append(u)
-        for ps in parents.values():
+        for v in keep:
+            ps = up.get(v, ())
+            if skip is not None and v in skip[1]:
+                ps = [p for p in ps if p != skip[0]]
             for p in ps:
+                links.setdefault(p, set()).add(v)
+                links.setdefault(v, set()).add(p)
                 links[p].update(q for q in ps if q != p)
         visited: Set[str] = set()
         stack = [a]
@@ -288,16 +374,18 @@ class DAGSpec:
             stack.extend(links.get(cur, ()))
         return True
 
-    def _has_adjustment_set(self, x: str, outcome: str) -> bool:
-        causal = (self._reach([x], up=False) & self._reach([outcome], up=True)) - {x}
-        forbidden = {x, outcome} | set(self.latent_nodes) | self._reach(sorted(causal), up=False)
-        given = self._reach([x, outcome], up=True) - forbidden
-        cut_dag = DAGSpec(
-            nodes=self.nodes,
-            edges=tuple((u, v) for u, v in self.edges if not (u == x and v in causal)),
-            latent_nodes=self.latent_nodes,
-        )
-        return cut_dag._d_separated(x, outcome, given)
+    def _has_adjustment_set(
+        self,
+        up: Dict[str, List[str]],
+        down: Dict[str, List[str]],
+        x: str,
+        outcome: str,
+        outcome_up: Set[str],
+    ) -> bool:
+        causal = (self._reach(down, [x]) & outcome_up) - {x}
+        forbidden = {x, outcome} | set(self.latent_nodes) | self._reach(down, causal)
+        given = self._reach(up, [x, outcome]) - forbidden
+        return self._d_separated(up, x, outcome, given, skip=(x, causal))
 
     def confounded_ancestors(self, outcome: str, rule: str = "adjustment") -> Set[str]:
         """Return observed outcome ancestors whose effect on `outcome` is confounded by a latent node.
@@ -313,21 +401,19 @@ class DAGSpec:
         obs_anc = self.ancestors(outcome, observed_only=True)
         if not self.latent_nodes or not obs_anc:
             return set()
+        up, down = self._steps()
+        latents = set(self.latent_nodes)
+        outcome_up = self._reach(up, [outcome])
         flagged: Set[str] = set()
         for x in obs_anc:
-            x_latents = self.ancestors(x, observed_only=False) & set(self.latent_nodes)
+            x_latents = (self._reach(up, [x]) - {x}) & latents
             if not x_latents:
                 continue
             if rule == "adjustment":
-                if not self._has_adjustment_set(x, outcome):
+                if not self._has_adjustment_set(up, down, x, outcome, outcome_up):
                     flagged.add(x)
                 continue
-            cut_dag = DAGSpec(
-                nodes=self.nodes,
-                edges=tuple((u, v) for u, v in self.edges if u != x),
-                latent_nodes=self.latent_nodes,
-            )
-            out_latents_cut = cut_dag.ancestors(outcome, observed_only=False) & set(self.latent_nodes)
+            out_latents_cut = self._reach(up, [outcome], skip=(x, set(down.get(x, ())))) & latents
             if x_latents & out_latents_cut:
                 flagged.add(x)
         return flagged

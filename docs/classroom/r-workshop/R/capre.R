@@ -2,9 +2,25 @@
 # capre: R implementation of Causal Price-Elastic Recourse (CAPRE)
 # ==============================================================================
 
+# Non-ASCII names that arrive without an encoding mark break radix sorting.
+.mark_utf8 <- function(x) {
+  fix <- Encoding(x) == "unknown" & validUTF8(x)
+  Encoding(x[fix]) <- "UTF-8"
+  x
+}
+
+.clean_names <- function(x) .mark_utf8(trimws(as.character(x)))
+
 .sort_chr <- function(x) {
   if (!length(x)) return(character(0))
-  sort(as.character(x), method = "radix")
+  x <- .mark_utf8(as.character(x))
+  tryCatch(sort(x, method = "radix"), error = function(e) sort(x))
+}
+
+.check_flag <- function(x, name) {
+  if (!is.logical(x) || length(x) != 1L || is.na(x)) {
+    stop(name, " must be TRUE or FALSE.", call. = FALSE)
+  }
 }
 
 capre_dag_spec <- function(edges_df, nodes = NULL, latent_nodes = character(0)) {
@@ -12,16 +28,18 @@ capre_dag_spec <- function(edges_df, nodes = NULL, latent_nodes = character(0)) 
   if (anyNA(edges_df$from) || anyNA(edges_df$to) || anyNA(nodes) || anyNA(latent_nodes)) {
     stop("Node and edge names in capre_dag_spec must not be NA.")
   }
-  from <- trimws(as.character(edges_df$from))
-  to <- trimws(as.character(edges_df$to))
-  if (any(from == to & nzchar(from))) {
+  from <- .clean_names(edges_df$from)
+  to <- .clean_names(edges_df$to)
+  if (any(!nzchar(from) | !nzchar(to))) {
+    stop("Edge endpoints in capre_dag_spec must be non-empty names.")
+  }
+  if (any(from == to)) {
     stop("Self-loops are not allowed in capre_dag_spec.")
   }
-  keep <- nzchar(from) & nzchar(to)
-  edges_clean <- unique(data.frame(from = from[keep], to = to[keep], stringsAsFactors = FALSE))
-  latents <- unique(trimws(as.character(latent_nodes)))
+  edges_clean <- unique(data.frame(from = from, to = to, stringsAsFactors = FALSE))
+  latents <- unique(.clean_names(latent_nodes))
   latents <- latents[nzchar(latents)]
-  all_nodes <- .sort_chr(unique(c(edges_clean$from, edges_clean$to, trimws(as.character(nodes)), latents)))
+  all_nodes <- .sort_chr(unique(c(edges_clean$from, edges_clean$to, .clean_names(nodes), latents)))
   all_nodes <- all_nodes[nzchar(all_nodes)]
   dag <- structure(
     list(
@@ -183,6 +201,9 @@ capre_dag_from_dagitty <- function(text) {
       }
     }
   }
+  if (!length(from) && !length(nodes) && !length(latents)) {
+    warning("No nodes or edges were found in the DAGitty text. Returning an empty graph.")
+  }
   capre_dag_spec(data.frame(from = from, to = to, stringsAsFactors = FALSE), nodes = nodes, latent_nodes = latents)
 }
 
@@ -198,6 +219,7 @@ capre_dag_from_tiers <- function(
   if (!is.character(outcome) || length(outcome) != 1L || is.na(outcome) || !nzchar(trimws(outcome))) {
     stop("outcome must be a single non-empty character string.")
   }
+  .check_flag(latent_severity, "latent_severity")
   out_node <- trimws(outcome)
   clean_tier <- function(x, nm) {
     if (is.null(x) || !length(x)) return(character(0))
@@ -241,7 +263,7 @@ capre_dag_from_tiers <- function(
 
   nodes <- unique(c(out_node, sink_v, base_v, lever_v, med_v))
   latents <- character(0)
-  if (isTRUE(latent_severity)) {
+  if (latent_severity) {
     u_lat <- if ("U_severity" %in% nodes) "_U_tier_severity" else "U_severity"
     latents <- u_lat
     nodes <- c(nodes, u_lat)
@@ -254,96 +276,90 @@ capre_dag_from_tiers <- function(
 
 capre_require_node <- function(dag, node) {
   if (!inherits(dag, "capre_dag_spec")) stop("Expected a capre_dag_spec object.")
-  if (!is.character(node) || length(node) != 1L || is.na(node) || !(node %in% dag$nodes)) {
-    stop(sprintf("Node '%s' is not present in capre_dag_spec.", as.character(node)[1L]))
+  if (!is.character(node) || length(node) != 1L || is.na(node)) {
+    stop("Supply one node name as a single non-missing character string.")
+  }
+  if (!(node %in% dag$nodes)) {
+    stop(sprintf("Node '%s' is not present in capre_dag_spec.", node))
   }
   invisible(NULL)
 }
 
 capre_parents <- function(dag, node, observed_only = FALSE) {
   capre_require_node(dag, node)
+  .check_flag(observed_only, "observed_only")
   ps <- unique(dag$edges$from[dag$edges$to == node])
-  if (isTRUE(observed_only)) ps <- setdiff(ps, dag$latent_nodes)
+  if (observed_only) ps <- setdiff(ps, dag$latent_nodes)
   .sort_chr(ps)
 }
 
 capre_children <- function(dag, node, observed_only = FALSE) {
   capre_require_node(dag, node)
+  .check_flag(observed_only, "observed_only")
   cs <- unique(dag$edges$to[dag$edges$from == node])
-  if (isTRUE(observed_only)) cs <- setdiff(cs, dag$latent_nodes)
+  if (observed_only) cs <- setdiff(cs, dag$latent_nodes)
   .sort_chr(cs)
 }
 
 capre_ancestors <- function(dag, node, observed_only = FALSE) {
   capre_require_node(dag, node)
-  visited <- character(0)
-  stack <- capre_parents(dag, node, observed_only = FALSE)
-  while (length(stack) > 0L) {
-    cur <- stack[[1L]]
-    stack <- stack[-1L]
-    if (cur %in% visited) next
-    visited <- c(visited, cur)
-    stack <- c(stack, capre_parents(dag, cur, observed_only = FALSE))
-  }
-  visited <- setdiff(visited, node)
-  if (isTRUE(observed_only)) visited <- setdiff(visited, dag$latent_nodes)
+  .check_flag(observed_only, "observed_only")
+  visited <- setdiff(.reach(split(dag$edges$from, dag$edges$to), node), node)
+  if (observed_only) visited <- setdiff(visited, dag$latent_nodes)
   .sort_chr(visited)
 }
 
 capre_descendants <- function(dag, node, observed_only = FALSE) {
   capre_require_node(dag, node)
-  visited <- character(0)
-  stack <- capre_children(dag, node, observed_only = FALSE)
-  while (length(stack) > 0L) {
-    cur <- stack[[1L]]
-    stack <- stack[-1L]
-    if (cur %in% visited) next
-    visited <- c(visited, cur)
-    stack <- c(stack, capre_children(dag, cur, observed_only = FALSE))
-  }
-  visited <- setdiff(visited, node)
-  if (isTRUE(observed_only)) visited <- setdiff(visited, dag$latent_nodes)
+  .check_flag(observed_only, "observed_only")
+  visited <- setdiff(.reach(split(dag$edges$to, dag$edges$from), node), node)
+  if (observed_only) visited <- setdiff(visited, dag$latent_nodes)
   .sort_chr(visited)
 }
 
 capre_non_ancestors <- function(dag, outcome, observed_only = TRUE) {
   anc <- capre_ancestors(dag, outcome, observed_only = FALSE)
+  .check_flag(observed_only, "observed_only")
   pool <- setdiff(dag$nodes, c(outcome, anc))
-  if (isTRUE(observed_only)) pool <- setdiff(pool, dag$latent_nodes)
+  if (observed_only) pool <- setdiff(pool, dag$latent_nodes)
   .sort_chr(pool)
 }
 
-.reach <- function(step, nodes) {
+# Nodes reachable from `nodes` along `step`, a list of neighbors by node name.
+# Nodes in `block` are never entered.
+.reach <- function(step, nodes, block = character(0)) {
   seen <- unique(nodes)
   frontier <- seen
   while (length(frontier) > 0L) {
-    frontier <- setdiff(unlist(step[frontier], use.names = FALSE), seen)
+    frontier <- unique(unlist(step[frontier], use.names = FALSE))
+    frontier <- frontier[!(frontier %in% seen) & !(frontier %in% block)]
     seen <- c(seen, frontier)
   }
   seen
 }
 
-.d_separated <- function(edges, a, b, given) {
-  keep <- .reach(split(edges$from, edges$to), c(a, b, given))
-  edges <- edges[edges$from %in% keep & edges$to %in% keep, , drop = FALSE]
-  parents <- split(edges$from, edges$to)
+.d_separated <- function(up, a, b, given) {
+  keep <- .reach(up, c(a, b, given))
+  parents <- up[names(up) %in% keep]
+  if (!length(parents)) return(TRUE)
   married <- lapply(parents[lengths(parents) > 1L], function(ps) {
     cbind(rep(ps, each = length(ps)), rep(ps, times = length(ps)))
   })
-  pairs <- rbind(cbind(edges$from, edges$to), do.call(rbind, married))
+  pairs <- rbind(cbind(unlist(parents, use.names = FALSE), rep(names(parents), lengths(parents))),
+                 do.call(rbind, married))
   pairs <- pairs[!(pairs[, 1L] %in% given | pairs[, 2L] %in% given), , drop = FALSE]
   links <- split(c(pairs[, 1L], pairs[, 2L]), c(pairs[, 2L], pairs[, 1L]))
   !(b %in% .reach(links, a))
 }
 
-.has_adjustment_set <- function(edges, latent_nodes, x, outcome) {
-  up <- split(edges$from, edges$to)
-  down <- split(edges$to, edges$from)
-  causal <- setdiff(intersect(.reach(down, x), .reach(up, outcome)), x)
+.has_adjustment_set <- function(up, down, latent_nodes, x, outcome, outcome_up) {
+  causal <- .reach(down, x)
+  causal <- causal[causal %in% outcome_up & causal != x]
   forbidden <- c(x, outcome, latent_nodes, .reach(down, causal))
-  given <- setdiff(.reach(up, c(x, outcome)), forbidden)
-  edges_cut <- edges[!(edges$from == x & edges$to %in% causal), , drop = FALSE]
-  .d_separated(edges_cut, x, outcome, given)
+  given <- .reach(up, c(x, outcome))
+  given <- given[!(given %in% forbidden)]
+  for (v in down[[x]][down[[x]] %in% causal]) up[[v]] <- up[[v]][up[[v]] != x]
+  .d_separated(up, x, outcome, given)
 }
 
 capre_confounded_ancestors <- function(dag, outcome, rule = c("adjustment", "latent_path")) {
@@ -351,22 +367,25 @@ capre_confounded_ancestors <- function(dag, outcome, rule = c("adjustment", "lat
   obs_anc <- capre_ancestors(dag, outcome, observed_only = TRUE)
   if (!length(dag$latent_nodes) || !length(obs_anc)) return(character(0))
   up <- split(dag$edges$from, dag$edges$to)
+  down <- split(dag$edges$to, dag$edges$from)
+  outcome_up <- .reach(up, outcome)
+  latent_down <- lapply(stats::setNames(dag$latent_nodes, dag$latent_nodes), function(u) .reach(down, u))
   flagged <- character(0)
   for (x in obs_anc) {
-    x_lat <- intersect(.reach(up, x), dag$latent_nodes)
+    x_lat <- dag$latent_nodes[vapply(latent_down, function(reached) x %in% reached, logical(1))]
     if (!length(x_lat)) next
     if (rule == "adjustment") {
-      if (!.has_adjustment_set(dag$edges, dag$latent_nodes, x, outcome)) flagged <- c(flagged, x)
+      if (!.has_adjustment_set(up, down, dag$latent_nodes, x, outcome, outcome_up)) flagged <- c(flagged, x)
       next
     }
-    edges_cut <- dag$edges[dag$edges$from != x, , drop = FALSE]
-    out_lat_cut <- intersect(.reach(split(edges_cut$from, edges_cut$to), outcome), dag$latent_nodes)
-    if (length(intersect(x_lat, out_lat_cut)) > 0L) flagged <- c(flagged, x)
+    if (any(x_lat %in% .reach(up, outcome, block = x))) flagged <- c(flagged, x)
   }
   .sort_chr(flagged)
 }
 
 capre_topological_order <- function(dag, observed_only = FALSE) {
+  if (!inherits(dag, "capre_dag_spec")) stop("Expected a capre_dag_spec object.")
+  .check_flag(observed_only, "observed_only")
   nodes <- dag$nodes
   in_deg <- stats::setNames(integer(length(nodes)), nodes)
   for (i in seq_len(nrow(dag$edges))) {
@@ -388,7 +407,7 @@ capre_topological_order <- function(dag, observed_only = FALSE) {
   if (length(order) != length(nodes)) {
     stop("Graph contains a directed cycle; capre_dag_spec requires acyclicity.")
   }
-  if (isTRUE(observed_only)) order <- setdiff(order, dag$latent_nodes)
+  if (observed_only) order <- setdiff(order, dag$latent_nodes)
   order
 }
 
@@ -422,10 +441,11 @@ capre_lever_spec <- function(
   if (!is.null(step) && (!is.numeric(step) || length(step) != 1L || !is.finite(step) || step <= 0)) {
     stop("step must be NULL or a positive finite scalar.")
   }
+  .check_flag(modifiable, "modifiable")
   structure(
     list(
       feature = trimws(feature),
-      modifiable = isTRUE(modifiable),
+      modifiable = modifiable,
       setup_cost = as.numeric(setup_cost),
       cost_up = as.numeric(cost_up),
       cost_down = as.numeric(cost_down),
@@ -699,6 +719,21 @@ capre_fit_scm <- function(dag, df, outcome, ridge_lambda = 1e-3, method = c("rid
                  means = means_map, bounds = bounds_map), class = "capre_scm")
 }
 
+print.capre_scm <- function(x, ...) {
+  fitted <- names(x$coefs)
+  n_obs <- length(x$feature_order)
+  cat(sprintf("capre_scm: %d observed %s, %d fitted %s (%s), outcome %s\n",
+              n_obs, if (n_obs == 1L) "feature" else "features",
+              length(fitted), if (length(fitted) == 1L) "equation" else "equations",
+              x$method, x$outcome))
+  for (col in fitted) {
+    cat(sprintf("  %s ~ %s\n", col, paste(x$parents[[col]], collapse = " + ")))
+  }
+  roots <- setdiff(x$feature_order, fitted)
+  if (length(roots) > 0L) cat("  No observed parents:", paste(roots, collapse = ", "), "\n")
+  invisible(x)
+}
+
 capre_predict_node <- function(scm, col, state_list) {
   if (!col %in% scm$feature_order) stop("Unknown SCM feature: ", col)
   cf <- scm$coefs[[col]]
@@ -771,6 +806,8 @@ capre_predict_node <- function(scm, col, state_list) {
 }
 
 capre_intervene <- function(scm, factual, actions, clip_to_observed = TRUE, ancestors_only = TRUE) {
+  .check_flag(clip_to_observed, "clip_to_observed")
+  .check_flag(ancestors_only, "ancestors_only")
   state <- .scm_state(scm, factual, 1L)
   .scm_act(scm, state, .scm_residuals(scm, state), actions, clip_to_observed, ancestors_only)
 }
@@ -1230,6 +1267,26 @@ capre_explain <- function(
 
   result$options <- selected
   result
+}
+
+print.capre_recourse_result <- function(x, ...) {
+  num <- function(v) format(round(v, 4), trim = TRUE)
+  cat(sprintf("capre_recourse_result: mode %s, threshold %s, %s\n", x$mode, num(x$threshold),
+              if (is.null(x$budget)) "no budget" else paste("budget", num(x$budget))))
+  cat(sprintf("  Risk before: %s%s\n", num(x$risk_before),
+              if (isTRUE(x$already_below_threshold)) " (already passes)" else ""))
+  n_opt <- length(x$options)
+  cat(sprintf("  Options: %d\n", n_opt))
+  for (i in seq_len(n_opt)) {
+    opt <- x$options[[i]]
+    acts <- sprintf("%s = %s", names(opt$actions), vapply(opt$actions, num, character(1)))
+    cat(sprintf("  %d. cost %s, risk after %s: %s\n", i, num(opt$total_cost), num(opt$risk_after),
+                paste(acts, collapse = ", ")))
+  }
+  if (length(x$rejected_non_ancestors) > 0L) {
+    cat("  Left out as non-causes:", paste(x$rejected_non_ancestors, collapse = ", "), "\n")
+  }
+  invisible(x)
 }
 
 capre_to_json <- function(result) {

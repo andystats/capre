@@ -107,6 +107,52 @@ class TestCapre(unittest.TestCase):
         with self.assertRaises(ValueError):
             DAGSpec.from_dagitty("dag { a -- b }")
 
+    def test_dagitty_parser_rejects_unreadable_lines_and_reads_quoted_names(self) -> None:
+        for bad in ["dag { a => b }", "dag { a > b }", "dag { a - > b }", "dag { a to b\n b -> c }",
+                    "dag { a b\n a -> c }", "dag { a=>b }", "dag { a>b }", "dag { a-->b }",
+                    "dag { a:b -> y }"]:
+            with self.assertRaisesRegex(ValueError, "Unrecognized", msg=bad):
+                DAGSpec.from_dagitty(bad)
+        with self.assertRaisesRegex(ValueError, "Malformed"):
+            DAGSpec.from_dagitty("dag { a -> b c -> d }")
+        g = DAGSpec.from_dagitty('dag {\n bb = "0,0,1,1"\n scale=2\n z\n a -> b\n}')
+        self.assertEqual(g.nodes, ("a", "b", "z"))
+        self.assertEqual(len(g.edges), 1)
+
+        g = DAGSpec.from_dagitty("""dag {
+            "Serum albumin" [pos="0.3,0.4"]
+            "U sev" [latent]
+            Nutrition [exposure]
+            Nutrition -> "Serum albumin"
+            "Serum albumin" -> HAPrI
+            "U sev" -> "Serum albumin"
+            "U sev" -> HAPrI
+            "lab count"
+        }""")
+        self.assertEqual(set(g.nodes), {"HAPrI", "Nutrition", "Serum albumin", "U sev", "lab count"})
+        self.assertEqual(g.latent_nodes, frozenset({"U sev"}))
+        self.assertEqual(g.parents("HAPrI"), ["Serum albumin", "U sev"])
+        self.assertEqual(g.non_ancestors("HAPrI"), {"lab count"})
+        self.assertEqual(g.confounded_ancestors("HAPrI"), {"Serum albumin"})
+        same = DAGSpec.from_dagitty('dag { "a" -> b; a -> c }')
+        self.assertEqual(same.nodes, ("a", "b", "c"))
+        odd = DAGSpec.from_dagitty('dag { "dose; mg -> {x}" -> y; "a:b" -> y }')
+        self.assertEqual(odd.parents("y"), ["a:b", "dose; mg -> {x}"])
+        with self.assertRaisesRegex(ValueError, "Unbalanced"):
+            DAGSpec.from_dagitty('dag { "a -> b }')
+        with self.assertRaisesRegex(ValueError, "Empty quoted"):
+            DAGSpec.from_dagitty('dag { "" -> b }')
+        with self.assertRaisesRegex(ValueError, "Unrecognized"):
+            DAGSpec.from_dagitty('dag { "a"b -> c }')
+
+        g = DAGSpec.from_dagitty('dag { x [label="latent class; score"]; U [pos="1,2", Latent]; U -> x -> y }')
+        self.assertEqual(g.latent_nodes, frozenset({"U"}))
+        self.assertEqual(g.ancestors("y", observed_only=True), {"x"})
+
+        with self.assertWarnsRegex(UserWarning, "No nodes or edges"):
+            empty = DAGSpec.from_dagitty("dag { }")
+        self.assertEqual(empty.nodes, ())
+
     def test_goodhart_trap_below_threshold_guard_and_capre(self) -> None:
         explainer = CapreExplainer(
             predict_proba_fn=self.pred_all,
