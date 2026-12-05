@@ -38,7 +38,8 @@ capre_descendants(dag, node, observed_only = FALSE)
 
 capre_non_ancestors(dag, outcome, observed_only = TRUE)
 
-capre_confounded_ancestors(dag, outcome)
+capre_confounded_ancestors(dag, outcome,
+  rule = c("adjustment", "latent_path"))
 
 capre_topological_order(dag, observed_only = FALSE)
 
@@ -70,6 +71,7 @@ capre_topological_order(dag, observed_only = FALSE)
   \item{outcome}{Name of the outcome node.}
   \item{observed_only}{Logical. Remove latent nodes from the returned names.
   Paths can still pass through latent nodes.}
+  \item{rule}{How \code{capre_confounded_ancestors} decides. See Details.}
   \item{x}{A \code{capre_dag_spec} object.}
   \item{...}{Ignored by \code{print}.}
 }
@@ -84,11 +86,66 @@ The parent and child queries return sorted character vectors of immediate
 neighbors. The ancestor and descendant queries return all nodes reachable
 upstream or downstream, excluding the starting node. \code{capre_non_ancestors}
 returns nodes other than the outcome and its ancestors.
-\code{capre_confounded_ancestors} returns observed outcome ancestors that
-share a latent ancestor reaching the outcome along a directed path that does
-not pass through outgoing edges of that ancestor (an unmeasured backdoor path).
-\code{capre_topological_order} returns node names with each parent before
-its children.
+\code{capre_confounded_ancestors} returns observed outcome ancestors whose
+effect on the outcome is confounded by a latent node. See Details for the two
+rules. \code{capre_topological_order} returns node names with each parent
+before its children.
+}
+\details{
+\code{capre_confounded_ancestors} offers two rules. Both consider only
+ancestors that have a latent ancestor of their own.
+
+\code{rule = "adjustment"} (the default) returns an ancestor when no set of
+observed nodes satisfies the adjustment criterion for its total effect on the
+outcome (Pearl 1995; Shpitser, VanderWeele and Robins 2010). The check uses
+the result that, when any valid adjustment set exists, the observed ancestors
+of the pair that are not descendants of a node on a causal path between them
+form one (VanderWeele and Shpitser 2011; van der Zander, Liskiewicz and
+Textor 2019). That set is tested by d-separation after removing the first
+edge of each causal path. This is the test used by \pkg{dagitty} (Textor et
+al. 2016), and the two agree.
+
+\code{rule = "latent_path"} returns an ancestor whenever one of its latent
+ancestors reaches the outcome along a directed path that avoids its outgoing
+edges, whether or not an observed node blocks that path. This was the only
+rule up to version 0.3.0. It returns every ancestor the adjustment rule
+returns and sometimes more. In \code{U -> a -> x -> y} with \code{U -> y} and
+\code{U} latent, it returns \code{a} and \code{x}, while the adjustment rule
+returns only \code{a}, because holding \code{a} fixed blocks the one backdoor
+path from \code{x}.
+
+An ancestor that the adjustment rule does not return has an effect that can
+be identified from the observed nodes. That does not mean a given fit used
+such a set: \code{\link{capre_fit_scm}} regresses each node on its graph
+parents, and an ancestor-gated predictor conditions on the observed outcome
+ancestors it was given. Shrier and Platt (2008) give an introduction to
+reading backdoor paths from a graph.
+}
+\references{
+Pearl, J. (1995). Causal diagrams for empirical research. \emph{Biometrika},
+82, 669--688. \doi{10.1093/biomet/82.4.669}.
+
+Shpitser, I., VanderWeele, T. J. and Robins, J. M. (2010). On the validity of
+covariate adjustment for estimating causal effects. In \emph{Proceedings of
+the 26th Conference on Uncertainty in Artificial Intelligence}.
+
+Shrier, I. and Platt, R. W. (2008). Reducing bias through directed acyclic
+graphs. \emph{BMC Medical Research Methodology}, 8, 70.
+\doi{10.1186/1471-2288-8-70}.
+
+Textor, J., van der Zander, B., Gilthorpe, M. S., Liskiewicz, M. and Ellison,
+G. T. H. (2016). Robust causal inference using directed acyclic graphs: the R
+package 'dagitty'. \emph{International Journal of Epidemiology}, 45,
+1887--1894. \doi{10.1093/ije/dyw341}.
+
+van der Zander, B., Liskiewicz, M. and Textor, J. (2019). Separators and
+adjustment sets in causal graphs: complete criteria and an algorithmic
+framework. \emph{Artificial Intelligence}, 270, 1--40.
+\doi{10.1016/j.artint.2018.12.006}.
+
+VanderWeele, T. J. and Shpitser, I. (2011). A new criterion for confounder
+selection. \emph{Biometrics}, 67, 1406--1413.
+\doi{10.1111/j.1541-0420.2011.01619.x}.
 }
 \examples{
 edges <- data.frame(from = c("turning", "tissue"), to = c("tissue", "injury"))
@@ -101,6 +158,9 @@ capre_descendants(g, "turning")
 g <- capre_dag_from_dagitty("dag { U [latent]; U -> labs; U -> m -> y; U -> y }")
 capre_non_ancestors(g, "y")
 capre_confounded_ancestors(g, "y")
+g_blocked <- capre_dag_from_dagitty("dag { U [latent]; U -> a -> x -> y; U -> y }")
+capre_confounded_ancestors(g_blocked, "y")
+capre_confounded_ancestors(g_blocked, "y", rule = "latent_path")
 g_quoted <- capre_dag_from_dagitty("dag { \"serum albumin\" -> injury }")
 capre_parents(g_quoted, "injury")
 capre_topological_order(g, observed_only = TRUE)

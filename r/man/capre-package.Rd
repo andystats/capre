@@ -77,6 +77,14 @@ classifiers through diverse counterfactual explanations. In \emph{Proceedings
 of the 2020 Conference on Fairness, Accountability, and Transparency},
 607--617. \doi{10.1145/3351095.3372850}.
 
+Pearl, J. (1995). Causal diagrams for empirical research. \emph{Biometrika},
+82, 669--688. \doi{10.1093/biomet/82.4.669}.
+
+Textor, J., van der Zander, B., Gilthorpe, M. S., Liskiewicz, M. and Ellison,
+G. T. H. (2016). Robust causal inference using directed acyclic graphs: the R
+package 'dagitty'. \emph{International Journal of Epidemiology}, 45,
+1887--1894. \doi{10.1093/ije/dyw341}.
+
 van der Laan, M. J., Polley, E. C. and Hubbard, A. E. (2007). Super learner.
 \emph{Statistical Applications in Genetics and Molecular Biology}, 6(1),
 Article 25. \doi{10.2202/1544-6115.1309}.

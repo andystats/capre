@@ -358,11 +358,36 @@ test_that("recourse extracts dispersion from the active predictive or causal ens
   expect_length(blocked$options, 0L)
 })
 
+test_that("the adjustment rule agrees with dagitty on fixed graphs", {
+  skip_if_not_installed("dagitty")
+  specs <- c(
+    "dag { U [latent]; U -> a -> x -> y; U -> y }",
+    "dag { U [latent]; U -> x -> m -> y; U -> m; w -> x; w -> y }",
+    "dag { U1 [latent]; U2 [latent]; U1 -> x; U1 -> c; U2 -> c; U2 -> y; c -> x; x -> y }",
+    "dag { U [latent]; x -> m -> y; x -> d; m -> d; U -> d; U -> w -> y; w -> x }",
+    "dag { U [latent]; U -> a; U -> b; a -> x; b -> y; x -> y; a -> y }"
+  )
+  for (txt in specs) {
+    g <- capre_dag_from_dagitty(txt)
+    flagged <- capre_confounded_ancestors(g, "y")
+    for (x in capre_ancestors(g, "y", observed_only = TRUE)) {
+      sets <- dagitty::adjustmentSets(dagitty::dagitty(txt), exposure = x, outcome = "y", effect = "total")
+      expect_identical(x %in% flagged, length(sets) == 0L, info = paste(txt, x))
+    }
+  }
+})
+
 test_that("backdoor confounding check, DAGitty validation, and seed = NULL behave as documented", {
   g_unconf <- capre_dag_from_dagitty("dag { U [pos=\"0,1\", latent]; U -> x -> y }")
   expect_equal(capre_confounded_ancestors(g_unconf, "y"), character(0))
   g_conf <- capre_dag_from_dagitty("dag { U [pos=\"0,1\", latent]; U -> x -> y; U -> y }")
   expect_equal(capre_confounded_ancestors(g_conf, "y"), "x")
+  g_blocked <- capre_dag_from_dagitty("dag { U [latent]; U -> a -> x -> y; U -> y }")
+  expect_equal(capre_confounded_ancestors(g_blocked, "y"), "a")
+  expect_equal(capre_confounded_ancestors(g_blocked, "y", rule = "latent_path"), c("a", "x"))
+  g_collider <- capre_dag_from_dagitty("dag { U1 [latent]; U2 [latent]; U1 -> x; U1 -> c; U2 -> c; U2 -> y; c -> x; x -> y }")
+  expect_equal(capre_confounded_ancestors(g_collider, "y"), c("c", "x"))
+  expect_error(capre_confounded_ancestors(g_conf, "y", rule = "other"), "should be one of")
   expect_error(capre_dag_from_dagitty("pdag { a -> b }"), "dag")
   expect_error(capre_dag_from_dagitty("dag { a -- b }"), "Undirected")
   expect_error(capre_dag_spec(data.frame(from = c("a", "b"), to = c("b", "a"))), "cycle")

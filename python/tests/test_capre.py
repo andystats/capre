@@ -90,6 +90,16 @@ class TestCapre(unittest.TestCase):
         self.assertEqual(unconf_dag.confounded_ancestors("y"), set())
         conf_dag = DAGSpec.from_dagitty('dag { U [pos="0,1", latent]; U -> x -> y; U -> y }')
         self.assertEqual(conf_dag.confounded_ancestors("y"), {"x"})
+        # An observed node on the only backdoor path identifies x by adjustment
+        blocked_dag = DAGSpec.from_dagitty("dag { U [latent]; U -> a -> x -> y; U -> y }")
+        self.assertEqual(blocked_dag.confounded_ancestors("y"), {"a"})
+        self.assertEqual(blocked_dag.confounded_ancestors("y", rule="latent_path"), {"a", "x"})
+        collider_dag = DAGSpec.from_dagitty(
+            "dag { U1 [latent]; U2 [latent]; U1 -> x; U1 -> c; U2 -> c; U2 -> y; c -> x; x -> y }"
+        )
+        self.assertEqual(collider_dag.confounded_ancestors("y"), {"c", "x"})
+        with self.assertRaises(ValueError):
+            conf_dag.confounded_ancestors("y", rule="other")
         with self.assertRaises(ValueError):
             DAGSpec.from_dagitty("dag { {a b} -> c }")
         with self.assertRaises(ValueError):

@@ -247,8 +247,69 @@ class DAGSpec:
             pool -= set(self.latent_nodes)
         return pool
 
-    def confounded_ancestors(self, outcome: str) -> Set[str]:
-        """Return observed outcome ancestors sharing a latent backdoor ancestor with `outcome`."""
+    def _reach(self, nodes: Sequence[str], up: bool = True) -> Set[str]:
+        step: Dict[str, List[str]] = {}
+        for u, v in self.edges:
+            if up:
+                step.setdefault(v, []).append(u)
+            else:
+                step.setdefault(u, []).append(v)
+        visited: Set[str] = set()
+        stack = list(nodes)
+        while stack:
+            cur = stack.pop()
+            if cur in visited:
+                continue
+            visited.add(cur)
+            stack.extend(step.get(cur, []))
+        return visited
+
+    def _d_separated(self, a: str, b: str, given: Set[str]) -> bool:
+        keep = self._reach([a, b, *given], up=True)
+        edges = [(u, v) for u, v in self.edges if u in keep and v in keep]
+        links: Dict[str, Set[str]] = {}
+        parents: Dict[str, List[str]] = {}
+        for u, v in edges:
+            links.setdefault(u, set()).add(v)
+            links.setdefault(v, set()).add(u)
+            parents.setdefault(v, []).append(u)
+        for ps in parents.values():
+            for p in ps:
+                links[p].update(q for q in ps if q != p)
+        visited: Set[str] = set()
+        stack = [a]
+        while stack:
+            cur = stack.pop()
+            if cur in visited or cur in given:
+                continue
+            if cur == b:
+                return False
+            visited.add(cur)
+            stack.extend(links.get(cur, ()))
+        return True
+
+    def _has_adjustment_set(self, x: str, outcome: str) -> bool:
+        causal = (self._reach([x], up=False) & self._reach([outcome], up=True)) - {x}
+        forbidden = {x, outcome} | set(self.latent_nodes) | self._reach(sorted(causal), up=False)
+        given = self._reach([x, outcome], up=True) - forbidden
+        cut_dag = DAGSpec(
+            nodes=self.nodes,
+            edges=tuple((u, v) for u, v in self.edges if not (u == x and v in causal)),
+            latent_nodes=self.latent_nodes,
+        )
+        return cut_dag._d_separated(x, outcome, given)
+
+    def confounded_ancestors(self, outcome: str, rule: str = "adjustment") -> Set[str]:
+        """Return observed outcome ancestors whose effect on `outcome` is confounded by a latent node.
+
+        With ``rule="adjustment"`` (the default) an ancestor is returned when no set of
+        observed nodes satisfies the adjustment criterion for its total effect on
+        `outcome`. With ``rule="latent_path"`` an ancestor is returned whenever a latent
+        ancestor of it reaches `outcome` along a directed path that avoids its outgoing
+        edges, whether or not an observed node blocks that path.
+        """
+        if rule not in ("adjustment", "latent_path"):
+            raise ValueError(f"Unsupported rule {rule!r}; expected 'adjustment' or 'latent_path'.")
         obs_anc = self.ancestors(outcome, observed_only=True)
         if not self.latent_nodes or not obs_anc:
             return set()
@@ -256,6 +317,10 @@ class DAGSpec:
         for x in obs_anc:
             x_latents = self.ancestors(x, observed_only=False) & set(self.latent_nodes)
             if not x_latents:
+                continue
+            if rule == "adjustment":
+                if not self._has_adjustment_set(x, outcome):
+                    flagged.add(x)
                 continue
             cut_dag = DAGSpec(
                 nodes=self.nodes,

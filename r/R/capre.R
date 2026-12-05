@@ -313,16 +313,54 @@ capre_non_ancestors <- function(dag, outcome, observed_only = TRUE) {
   .sort_chr(pool)
 }
 
-capre_confounded_ancestors <- function(dag, outcome) {
+.reach <- function(step, nodes) {
+  seen <- unique(nodes)
+  frontier <- seen
+  while (length(frontier) > 0L) {
+    frontier <- setdiff(unlist(step[frontier], use.names = FALSE), seen)
+    seen <- c(seen, frontier)
+  }
+  seen
+}
+
+.d_separated <- function(edges, a, b, given) {
+  keep <- .reach(split(edges$from, edges$to), c(a, b, given))
+  edges <- edges[edges$from %in% keep & edges$to %in% keep, , drop = FALSE]
+  parents <- split(edges$from, edges$to)
+  married <- lapply(parents[lengths(parents) > 1L], function(ps) {
+    cbind(rep(ps, each = length(ps)), rep(ps, times = length(ps)))
+  })
+  pairs <- rbind(cbind(edges$from, edges$to), do.call(rbind, married))
+  pairs <- pairs[!(pairs[, 1L] %in% given | pairs[, 2L] %in% given), , drop = FALSE]
+  links <- split(c(pairs[, 1L], pairs[, 2L]), c(pairs[, 2L], pairs[, 1L]))
+  !(b %in% .reach(links, a))
+}
+
+.has_adjustment_set <- function(edges, latent_nodes, x, outcome) {
+  up <- split(edges$from, edges$to)
+  down <- split(edges$to, edges$from)
+  causal <- setdiff(intersect(.reach(down, x), .reach(up, outcome)), x)
+  forbidden <- c(x, outcome, latent_nodes, .reach(down, causal))
+  given <- setdiff(.reach(up, c(x, outcome)), forbidden)
+  edges_cut <- edges[!(edges$from == x & edges$to %in% causal), , drop = FALSE]
+  .d_separated(edges_cut, x, outcome, given)
+}
+
+capre_confounded_ancestors <- function(dag, outcome, rule = c("adjustment", "latent_path")) {
+  rule <- match.arg(rule)
   obs_anc <- capre_ancestors(dag, outcome, observed_only = TRUE)
   if (!length(dag$latent_nodes) || !length(obs_anc)) return(character(0))
+  up <- split(dag$edges$from, dag$edges$to)
   flagged <- character(0)
   for (x in obs_anc) {
-    x_lat <- intersect(capre_ancestors(dag, x, observed_only = FALSE), dag$latent_nodes)
+    x_lat <- intersect(.reach(up, x), dag$latent_nodes)
     if (!length(x_lat)) next
-    dag_cut <- dag
-    dag_cut$edges <- dag$edges[dag$edges$from != x, , drop = FALSE]
-    out_lat_cut <- intersect(capre_ancestors(dag_cut, outcome, observed_only = FALSE), dag$latent_nodes)
+    if (rule == "adjustment") {
+      if (!.has_adjustment_set(dag$edges, dag$latent_nodes, x, outcome)) flagged <- c(flagged, x)
+      next
+    }
+    edges_cut <- dag$edges[dag$edges$from != x, , drop = FALSE]
+    out_lat_cut <- intersect(.reach(split(edges_cut$from, edges_cut$to), outcome), dag$latent_nodes)
     if (length(intersect(x_lat, out_lat_cut)) > 0L) flagged <- c(flagged, x)
   }
   .sort_chr(flagged)

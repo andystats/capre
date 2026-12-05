@@ -114,7 +114,8 @@ elements:
   \item{\code{rejected_non_ancestors}}{Character vector of excluded
   non-ancestor features in gated modes.}
   \item{\code{confounded_ancestors}}{Character vector of observed outcome
-  ancestors sharing an unmeasured backdoor path with the outcome.}
+  ancestors whose effect on the outcome cannot be identified by adjusting for
+  observed nodes, from \code{\link{capre_confounded_ancestors}}.}
   \item{\code{causal_shap_attributions}}{Named list of local interventional
   Causal Shapley attributions.}
   \item{\code{options}}{List of candidate counterfactual bundles (possibly

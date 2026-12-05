@@ -331,7 +331,7 @@ capre_topological_order(d$dag, observed_only = TRUE)</code></pre>
 
       <h3>Confounded ancestors.</h3>
       <p>
-        <code>capre_confounded_ancestors()</code> flags any measured outcome ancestor that shares a latent common cause with the outcome along a backdoor path.
+        <code>capre_confounded_ancestors()</code> flags a measured outcome ancestor when a latent common cause opens a backdoor path to the outcome that no set of measured variables can block.
       </p>
 <div class="code-pair">
 <pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>capre_confounded_ancestors(d$dag, &quot;loan_default&quot;)</code></pre>
