@@ -2,7 +2,7 @@
 
 Demonstrates how DAG ancestor gating, spline SCM propagation, convex disutility bounds,
 and CapreSuperLearner inter-learner dispersion (`sigma_MD`) shrink King and Zeng's (2006)
-counterfactual model dependence on credit-underwriting recourse.
+counterfactual model dependence on cash-flow credit underwriting recourse.
 """
 
 from __future__ import annotations
@@ -25,9 +25,9 @@ from capre import (
 
 
 def main() -> None:
-    demo = make_credit_default_demo(n=1200, gamma_u=1.0, seed=2026)
-    train_df = demo.df.iloc[:850].reset_index(drop=True)
-    test_df = demo.df.iloc[850:].reset_index(drop=True)
+    demo = make_credit_default_demo(n=2000, gamma_u=1.0, seed=2026)
+    train_df = demo.df.iloc[:1500].reset_index(drop=True)
+    test_df = demo.df.iloc[1500:].reset_index(drop=True)
 
     sl_full = CapreSuperLearner(
         feature_columns=demo.feature_columns,
@@ -65,7 +65,7 @@ def main() -> None:
     # Compare model-dependence dispersion across 40 flagged test applicants:
     # (a) Unconstrained off-manifold shortcut vs (b) CAPRE conservative SuperLearner plan
     p_test = sl_anc.predict_risk(test_df)
-    flagged = test_df.loc[p_test > tau + 0.12].iloc[:40].reset_index(drop=True)
+    flagged = test_df.loc[p_test > tau + 0.08].iloc[:40].reset_index(drop=True)
     ov_anc = MahalanobisOverlapIndex(demo.ancestor_columns).fit(train_df)
 
     unpriced_md, unpriced_ess = [], []
@@ -74,7 +74,7 @@ def main() -> None:
         row = flagged.iloc[i]
         r_unp = explainer.explain(row, threshold=tau, budget=5.0, mode="flat_unpriced")
         r_cap = explainer.explain(
-            row, threshold=tau, budget=5.0, mode="causal_priced", lambda_md=0.5, min_overlap_ess=10.0
+            row, threshold=tau, budget=5.0, mode="causal_priced", lambda_md=0.5, min_overlap_ess=15.0
         )
         if r_unp.options:
             st_df = pd.DataFrame([r_unp.options[0].propagated_state])
@@ -95,21 +95,21 @@ def main() -> None:
 
 King and Zeng (*Political Analysis* 2006) showed that functional forms with nearly identical in-distribution fit diverge sharply when queried at off-manifold counterfactuals. `capre` combines external structural constraints (`DAGSpec`, spline `LinearStructuralModel`, convex `PriceTable`) with cross-validated `CapreSuperLearner` dispersion ($`\\sigma_{{\\mathrm{{MD}}}}`$) and Mahalanobis Kish Effective Sample Size (`overlap_ess`).
 
-## 1. Cross-Validated `CapreSuperLearner` Weights on Credit Ancestors
+## 1. Cross-Validated `CapreSuperLearner` Weights on Credit Ancestors (`n = 1500` Training Applicants)
 
 | Candidate Learner | Simplex Weight | 5-Fold CV Log-Loss |
 | :--- | :---: | :---: |
 {weights_rows}
 | **SuperLearner Ensemble** | **1.000** | **{sl_anc.cv_logloss_['superlearner']:.4f}** |
 
-## 2. Empirical Reduction in Model Disagreement and Off-Support Extrapolation (`n = 40` Flagged Applicants)
+## 2. Empirical Reduction in Model Disagreement and Off-Support Extrapolation (`n = 40` Flagged Applicants, $`\\tau^* = {tau:.3f}`$)
 
 | Counterfactual Regime | Returned Options | Mean Inter-Learner SD ($`\\sigma_{{\\mathrm{{MD}}}}`$) | Median 6-Ancestor Kish `ESS` |
 | :--- | :---: | :---: | :---: |
 | Unstructured `flat_unpriced` (8 features, no DAG) | `{len(unpriced_md)}/{len(flagged)}` | {float(np.mean(unpriced_md)):.4f} | {float(np.median(unpriced_ess)):.1f} |
 | Conservative `CAPRE` (`lambda_md = 0.5`, spline SCM) | `{len(capre_md)}/{len(flagged)}` | {float(np.mean(capre_md)):.4f} | {float(np.median(capre_ess)):.1f} |
 
-Enforcing $`\\hat{{p}}_{{\\mathrm{{SL}}}}(x') + \\lambda_{{\\mathrm{{MD}}}} \\sigma_{{\\mathrm{{MD}}}}(x') \\le \\tau^*`$ alongside `min_overlap_ess = 10.0` rejects counterfactuals that rely on single-learner extrapolation outside historical underwriting support.
+Enforcing $`\\hat{{p}}_{{\\mathrm{{SL}}}}(x') + \\lambda_{{\\mathrm{{MD}}}} \\sigma_{{\\mathrm{{MD}}}}(x') \\le \\tau^*`$ alongside `min_overlap_ess = 15.0` rejects counterfactuals that rely on single-learner extrapolation outside historical underwriting support.
 """
     out_path = HERE / "v02_superlearner_model_dependence.md"
     out_path.write_text(md, encoding="utf-8")

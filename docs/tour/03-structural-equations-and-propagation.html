@@ -36,7 +36,7 @@
     <section class="reading section" id="fitting">
       <h2>Fitting structural equations on observed parents.</h2>
       <p>
-        <code>capre_fit_scm()</code> walks the causal graph in topological order and fits one regression equation for each observed feature that has at least one observed parent. Root features (such as <code>auto_paydown_usd</code> or <code>hard_inquiries_12m</code>) store their training mean and observed bounds so baseline states and clipping stay consistent.
+        <code>capre_fit_scm()</code> walks the causal graph in topological order and fits one regression equation for each observed feature that has at least one observed parent. Root features (such as <code>auto_paydown_usd</code> or <code>overdraft_alerts_12m</code>) store their training mean and observed bounds so baseline states and clipping stay consistent.
       </p>
       <p>
         Two regression engines are built in: <code>method = &quot;ridge&quot;</code> (the default linear structural equations with L2 penalty <code>ridge_lambda = 1e-3</code>) and <code>method = &quot;spline&quot;</code> (additive natural cubic splines via <code>splines::ns</code> with interior knots at the 33rd and 67th percentiles).
@@ -44,7 +44,7 @@
 <div class="code-pair">
 <pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>library(capre)
 d &lt;- capre_credit_demo_data()
-train &lt;- d$df[1:750, ]
+train &lt;- d$df[seq_len(1500), ]
 
 scm_ridge  &lt;- capre_fit_scm(d$dag, train, &quot;loan_default&quot;, method = &quot;ridge&quot;)
 scm_spline &lt;- capre_fit_scm(d$dag, train, &quot;loan_default&quot;, method = &quot;spline&quot;)
@@ -63,17 +63,17 @@ $cushion_months
 [1] &quot;extra_work_hours&quot;     &quot;revolving_util_pct&quot;   &quot;savings_transfer_usd&quot;
 
 auto_paydown_usd extra_work_hours
-         -0.0962          -1.6049
+         -0.1009          -1.1975
     extra_work_hours   revolving_util_pct savings_transfer_usd
-              0.1089              -0.0477               0.0074</pre>
+              0.1119              -0.0454               0.0077</pre>
 </div>
 
       <p>
-        Look closely at those two sets of parents. Because none of the three cash-flow levers is confounded by <code>U_distress</code>, regressing <code>revolving_util_pct</code> on <code>auto_paydown_usd</code> and <code>extra_work_hours</code> estimates an unconfounded average slope. In the second equation, <code>cushion_months</code> conditions on <code>revolving_util_pct</code> (which carries <code>U_distress</code>), so the apparent utilization-to-cushion slope (<code>-0.0477</code>) picks up part of the shared distress channel alongside the true <code>-0.026</code> structural coefficient.
+        Look closely at those two sets of parents. Because none of the three cash-flow levers is confounded by <code>U_distress</code>, regressing <code>revolving_util_pct</code> on <code>auto_paydown_usd</code> and <code>extra_work_hours</code> estimates an unconfounded average slope. In the second equation, <code>cushion_months</code> conditions on <code>revolving_util_pct</code> (which carries <code>U_distress</code>), so the apparent utilization-to-cushion slope (<code>-0.0454</code>) picks up part of the shared distress channel alongside the true <code>-0.026</code> structural coefficient.
       </p>
       <h3>Linear versus spline structural equations.</h3>
       <p>
-        <code>capre_predict_node(scm, col, state_list)</code> evaluates <math><mrow><msub><mover><mi>g</mi><mo stretchy="false">^</mo></mover><mi>M</mi></msub><mrow><mo form="prefix" stretchy="false">(</mo><msub><mi>x</mi><mrow><mtext mathvariant="normal">Pa</mtext><mo form="prefix" stretchy="false">(</mo><mi>M</mi><mo form="postfix" stretchy="false">)</mo></mrow></msub><mo form="postfix" stretchy="false">)</mo></mrow></mrow></math> at any grid of parent values. Use it to compare how <code>ridge</code> and <code>spline</code> approximate the diminishing-returns <code>tanh</code> curve linking monthly card paydown to revolving utilization.
+        <code>capre_predict_node(scm, col, state_list)</code> evaluates <math><mrow><msub><mover><mi>g</mi><mo stretchy="false">^</mo></mover><mi>M</mi></msub><mrow><mo form="prefix" stretchy="false">(</mo><msub><mi>x</mi><mrow><mtext mathvariant="normal">Pa</mtext><mo form="prefix" stretchy="false">(</mo><mi>M</mi><mo form="postfix" stretchy="false">)</mo></mrow></msub><mo form="postfix" stretchy="false">)</mo></mrow></mrow></math> at any grid of parent values. Use it to compare how <code>ridge</code> and <code>spline</code> approximate the diminishing-returns <code>tanh</code> curve linking monthly card paydown to revolving utilization across the 1,500 training borrowers.
       </p>
 <div class="code-pair">
 <pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>grid_pay &lt;- data.frame(
@@ -87,15 +87,15 @@ data.frame(
   truth   = round(54 - 20 * tanh((grid_pay$auto_paydown_usd - 180) / 145), 2)
 )</code></pre>
 <pre class="code-output" tabindex="0" role="region" aria-label="Printed output">  paydown ridge spline truth
-1       0 70.90  67.53 70.92
-2     150 56.47  58.49 58.08
-3     300 42.04  39.33 40.42
-4     450 27.62  36.67 34.94
-5     600 13.19  42.16 34.12</pre>
+1       0 71.92  70.44 70.92
+2     150 56.78  57.89 58.08
+3     300 41.64  39.69 40.42
+4     450 26.50  34.60 34.94
+5     600 11.36  35.83 34.12</pre>
 </div>
 
       <p>
-        Between <code>$0</code> and <code>$300</code>, both fits track the drop from roughly <code>70%</code> utilization to <code>40%</code>. Above <code>$300</code>, the true <code>tanh</code> curve levels off around <code>34%</code>, whereas <code>ridge</code> keeps extrapolating a straight line down to <code>13.19%</code>. On an applicant like row 764 (who already pays <code>$335/mo</code>), <code>spline</code> recognizes that extra card paydown yields modest further utilization relief compared with building savings or adding work hours.
+        Between <code>$0</code> and <code>$300</code>, both fits track the drop from roughly <code>71%</code> utilization to <code>40%</code>. Above <code>$300</code>, the true <code>tanh</code> curve levels off around <code>34%</code>, which <code>spline</code> recovers within less than two percentage points (<code>34.60%</code> at <code>$450</code> and <code>35.83%</code> at <code>$600</code>), whereas <code>ridge</code> keeps extrapolating a straight line down to <code>11.36%</code>.
       </p>
     </section>
 
@@ -115,18 +115,18 @@ data.frame(
 </figure>
 
       <p>
-        Apply a three-lever cash-flow bundle to applicant 764 and verify both propagation and exact residual preservation on <code>revolving_util_pct</code> and <code>cushion_months</code>.
+        Apply a three-lever cash-flow bundle to applicant 1739 and verify both propagation and exact residual preservation on <code>revolving_util_pct</code> and <code>cushion_months</code>.
       </p>
 <div class="code-pair">
-<pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>app &lt;- d$df[764, d$feature_columns]
+<pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>app &lt;- d$df[1739, d$feature_columns]
 cf &lt;- capre_intervene(
   scm_spline,
   app,
-  c(auto_paydown_usd = 450, savings_transfer_usd = 175, extra_work_hours = 3)
+  c(auto_paydown_usd = 300, savings_transfer_usd = 275, extra_work_hours = 8)
 )
 round(rbind(factual = unlist(app), intervened = unlist(cf))[
   , c(&quot;auto_paydown_usd&quot;, &quot;savings_transfer_usd&quot;, &quot;extra_work_hours&quot;,
-      &quot;revolving_util_pct&quot;, &quot;cushion_months&quot;, &quot;hard_inquiries_12m&quot;)
+      &quot;revolving_util_pct&quot;, &quot;cushion_months&quot;, &quot;overdraft_alerts_12m&quot;)
 ], 3)
 
 res_before &lt;- c(
@@ -137,25 +137,25 @@ res_after &lt;- c(
   util    = cf$revolving_util_pct - capre_predict_node(scm_spline, &quot;revolving_util_pct&quot;, cf),
   cushion = cf$cushion_months - capre_predict_node(scm_spline, &quot;cushion_months&quot;, cf)
 )
-round(rbind(residual_before = res_before, residual_after = res_after), 6)</code></pre>
+round(rbind(residual_before = res_before, residual_after = res_after), 4)</code></pre>
 <pre class="code-output" tabindex="0" role="region" aria-label="Printed output">           auto_paydown_usd savings_transfer_usd extra_work_hours
-factual                 335                   53                0
-intervened              450                  175                3
-           revolving_util_pct cushion_months hard_inquiries_12m
-factual                49.200          0.754                  7
-intervened             43.204          2.227                  7
-                    util   cushion
-residual_before 5.814256 -0.718614
-residual_after  5.814256 -0.718614</pre>
+factual                 180                  162                5
+intervened              300                  275                8
+           revolving_util_pct cushion_months overdraft_alerts_12m
+factual                 69.81           1.71                   12
+intervened              52.32           3.68                   12
+                 util cushion
+residual_before 17.84 -0.1611
+residual_after  17.84 -0.1611</pre>
 </div>
 
       <p>
         Three details are worth checking in that printout:
       </p>
       <ul class="tour-list">
-        <li><strong>Two-stage mediation runs in order.</strong> <code>revolving_util_pct</code> updates first (dropping from <code>49.20%</code> to <code>43.20%</code>), and <code>cushion_months</code> then incorporates both the higher savings transfer, the 3 extra work hours, and the newly lowered utilization (rising from <code>0.754</code> to <code>2.227</code> months).</li>
-        <li><strong>Individual residuals hold to six decimals.</strong> Applicant 764 carries <code>+5.814</code> percentage points more utilization and <code>-0.719</code> fewer months of cushion than peers with the same upstream inputs, and both individual offsets remain intact after the intervention.</li>
-        <li><strong>Recording counts stay untouched.</strong> <code>hard_inquiries_12m</code> remains at <code>7</code> because it is not a descendant of any intervened lever.</li>
+        <li><strong>Two-stage mediation runs in order.</strong> <code>revolving_util_pct</code> updates first (dropping from <code>69.81%</code> to <code>52.32%</code>), and <code>cushion_months</code> then incorporates the higher savings transfer, the 3 additional work hours, and the newly lowered utilization (rising from <code>1.71</code> to <code>3.68</code> months).</li>
+        <li><strong>Individual residuals stay intact.</strong> Applicant 1739 carries <code>+17.84</code> percentage points higher utilization and <code>-0.1611</code> fewer months of cushion than training peers with the same upstream inputs, and both individual offsets hold before and after the intervention.</li>
+        <li><strong>Overdraft alerts stay untouched.</strong> <code>overdraft_alerts_12m</code> remains at <code>12</code> because it is not a descendant of any intervened lever.</li>
       </ul>
 
       <h3>Clipping to observed training bounds.</h3>
@@ -177,13 +177,13 @@ cf_noclip &lt;- capre_intervene(scm_ridge, low_util_app,
                              clip_to_observed = FALSE)
 round(c(clipped = cf_clip$revolving_util_pct, unclipped = cf_noclip$revolving_util_pct), 3)</code></pre>
 <pre class="code-output" tabindex="0" role="region" aria-label="Printed output">$revolving_util_pct
-[1]  3.14 99.00
+[1]  2 99
 
 $cushion_months
-[1] 0.000 6.195
+[1] 0.000 7.549
 
   clipped unclipped
-     3.14    -70.58</pre>
+     2.00    -60.69</pre>
 </div>
 
       <div class="tour-note">
@@ -195,10 +195,10 @@ $cushion_months
     <section class="reading section" id="shap">
       <h2>Local Interventional Causal Shapley attributions.</h2>
       <p>
-        Standard feature attributions evaluate a prediction model by changing one column at a time while holding downstream mediators fixed, or by conditioning on correlated proxies. Under our credit graph, that gives heavy credit to <code>overdraft_alerts_12m</code> and starves upstream levers like <code>extra_work_hours</code> that act strictly through mediators.
+        Standard feature attributions evaluate a default risk score by changing one column at a time while holding downstream mediators fixed, or by conditioning on correlated proxies. Under our credit graph, that credits <code>overdraft_alerts_12m</code> and starves upstream levers like <code>extra_work_hours</code> that act strictly through mediators.
       </p>
       <p>
-        <code>capre_causal_shap_local()</code> instead samples topological orderings over observed outcome ancestors, fixes each coalition of ancestors to the applicant's factual values on up to 64 background training rows via <code>capre_intervene()</code>, and averages the marginal change in predicted risk across <code>n_orders</code> orderings.
+        <code>capre_causal_shap_local()</code> instead samples topological orderings over observed outcome ancestors, fixes each coalition of ancestors to the applicant's factual values on up to 64 background training rows via <code>capre_intervene()</code>, and averages the marginal change in predicted default risk across <code>n_orders</code> orderings.
       </p>
 <div class="code-pair">
 <pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>fit_flat &lt;- glm(loan_default ~ ., data = train, family = binomial())
@@ -215,39 +215,39 @@ cshap &lt;- capre_causal_shap_local(
 )
 round(cshap, 4)</code></pre>
 <pre class="code-output" tabindex="0" role="region" aria-label="Printed output">    auto_paydown_usd savings_transfer_usd     extra_work_hours
-             -0.2374               0.0539               0.0855
+             -0.0075              -0.0023              -0.0147
 credit_history_years   revolving_util_pct       cushion_months
-              0.0088              -0.0182               0.1406
+              0.0127               0.0425              -0.0037
   hard_inquiries_12m overdraft_alerts_12m
               0.0000               0.0000</pre>
 </div>
 
       <p>
-        Even though <code>pred_flat</code> comes from the naive all-feature logistic model that gave <code>overdraft_alerts_12m</code> a significant positive slope in <a href="./01-demo-data-and-graph.html#trap">Part 1</a>, <code>capre_causal_shap_local()</code> assigns exact <code>0.0000</code> attribution to both <code>hard_inquiries_12m</code> and <code>overdraft_alerts_12m</code> because neither is an ancestor of <code>loan_default</code>.
+        Even though <code>pred_flat</code> comes from the all-feature logistic model that gave both <code>hard_inquiries_12m</code> and <code>overdraft_alerts_12m</code> positive slopes in <a href="./01-demo-data-and-graph.html#trap">Part 1</a>, <code>capre_causal_shap_local()</code> assigns exact <code>0.0000</code> attribution to both counts because neither is an ancestor of <code>loan_default</code>.
       </p>
       <p>
-        At the same time, applicant 764's thin reserve (<code>cushion_months = 0.754</code>, <code>+0.1406</code>), zero extra work hours (<code>+0.0855</code>) and low monthly savings transfer (<code>$53</code>, <code>+0.0539</code>) stand out as the positive drivers pushing risk above the background cohort, whereas their already high monthly paydown (<code>$335</code>, <code>-0.2374</code>) is pulling risk down. Inside <code>capre_explain(..., mode = &quot;causal_priced&quot;)</code>, positive Causal-SHAP attributions per unit of price help prioritize candidate levers for multi-lever bundles (<a href="./05-searching-for-recourse.html">Part 5</a>).
+        At the same time, applicant 1739's elevated utilization (<code>revolving_util_pct = 69.81%</code>, <code>+0.0425</code>) and short credit file (<code>credit_history_years = 1.3</code>, <code>+0.0127</code>) stand out as the positive drivers raising predicted default risk above the background cohort, whereas their <code>5</code> extra weekly work hours (<code>-0.0147</code>) already pull risk slightly down.
       </p>
     </section>
 
     <section class="reading section" id="try">
       <h2>Try it.</h2>
       <ol class="tour-list">
-        <li>Call <code>capre_intervene(scm_spline, app, c(extra_work_hours = 4))</code> and compare it with <code>capre_intervene(scm_spline, app, c(savings_transfer_usd = 175))</code>. Why does adding work hours move both <code>revolving_util_pct</code> and <code>cushion_months</code>, whereas raising savings moves only <code>cushion_months</code>?</li>
-        <li>Call <code>capre_intervene(scm_spline, app, c(hard_inquiries_12m = 0))</code> with <code>ancestors_only = TRUE</code> and <code>ancestors_only = FALSE</code>. Do any other columns move in either call?</li>
-        <li>Why is <code>cshap[&quot;auto_paydown_usd&quot;]</code> negative (<code>-0.2374</code>) on applicant 764 while <code>cshap[&quot;savings_transfer_usd&quot;]</code> and <code>cshap[&quot;extra_work_hours&quot;]</code> are positive?</li>
+        <li>Call <code>capre_intervene(scm_spline, app, c(extra_work_hours = 9))</code> and compare it with <code>capre_intervene(scm_spline, app, c(savings_transfer_usd = 275))</code>. Why does adding work hours move both <code>revolving_util_pct</code> and <code>cushion_months</code>, whereas raising savings moves only <code>cushion_months</code>?</li>
+        <li>Call <code>capre_intervene(scm_spline, app, c(overdraft_alerts_12m = 0))</code> with <code>ancestors_only = TRUE</code> and <code>ancestors_only = FALSE</code>. Do any other columns move in either call?</li>
+        <li>Why is <code>cshap[&quot;extra_work_hours&quot;]</code> negative (<code>-0.0147</code>) on applicant 1739 while <code>cshap[&quot;revolving_util_pct&quot;]</code> is positive (<code>+0.0425</code>)?</li>
       </ol>
       <details>
         <summary>Answers</summary>
         <div class="detail-body">
           <p>
-            <strong>1.</strong> In <code>d$dag</code>, <code>extra_work_hours</code> has arrows into both <code>revolving_util_pct</code> (<code>49.20%</code> down to <code>42.53%</code>) and <code>cushion_months</code> (<code>0.754</code> up to <code>1.481</code>, aided further by the utilization drop). <code>savings_transfer_usd</code> points only into <code>cushion_months</code> (<code>0.754</code> up to <code>1.659</code>), leaving <code>revolving_util_pct</code> at <code>49.20%</code>.
+            <strong>1.</strong> In <code>d$dag</code>, <code>extra_work_hours</code> has arrows into both <code>revolving_util_pct</code> (<code>69.81%</code> down to <code>64.94%</code>) and <code>cushion_months</code> (<code>1.710</code> up to <code>2.444</code>, aided further by the utilization drop). <code>savings_transfer_usd</code> points only into <code>cushion_months</code> (<code>1.710</code> up to <code>2.569</code>), leaving <code>revolving_util_pct</code> at <code>69.81%</code>.
           </p>
           <p>
-            <strong>2.</strong> Only <code>hard_inquiries_12m</code> itself changes to <code>0</code> in both calls; every other column stays identical because <code>hard_inquiries_12m</code> is a sink with zero children in <code>d$dag</code>.
+            <strong>2.</strong> Only <code>overdraft_alerts_12m</code> itself changes to <code>0</code> in both calls; every other column stays identical because <code>overdraft_alerts_12m</code> is a sink with zero children in <code>d$dag</code>.
           </p>
           <p>
-            <strong>3.</strong> Causal Shapley compares fixing each ancestor to applicant 764's factual level against background training borrowers. Applicant 764 pays <code>$335/mo</code> toward card principal (well above the cohort average of <code>$180</code>), which lowers predicted risk relative to background peers, whereas their <code>$53/mo</code> savings transfer and <code>0</code> extra hours sit below cohort averages and elevate risk.
+            <strong>3.</strong> Causal Shapley compares fixing each ancestor to applicant 1739's factual level against background training borrowers. Applicant 1739 already works <code>5</code> extra weekly hours (above the cohort mean of <code>3.5</code>), which lowers predicted risk relative to background peers, whereas their <code>69.81%</code> card utilization sits well above the <code>54%</code> cohort center and raises risk.
           </p>
         </div>
       </details>

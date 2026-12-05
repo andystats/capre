@@ -8,7 +8,7 @@ depend on latent cash-flow fragility. Each row represents one simulated loan
 application.
 }
 \usage{
-capre_credit_demo_data(n = 800, gamma_u = 1.0, seed = 42)
+capre_credit_demo_data(n = 2000, gamma_u = 1.0, seed = 42)
 }
 \arguments{
   \item{n}{Positive integer number of simulated loan applications.}
@@ -66,7 +66,7 @@ The two 12-month recording counts are Poisson draws driven by \eqn{U}:
 \deqn{\mathrm{alerts} \sim \mathrm{Poisson}\{\exp(1.35 + 0.68\,U)\}}{overdraft_alerts_12m ~ Poisson(exp(1.35 + 0.68 U))}
 
 Twelve-month default is a Bernoulli draw with log odds
-\deqn{\mathrm{logit}\,\Pr(\mathrm{loan\_default} = 1) = -1.38 + 1.25\,\gamma_U\,U - 0.065\,(\mathrm{history} - 7.5) - 0.0026\,(\mathrm{paydown} - 180)}{logit P(loan_default = 1) = -1.38 + 1.25 gamma_u U - 0.065 (credit_history_years - 7.5) - 0.0026 (auto_paydown_usd - 180)}
+\deqn{\mathrm{logit}\,\Pr(\mathrm{loan\_default} = 1) = -4.36 + 1.25\,\gamma_U\,U - 0.065\,(\mathrm{history} - 7.5) - 0.0026\,(\mathrm{paydown} - 180)}{logit P(loan_default = 1) = -4.36 + 1.25 gamma_u U - 0.065 (credit_history_years - 7.5) - 0.0026 (auto_paydown_usd - 180)}
 \deqn{\qquad\qquad {} + 0.052\,(\mathrm{util} - 54) - 0.85\,(\mathrm{cushion} - 2.2)}{                             + 0.052 (util - 54) - 0.85 (cushion - 2.2)}
 where \eqn{\gamma_U}{gamma_u} is the \code{gamma_u} argument.
 }

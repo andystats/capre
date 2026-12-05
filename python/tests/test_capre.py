@@ -430,9 +430,12 @@ class TestCapre(unittest.TestCase):
         self.assertLess(float(diag["discriminator_5fold_auc"]), 0.65)
 
     def test_credit_default_demo_parity_and_four_modes(self) -> None:
-        demo = make_credit_default_demo(n=500, gamma_u=1.0, seed=42)
+        self.assertEqual(len(make_credit_default_demo().df), 2000)
+        demo = make_credit_default_demo(n=800, gamma_u=1.0, seed=42)
         self.assertEqual(demo.outcome, "loan_default")
-        self.assertEqual(len(demo.df), 500)
+        self.assertEqual(len(demo.df), 800)
+        self.assertTrue(pd.api.types.is_integer_dtype(demo.df["hard_inquiries_12m"]))
+        self.assertTrue(pd.api.types.is_integer_dtype(demo.df["overdraft_alerts_12m"]))
         self.assertEqual(list(demo.df.columns), [*demo.feature_columns, "loan_default"])
         self.assertEqual(demo.dag.latent_nodes, frozenset({"U_distress"}))
         self.assertEqual(
@@ -446,13 +449,13 @@ class TestCapre(unittest.TestCase):
         self.assertEqual(demo.price_table.domain_setup_costs, {"budget": 0.45})
         self.assertFalse(demo.price_table.get("revolving_util_pct").modifiable)
         self.assertFalse(demo.price_table.get("cushion_months").modifiable)
-        other = make_credit_default_demo(n=500, gamma_u=0.0, seed=42)
+        other = make_credit_default_demo(n=800, gamma_u=0.0, seed=42)
         pd.testing.assert_frame_equal(demo.df[list(demo.feature_columns)], other.df[list(demo.feature_columns)])
         self.assertFalse(demo.df["loan_default"].equals(other.df["loan_default"]))
         with self.assertRaises(ValueError):
             make_credit_default_demo(n=0)
 
-        tr = demo.df.iloc[:420].reset_index(drop=True)
+        tr = demo.df.iloc[:650].reset_index(drop=True)
         clf_all = LogisticRegression(max_iter=500).fit(tr[list(demo.feature_columns)], tr["loan_default"])
         clf_anc = LogisticRegression(max_iter=500).fit(tr[list(demo.ancestor_columns)], tr["loan_default"])
         scm = LinearStructuralModel(demo.dag, outcome="loan_default", method="spline").fit(tr)
@@ -466,10 +469,10 @@ class TestCapre(unittest.TestCase):
             dag=demo.dag,
             scm=scm,
         )
-        te = demo.df.iloc[420:].reset_index(drop=True)
+        te = demo.df.iloc[650:].reset_index(drop=True)
         p_anc = clf_anc.predict_proba(te[list(demo.ancestor_columns)])[:, 1]
-        hi_row = te.iloc[int(np.where((p_anc > 0.42) & (p_anc < 0.62))[0][0])]
-        res_c = expl.explain(hi_row, threshold=0.35, budget=5.0, mode="causal_priced")
+        hi_row = te.iloc[int(np.where((p_anc > 0.14) & (p_anc < 0.35))[0][0])]
+        res_c = expl.explain(hi_row, threshold=0.10, budget=5.0, mode="causal_priced")
         self.assertGreater(len(res_c.options), 0)
         for opt in res_c.options:
             self.assertTrue(set(opt.actions).isdisjoint({"hard_inquiries_12m", "overdraft_alerts_12m"}))

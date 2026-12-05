@@ -1,6 +1,6 @@
 # CAPRE instructor solutions
 
-Work in the instructor notebook from the workshop directory. Use the synthetic credit cohort for exercises 1 to 4. Open the oracle key in exercise 5. The cutoff is 0.45 and the effort budget is 3.5.
+Work in the instructor notebook from the workshop directory. Use the synthetic credit cohort for exercises 1 to 4. Open the oracle key in exercise 5. The default risk score cutoff is 0.18 and the effort budget is 3.5.
 
 ```{r setup}
 source("capre-exercise.R")
@@ -15,20 +15,20 @@ cohort <- read.csv(file.path(data_dir, "credit-underwriting-cohort.csv"))
 fit <- fit_workshop(cohort)
 stopifnot(nrow(cohort) == 600, nrow(fit$train) == 480,
           !any(fit$cases$applicant_id %in% fit$train$applicant_id))
-print(fit$cases[, c("applicant_id", "auto_paydown_usd", "savings_transfer_usd", "extra_work_hours", "hard_inquiries_12m")])
+print(fit$cases[, c("applicant_id", "auto_paydown_usd", "savings_transfer_usd", "extra_work_hours", "overdraft_alerts_12m")])
 print(setdiff(features, ancestors))
 print(rbind(all_eight = fit$full$weights, six_ancestors = fit$ancestor$weights))
 ```
 
-The first six eligible test IDs start with APP-0486. Both bureau inquiries and overdraft alerts leave the six-feature fit. Hidden cash-flow distress drives recording counts and default risk. The class flag uses four underwriting observations available before loan performance.
+The six flagged test IDs are APP-0486, APP-0517, APP-0556, APP-0559, APP-0584, and APP-0589, drawn from a 600-applicant cohort with a 9.8% default rate. Both overdraft alerts and hard inquiries leave the six-feature fit. Hidden cash-flow distress drives recording counts and default risk, while zero causal effect from alerts to default is set by construction.
 
 ## 2. Which edits buy a classifier flip?
 
-Search with all four modes before revealing any oracle values. For cost-only search, inspect the actual action names. Raise the directional proxy price from 0.08 to 2.40 and count the selected plans that still use a proxy.
+Search with all four modes before revealing any oracle values. For cost-only search, inspect the actual action names. Raise the directional proxy price from 0.08 to 1.60 and count the selected plans that still use a proxy.
 
 ```{r exercise2}
 pred <- predict_cases(fit)
-high <- predict_cases(fit, proxy_cost = 2.40)
+high <- predict_cases(fit, proxy_cost = 1.60)
 count_proxy <- function(p) {
   x <- subset(p$plans, mode == "flat_priced" & status == "flip")
   acts <- lapply(x$actions, jsonlite::fromJSON, simplifyVector = FALSE)
@@ -39,7 +39,7 @@ print(rbind(usual = count_proxy(pred), higher = count_proxy(high)))
 print(subset(pred$plans, mode == "flat_priced", c(applicant_id, actions)))
 ```
 
-At the supplied price, all five cost-only flips edit hard inquiries (APP-0522 starts below 0.45 on the eight-feature score). Raising the proxy slope to 2.40 exhausts the budget on steeper cuts and drops cost-only flips to two. Its causal path to default remains empty at either price.
+At price 0.08, all six cost-only flips edit overdraft alerts. Raising the proxy slope to 1.60 removes recording-count edits completely. The causal path from alerts to default remains empty at either price.
 
 ## 3. What does a shared banking session cost?
 
@@ -58,11 +58,11 @@ print(c(separate = sum(unit_costs), joint = joint, squared_radius = sum(z^2),
 stopifnot(abs(sum(unit_costs) - joint - 0.45) < 1e-8, abs(sum(z^2) + 0.45 - joint) < 1e-8)
 ```
 
-APP-0486 adds 200 USD in monthly principal paydown and 225 USD in monthly reserve transfers. The joint cost is 3.313, fitting inside the 3.5 budget. Separate sessions cost 3.763 because they charge a second 0.45 setup. The perturbed quote evaluates the same actions.
+APP-0486 adds 175 USD in monthly principal paydown and 200 USD in monthly reserve transfers. The joint cost is 2.908 versus 3.358 across two separate sessions because separate sessions charge a second 0.45 setup (on APP-0559, sharing the setup lowers effort from 3.763 to 3.313, fitting inside 3.5). The perturbed quote evaluates the same actions.
 
 ## 4. Does the class have support for this prediction?
 
-Compare the first factual profile, the propagated budget bundle, and a stress test that adds four training SDs to reserve cushion. Compute ensemble risk, dispersion, and Kish ESS over the same six columns. Compare the decision at penalties 0, 0.5, and 1.
+Compare the first factual profile, the propagated budget bundle, and a stress test that adds four training SDs to reserve cushion. Compute ensemble default risk score, dispersion, and Kish ESS over the same six columns. Compare the decision at penalties 0, 0.5, and 1.
 
 ```{r exercise4}
 state <- capre_intervene(fit$scm, row, bundle)
@@ -99,4 +99,4 @@ print(list(added = setdiff(paired$plans$applicant_id, graded$plans$applicant_id)
            removed = setdiff(graded$plans$applicant_id, paired$plans$applicant_id)))
 ```
 
-The proxy cut changes oracle risk by zero for every applicant. The prescribed budget bundle passes for four of six files (APP-0486, APP-0517, APP-0522 and APP-0584), while APP-0556 and APP-0559 cross below 0.10 at costs of 4.286 and 3.730, exceeding the 3.5 budget. Under `causal_priced`, three optimized flips (APP-0486, APP-0522 and APP-0584) qualify as budget-valid oracle recourse, whereas `flat_priced` achieves zero. Setting distress coupling to zero removes APP-0556 and adds APP-0589 while distress still enters inquiries, alerts and default.
+The proxy cut changes oracle risk by zero for every applicant. The prescribed budget bundle passes for four of six files (APP-0486, APP-0517, APP-0559 and APP-0584), while APP-0556 and APP-0589 cross below 0.06 at costs of 3.860 and 3.691, exceeding the 3.5 budget. Under `causal_priced`, three optimized flips (APP-0486, APP-0517 and APP-0584) qualify as budget-valid oracle recourse, whereas `flat_priced` achieves zero. Setting distress coupling to zero removes APP-0486, APP-0517, APP-0556 and APP-0559 while distress still enters overdraft alerts, inquiries and default.

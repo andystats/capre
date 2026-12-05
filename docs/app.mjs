@@ -111,7 +111,7 @@ function formatActions(actions) {
       case "hard_inquiries_12m":
         return `Inquiries \u2192 ${v.toFixed(0)}`;
       case "overdraft_alerts_12m":
-        return `App alerts \u2192 ${v.toFixed(0)}`;
+        return `Overdraft alerts \u2192 ${v.toFixed(0)}`;
       default:
         return `${k} \u2192 ${v.toFixed(1)}`;
     }
@@ -128,7 +128,7 @@ function initWardTable(data) {
   const buttons = Array.from(document.querySelectorAll("button[data-ward-mode]"));
   if (!tbody || !summaryEl) return;
 
-  const tau = Number(data.meta?.threshold_tau || 0.3562);
+  const tau = Number(data.meta?.threshold_tau || 0.1725);
   const focusBed = data.model_dependence_rays?.focus_bed || "File 04 \u00b7 Small-Business Loan";
   if (tauSpan) tauSpan.textContent = `${(tau * 100).toFixed(1)}%`;
 
@@ -234,10 +234,10 @@ function initWardTable(data) {
     const nInvalid = nProxy + nLocked;
     const notes = {
       observed: `All ${total} flagged applications sit above the ${(tau * 100).toFixed(1)}% underwriting cutoff, including Maya's File 04. Choose a search rule above to inspect what it proposes.`,
-      flat_unpriced: `${nFlipped} of ${total} scores cleared the cutoff; ${nLocked} rewrote locked utilization or reserve balances directly and ${nProxy} altered inquiry or alert counts.`,
-      flat_priced: `${nFlipped} of ${total} scores cleared the cutoff; ${nProxy} exploited inquiry or banking-alert shortcuts (including File 04)${showTruth ? `, clearing the true default cutoff on ${nOracleHelped} of ${total} files` : ""}.`,
+      flat_unpriced: `${nFlipped} of ${total} scores cleared the cutoff; ${nLocked} rewrote locked utilization or reserve balances directly and ${nProxy} altered inquiry or overdraft-alert counts.`,
+      flat_priced: `${nFlipped} of ${total} scores cleared the cutoff; ${nProxy} exploited inquiry or overdraft-alert shortcuts (including File 04)${showTruth ? `, clearing the true default cutoff on ${nOracleHelped} of ${total} files` : ""}.`,
       flat_locked_priced: `${nFlipped} of ${total} scores cleared the cutoff (${nInvalid} invalid edits). Holding utilization and liquid reserve fixed during search omits indirect balance-sheet relief.`,
-      causal_priced: `${nFlipped} of ${total} scores cleared the cutoff with ${nInvalid} shortcuts${showTruth ? `, clearing the true default cutoff within budget on ${nOracleHelped} of ${total} files (and lowering true risk on all ${total})` : " via principal paydown and reserve transfers"}.`
+      causal_priced: `${nFlipped} of ${total} scores cleared the cutoff with ${nInvalid} shortcuts${showTruth ? `, clearing the true default cutoff within budget on all ${nOracleHelped} of ${total} files` : " via principal paydown and reserve transfers"}.`
     };
     summaryEl.textContent = notes[currentMode] || "";
   };
@@ -273,11 +273,11 @@ function initInteractiveDAG() {
   const halfW = 72;
   const halfH = 19;
   const nodes = [
-    { id: "u_dist", label: "Cash-flow fragility (U)", x: 88, y: 204, pill: "Unmeasured common cause", trap: false, kind: "latent", desc: "Latent household or business cash-flow strain raises revolving utilization, drains liquid reserves, triggers rate-shopping inquiries and low-balance alerts, and directly elevates default risk." },
+    { id: "u_dist", label: "Cash-flow fragility (U)", x: 88, y: 204, pill: "Unmeasured common cause", trap: false, kind: "latent", desc: "Latent household or business cash-flow strain raises revolving utilization, drains liquid reserves, triggers rate-shopping inquiries and overdraft alerts, and directly elevates default risk." },
     { id: "budget", label: "Paydown & reserve", x: 276, y: 78, pill: "Causal lever · Shared setup", trap: false, kind: "lever", desc: "Automated monthly principal paydown and emergency-reserve transfers share one household budget setup cost, lowering revolving utilization and building liquid cushion." },
     { id: "hours", label: "Extra work hours", x: 276, y: 144, pill: "Causal lever · Rising effort", trap: false, kind: "lever", desc: "Verified overtime or secondary shift hours lower utilization and add liquid cushion, with steeper convex effort as weekly hours climb." },
     { id: "age", label: "Credit-file age", x: 276, y: 232, pill: "Causal factor · Calendar-locked", trap: false, kind: "locked", desc: "Age of the oldest credit line has a direct causal path to repayment stability, yet calendar history cannot be lengthened during underwriting review." },
-    { id: "proxy", label: "Inquiries & alerts", x: 276, y: 306, pill: "Recording count · Non-causal", trap: true, kind: "proxy", desc: "Twelve-month credit-bureau inquiries and banking-app low-balance alerts reflect cash-flow strain. Inexpensive to mute on paper, with zero causal path to loan default." },
+    { id: "proxy", label: "Inquiries & alerts", x: 276, y: 306, pill: "Recording count · Non-causal", trap: true, kind: "proxy", desc: "Twelve-month credit-bureau inquiries and banking-app overdraft alerts reflect cash-flow strain. Inexpensive to mute on paper, with zero causal path to loan default in this synthetic cohort." },
     { id: "med", label: "Utilization & reserve", x: 462, y: 134, pill: "Causal mediator · Auto-updated", trap: false, kind: "mediator", desc: "Revolving card utilization and liquid reserve months sit between upstream cash-flow actions and default. Locked against direct edits, updated automatically when paydown, transfers or work hours change." },
     { id: "def", label: "12m loan default", x: 578, y: 212, pill: "Underwriting outcome target", trap: false, kind: "outcome", desc: "Twelve-month loan default risk evaluated on upstream causal ancestors after propagating borrower cash-flow plans through the mediator equations." }
   ];
@@ -483,7 +483,8 @@ function initElasticSheet() {
   const gamma2 = 1.55;
   const kappa = 0.45;
   const proxyEffort = 0.55;
-  const needCausalDrop = 0.21;
+  const needCausalDrop = 0.11;
+  const mirageSlope = 0.131;
 
   // Four credit-recourse candidate routes for File 04, all at exact ruler distance 1.000 from x = (0, 0)
   const CANDIDATES = [
@@ -577,11 +578,12 @@ function initElasticSheet() {
     return { x: baseX + pullX, y: baseY + pullY };
   };
 
-  // Causal drop coefficients: when mediator propagation is off, overtime/reserve's mediated path (aV) vanishes
-  // and paydown retains only its direct principal-reduction component (0.125 vs 0.180)
+  // Causal drop coefficients calibrated to File 04's ~21% -> ~10% default scale (11 pp target):
+  // when mediator propagation is off, overtime/reserve's mediated path (aV) vanishes
+  // and paydown retains only its direct principal-reduction component (0.065 vs 0.096)
   const causalWeights = (medAlpha) => ({
-    aU: 0.125 + 0.055 * medAlpha,
-    aV: 0.20 * medAlpha
+    aU: 0.065 + 0.031 * medAlpha,
+    aV: 0.105 * medAlpha
   });
 
   const evaluateState = (u, v, stiff2, bud, medAlpha) => {
@@ -606,8 +608,8 @@ function initElasticSheet() {
     const setup = Math.abs(u) > 0.02 || posV > 0.02 ? kappa : 0;
     const effort = setup + varU + varV;
     const { aU, aV } = causalWeights(medAlpha);
-    const causalDrop = Math.min(0.38, aU * posU + aV * posV);
-    const obsMirageDrop = v < 0 ? Math.min(0.36, aU * posU + 0.25 * (-v)) : causalDrop;
+    const causalDrop = Math.min(0.20, aU * posU + aV * posV);
+    const obsMirageDrop = v < 0 ? Math.min(0.20, aU * posU + mirageSlope * (-v)) : causalDrop;
     const clearsCausal = causalDrop >= needCausalDrop;
     const isMirage = v < 0 && obsMirageDrop >= needCausalDrop && !clearsCausal;
     const withinBudget = effort <= bud && !usesNonCausal;
@@ -863,11 +865,11 @@ function initElasticSheet() {
     safeLabel.setAttribute("y", Math.max(44, safeLblPos.y).toFixed(1));
 
     // 3. Observational shortcut zone in v < 0
-    const vMirageZero = -needCausalDrop / 0.25;
+    const vMirageZero = -needCausalDrop / mirageSlope;
     const miragePoly = [[uMin, vMirageZero], [0, vMirageZero]];
     for (let s = 1; s <= 16; s++) {
       const u = (s / 16) * uCut;
-      const vReq = -(needCausalDrop - aU * u) / 0.25;
+      const vReq = -(needCausalDrop - aU * u) / mirageSlope;
       miragePoly.push([u, vReq]);
     }
     miragePoly.push([uCut, -0.02], [uCut, vMin], [uMin, vMin]);
@@ -1273,7 +1275,7 @@ function initElasticSheet() {
       setActivePreset(null);
       syncSheetUrl();
       wakePhysics();
-      announceState("Reset puck to baseline stay x");
+      announceState("Reset puck to baseline File 04 x");
     });
   }
 

@@ -1,21 +1,21 @@
 {
   "meta": {
-    "threshold_tau": 0.3562,
+    "threshold_tau": 0.1725,
     "budget_default": 5.0,
-    "n_train": 1000,
-    "n_test": 400,
+    "n_train": 1500,
+    "n_test": 500,
     "superlearner_weights_ancestors": {
-      "elastic_glm": 0.2955,
-      "additive_gam": 0.2701,
-      "hist_gbdt": 0.2124,
-      "regularized_rf": 0.222
+      "elastic_glm": 0.3228,
+      "additive_gam": 0.3306,
+      "hist_gbdt": 0.1756,
+      "regularized_rf": 0.1709
     },
     "superlearner_cv_logloss_ancestors": {
-      "elastic_glm": 0.36264,
-      "additive_gam": 0.36795,
-      "hist_gbdt": 0.37899,
-      "regularized_rf": 0.36876,
-      "superlearner": 0.35658
+      "elastic_glm": 0.17121,
+      "additive_gam": 0.17119,
+      "hist_gbdt": 0.19783,
+      "regularized_rf": 0.1884,
+      "superlearner": 0.17334
     }
   },
   "ward_patients": [
@@ -23,288 +23,56 @@
       "id": "F1",
       "bed_label": "File 01 \u00b7 Auto Refinance",
       "factual": {
-        "auto_paydown_usd": 169.0,
-        "savings_transfer_usd": 68.0,
+        "auto_paydown_usd": 111.0,
+        "savings_transfer_usd": 0.0,
         "extra_work_hours": 4.0,
-        "credit_history_years": 6.3,
-        "revolving_util_pct": 54.89,
-        "cushion_months": 1.43,
-        "hard_inquiries_12m": 8.0,
-        "overdraft_alerts_12m": 2.0
-      },
-      "model_risk_before": 0.4488,
-      "flat_risk_before": 0.4551,
-      "oracle_risk_before": 0.3936,
-      "modes": {
-        "flat_unpriced": {
-          "flipped": true,
-          "actions": {
-            "revolving_util_pct": 48.19
-          },
-          "model_risk_before": 0.4551,
-          "model_risk_after": 0.3517,
-          "oracle_risk_after": 0.2833,
-          "cost": 0.39,
-          "icer_per_10pp": 0.38,
-          "sigma_md": 0.0607,
-          "ess": 170.8,
-          "used_proxy": false,
-          "used_locked": true
-        },
-        "flat_priced": {
-          "flipped": true,
-          "actions": {
-            "hard_inquiries_12m": 5.0
-          },
-          "model_risk_before": 0.4551,
-          "model_risk_after": 0.3359,
-          "oracle_risk_after": 0.3936,
-          "cost": 0.09,
-          "icer_per_10pp": 0.08,
-          "sigma_md": 0.0422,
-          "ess": 251.1,
-          "used_proxy": true,
-          "used_locked": false
-        },
-        "flat_locked_priced": {
-          "flipped": false,
-          "actions": {},
-          "model_risk_before": 0.4488,
-          "model_risk_after": 0.4488,
-          "oracle_risk_after": 0.3936,
-          "cost": 0.0,
-          "icer_per_10pp": null,
-          "sigma_md": 0.0,
-          "ess": null,
-          "used_proxy": false,
-          "used_locked": false
-        },
-        "causal_priced": {
-          "flipped": true,
-          "actions": {
-            "auto_paydown_usd": 200.0
-          },
-          "model_risk_before": 0.4488,
-          "model_risk_after": 0.3324,
-          "oracle_risk_after": 0.3041,
-          "cost": 0.67,
-          "icer_per_10pp": 0.57,
-          "sigma_md": 0.057,
-          "ess": 260.8,
-          "used_proxy": false,
-          "used_locked": false
-        }
-      }
-    },
-    {
-      "id": "F2",
-      "bed_label": "File 02 \u00b7 Debt Consolidation",
-      "factual": {
-        "auto_paydown_usd": 146.0,
-        "savings_transfer_usd": 264.0,
-        "extra_work_hours": -0.0,
-        "credit_history_years": 6.1,
-        "revolving_util_pct": 68.75,
-        "cushion_months": 2.48,
+        "credit_history_years": 14.8,
+        "revolving_util_pct": 69.52,
+        "cushion_months": 0.03,
         "hard_inquiries_12m": 9.0,
-        "overdraft_alerts_12m": 4.0
+        "overdraft_alerts_12m": 7.0
       },
-      "model_risk_before": 0.5449,
-      "flat_risk_before": 0.5085,
-      "oracle_risk_before": 0.479,
+      "model_risk_before": 0.3536,
+      "flat_risk_before": 0.3505,
+      "oracle_risk_before": 0.293,
       "modes": {
         "flat_unpriced": {
           "flipped": true,
           "actions": {
-            "cushion_months": 3.14
+            "cushion_months": 0.82
           },
-          "model_risk_before": 0.5085,
-          "model_risk_after": 0.351,
-          "oracle_risk_after": 0.345,
-          "cost": 0.5,
-          "icer_per_10pp": 0.32,
-          "sigma_md": 0.0708,
-          "ess": 78.1,
+          "model_risk_before": 0.3505,
+          "model_risk_after": 0.1318,
+          "oracle_risk_after": 0.1743,
+          "cost": 0.61,
+          "icer_per_10pp": 0.28,
+          "sigma_md": 0.0271,
+          "ess": 181.6,
           "used_proxy": false,
           "used_locked": true
         },
         "flat_priced": {
           "flipped": true,
           "actions": {
-            "hard_inquiries_12m": 0.0,
+            "hard_inquiries_12m": 4.0,
             "overdraft_alerts_12m": 1.0
           },
-          "model_risk_before": 0.5085,
-          "model_risk_after": 0.3533,
-          "oracle_risk_after": 0.479,
-          "cost": 0.29,
-          "icer_per_10pp": 0.19,
-          "sigma_md": 0.0067,
-          "ess": 105.0,
+          "model_risk_before": 0.3505,
+          "model_risk_after": 0.1714,
+          "oracle_risk_after": 0.293,
+          "cost": 0.28,
+          "icer_per_10pp": 0.15,
+          "sigma_md": 0.0747,
+          "ess": 62.9,
           "used_proxy": true,
           "used_locked": false
         },
         "flat_locked_priced": {
           "flipped": false,
           "actions": {},
-          "model_risk_before": 0.5449,
-          "model_risk_after": 0.5449,
-          "oracle_risk_after": 0.479,
-          "cost": 0.0,
-          "icer_per_10pp": null,
-          "sigma_md": 0.0,
-          "ess": null,
-          "used_proxy": false,
-          "used_locked": false
-        },
-        "causal_priced": {
-          "flipped": true,
-          "actions": {
-            "auto_paydown_usd": 225.0
-          },
-          "model_risk_before": 0.5449,
-          "model_risk_after": 0.3049,
-          "oracle_risk_after": 0.2541,
-          "cost": 1.12,
-          "icer_per_10pp": 0.47,
-          "sigma_md": 0.0341,
-          "ess": 89.5,
-          "used_proxy": false,
-          "used_locked": false
-        }
-      }
-    },
-    {
-      "id": "F3",
-      "bed_label": "File 03 \u00b7 Equipment Line",
-      "factual": {
-        "auto_paydown_usd": 80.0,
-        "savings_transfer_usd": 236.0,
-        "extra_work_hours": 5.0,
-        "credit_history_years": 1.4,
-        "revolving_util_pct": 66.02,
-        "cushion_months": 2.65,
-        "hard_inquiries_12m": 10.0,
-        "overdraft_alerts_12m": 9.0
-      },
-      "model_risk_before": 0.4927,
-      "flat_risk_before": 0.6688,
-      "oracle_risk_before": 0.4718,
-      "modes": {
-        "flat_unpriced": {
-          "flipped": true,
-          "actions": {
-            "revolving_util_pct": 48.19
-          },
-          "model_risk_before": 0.6688,
-          "model_risk_after": 0.3453,
-          "oracle_risk_after": 0.1924,
-          "cost": 1.05,
-          "icer_per_10pp": 0.32,
-          "sigma_md": 0.2738,
-          "ess": 32.8,
-          "used_proxy": false,
-          "used_locked": true
-        },
-        "flat_priced": {
-          "flipped": true,
-          "actions": {
-            "overdraft_alerts_12m": 1.0,
-            "hard_inquiries_12m": 0.0
-          },
-          "model_risk_before": 0.6688,
-          "model_risk_after": 0.3499,
-          "oracle_risk_after": 0.4718,
-          "cost": 0.41,
-          "icer_per_10pp": 0.13,
-          "sigma_md": 0.0876,
-          "ess": 71.4,
-          "used_proxy": true,
-          "used_locked": false
-        },
-        "flat_locked_priced": {
-          "flipped": false,
-          "actions": {},
-          "model_risk_before": 0.4927,
-          "model_risk_after": 0.4927,
-          "oracle_risk_after": 0.4718,
-          "cost": 0.0,
-          "icer_per_10pp": null,
-          "sigma_md": 0.0,
-          "ess": null,
-          "used_proxy": false,
-          "used_locked": false
-        },
-        "causal_priced": {
-          "flipped": true,
-          "actions": {
-            "auto_paydown_usd": 150.0
-          },
-          "model_risk_before": 0.4927,
-          "model_risk_after": 0.2764,
-          "oracle_risk_after": 0.2935,
-          "cost": 1.03,
-          "icer_per_10pp": 0.48,
-          "sigma_md": 0.0612,
-          "ess": 141.1,
-          "used_proxy": false,
-          "used_locked": false
-        }
-      }
-    },
-    {
-      "id": "F4",
-      "bed_label": "File 04 \u00b7 Small-Business Loan",
-      "factual": {
-        "auto_paydown_usd": 76.0,
-        "savings_transfer_usd": 271.0,
-        "extra_work_hours": 1.0,
-        "credit_history_years": 4.2,
-        "revolving_util_pct": 82.88,
-        "cushion_months": 3.14,
-        "hard_inquiries_12m": 10.0,
-        "overdraft_alerts_12m": 10.0
-      },
-      "model_risk_before": 0.4839,
-      "flat_risk_before": 0.5921,
-      "oracle_risk_before": 0.598,
-      "modes": {
-        "flat_unpriced": {
-          "flipped": true,
-          "actions": {
-            "cushion_months": 5.13
-          },
-          "model_risk_before": 0.5921,
-          "model_risk_after": 0.3145,
-          "oracle_risk_after": 0.2145,
-          "cost": 1.53,
-          "icer_per_10pp": 0.55,
-          "sigma_md": 0.2157,
-          "ess": 2.0,
-          "used_proxy": false,
-          "used_locked": true
-        },
-        "flat_priced": {
-          "flipped": true,
-          "actions": {
-            "overdraft_alerts_12m": 2.0
-          },
-          "model_risk_before": 0.5921,
+          "model_risk_before": 0.3536,
           "model_risk_after": 0.3536,
-          "oracle_risk_after": 0.598,
-          "cost": 0.2,
-          "icer_per_10pp": 0.09,
-          "sigma_md": 0.1338,
-          "ess": 13.5,
-          "used_proxy": true,
-          "used_locked": false
-        },
-        "flat_locked_priced": {
-          "flipped": false,
-          "actions": {},
-          "model_risk_before": 0.4839,
-          "model_risk_after": 0.4839,
-          "oracle_risk_after": 0.598,
+          "oracle_risk_after": 0.293,
           "cost": 0.0,
           "icer_per_10pp": null,
           "sigma_md": 0.0,
@@ -317,13 +85,248 @@
           "actions": {
             "auto_paydown_usd": 175.0
           },
-          "model_risk_before": 0.4839,
-          "model_risk_after": 0.272,
-          "oracle_risk_after": 0.3272,
-          "cost": 1.33,
-          "icer_per_10pp": 0.63,
-          "sigma_md": 0.1163,
-          "ess": 17.8,
+          "model_risk_before": 0.3536,
+          "model_risk_after": 0.1317,
+          "oracle_risk_after": 0.1608,
+          "cost": 0.97,
+          "icer_per_10pp": 0.44,
+          "sigma_md": 0.0504,
+          "ess": 136.0,
+          "used_proxy": false,
+          "used_locked": false
+        }
+      }
+    },
+    {
+      "id": "F2",
+      "bed_label": "File 02 \u00b7 Debt Consolidation",
+      "factual": {
+        "auto_paydown_usd": 173.0,
+        "savings_transfer_usd": 275.0,
+        "extra_work_hours": 3.0,
+        "credit_history_years": 8.0,
+        "revolving_util_pct": 75.13,
+        "cushion_months": 0.98,
+        "hard_inquiries_12m": 11.0,
+        "overdraft_alerts_12m": 10.0
+      },
+      "model_risk_before": 0.4024,
+      "flat_risk_before": 0.3907,
+      "oracle_risk_before": 0.3541,
+      "modes": {
+        "flat_unpriced": {
+          "flipped": true,
+          "actions": {
+            "cushion_months": 2.05
+          },
+          "model_risk_before": 0.3907,
+          "model_risk_after": 0.1621,
+          "oracle_risk_after": 0.1812,
+          "cost": 0.81,
+          "icer_per_10pp": 0.35,
+          "sigma_md": 0.0639,
+          "ess": 221.1,
+          "used_proxy": false,
+          "used_locked": true
+        },
+        "flat_priced": {
+          "flipped": true,
+          "actions": {
+            "hard_inquiries_12m": 2.0,
+            "overdraft_alerts_12m": 1.0
+          },
+          "model_risk_before": 0.3907,
+          "model_risk_after": 0.1358,
+          "oracle_risk_after": 0.3541,
+          "cost": 0.4,
+          "icer_per_10pp": 0.16,
+          "sigma_md": 0.0624,
+          "ess": 19.6,
+          "used_proxy": true,
+          "used_locked": false
+        },
+        "flat_locked_priced": {
+          "flipped": false,
+          "actions": {},
+          "model_risk_before": 0.4024,
+          "model_risk_after": 0.4024,
+          "oracle_risk_after": 0.3541,
+          "cost": 0.0,
+          "icer_per_10pp": null,
+          "sigma_md": 0.0,
+          "ess": null,
+          "used_proxy": false,
+          "used_locked": false
+        },
+        "causal_priced": {
+          "flipped": true,
+          "actions": {
+            "auto_paydown_usd": 250.0,
+            "savings_transfer_usd": 300.0
+          },
+          "model_risk_before": 0.4024,
+          "model_risk_after": 0.1078,
+          "oracle_risk_after": 0.1535,
+          "cost": 1.3,
+          "icer_per_10pp": 0.44,
+          "sigma_md": 0.0296,
+          "ess": 79.7,
+          "used_proxy": false,
+          "used_locked": false
+        }
+      }
+    },
+    {
+      "id": "F3",
+      "bed_label": "File 03 \u00b7 Equipment Line",
+      "factual": {
+        "auto_paydown_usd": 2.0,
+        "savings_transfer_usd": 303.0,
+        "extra_work_hours": 1.0,
+        "credit_history_years": 7.1,
+        "revolving_util_pct": 81.01,
+        "cushion_months": 1.49,
+        "hard_inquiries_12m": 8.0,
+        "overdraft_alerts_12m": 5.0
+      },
+      "model_risk_before": 0.2573,
+      "flat_risk_before": 0.2644,
+      "oracle_risk_before": 0.2526,
+      "modes": {
+        "flat_unpriced": {
+          "flipped": true,
+          "actions": {
+            "cushion_months": 2.05
+          },
+          "model_risk_before": 0.2644,
+          "model_risk_after": 0.1558,
+          "oracle_risk_after": 0.1729,
+          "cost": 0.43,
+          "icer_per_10pp": 0.39,
+          "sigma_md": 0.034,
+          "ess": 132.7,
+          "used_proxy": false,
+          "used_locked": true
+        },
+        "flat_priced": {
+          "flipped": true,
+          "actions": {
+            "hard_inquiries_12m": 3.0,
+            "overdraft_alerts_12m": 1.0
+          },
+          "model_risk_before": 0.2644,
+          "model_risk_after": 0.1534,
+          "oracle_risk_after": 0.2526,
+          "cost": 0.24,
+          "icer_per_10pp": 0.21,
+          "sigma_md": 0.0616,
+          "ess": 60.9,
+          "used_proxy": true,
+          "used_locked": false
+        },
+        "flat_locked_priced": {
+          "flipped": false,
+          "actions": {},
+          "model_risk_before": 0.2573,
+          "model_risk_after": 0.2573,
+          "oracle_risk_after": 0.2526,
+          "cost": 0.0,
+          "icer_per_10pp": null,
+          "sigma_md": 0.0,
+          "ess": null,
+          "used_proxy": false,
+          "used_locked": false
+        },
+        "causal_priced": {
+          "flipped": true,
+          "actions": {
+            "auto_paydown_usd": 75.0
+          },
+          "model_risk_before": 0.2573,
+          "model_risk_after": 0.1248,
+          "oracle_risk_after": 0.1674,
+          "cost": 1.06,
+          "icer_per_10pp": 0.8,
+          "sigma_md": 0.0186,
+          "ess": 144.7,
+          "used_proxy": false,
+          "used_locked": false
+        }
+      }
+    },
+    {
+      "id": "F4",
+      "bed_label": "File 04 \u00b7 Small-Business Loan",
+      "factual": {
+        "auto_paydown_usd": 100.0,
+        "savings_transfer_usd": 118.0,
+        "extra_work_hours": 5.0,
+        "credit_history_years": 4.1,
+        "revolving_util_pct": 82.21,
+        "cushion_months": 1.64,
+        "hard_inquiries_12m": 7.0,
+        "overdraft_alerts_12m": 6.0
+      },
+      "model_risk_before": 0.3108,
+      "flat_risk_before": 0.273,
+      "oracle_risk_before": 0.2131,
+      "modes": {
+        "flat_unpriced": {
+          "flipped": true,
+          "actions": {
+            "cushion_months": 2.24
+          },
+          "model_risk_before": 0.273,
+          "model_risk_after": 0.1615,
+          "oracle_risk_after": 0.1395,
+          "cost": 0.46,
+          "icer_per_10pp": 0.41,
+          "sigma_md": 0.0424,
+          "ess": 68.4,
+          "used_proxy": false,
+          "used_locked": true
+        },
+        "flat_priced": {
+          "flipped": true,
+          "actions": {
+            "hard_inquiries_12m": 1.0,
+            "overdraft_alerts_12m": 1.0
+          },
+          "model_risk_before": 0.273,
+          "model_risk_after": 0.1549,
+          "oracle_risk_after": 0.2131,
+          "cost": 0.27,
+          "icer_per_10pp": 0.23,
+          "sigma_md": 0.038,
+          "ess": 60.2,
+          "used_proxy": true,
+          "used_locked": false
+        },
+        "flat_locked_priced": {
+          "flipped": false,
+          "actions": {},
+          "model_risk_before": 0.3108,
+          "model_risk_after": 0.3108,
+          "oracle_risk_after": 0.2131,
+          "cost": 0.0,
+          "icer_per_10pp": null,
+          "sigma_md": 0.0,
+          "ess": null,
+          "used_proxy": false,
+          "used_locked": false
+        },
+        "causal_priced": {
+          "flipped": true,
+          "actions": {
+            "auto_paydown_usd": 175.0
+          },
+          "model_risk_before": 0.3108,
+          "model_risk_after": 0.1324,
+          "oracle_risk_after": 0.1003,
+          "cost": 1.08,
+          "icer_per_10pp": 0.61,
+          "sigma_md": 0.0129,
+          "ess": 111.9,
           "used_proxy": false,
           "used_locked": false
         }
@@ -333,57 +336,55 @@
       "id": "F5",
       "bed_label": "File 05 \u00b7 Home Repair",
       "factual": {
-        "auto_paydown_usd": 146.0,
-        "savings_transfer_usd": 0.0,
-        "extra_work_hours": 6.0,
-        "credit_history_years": 14.2,
-        "revolving_util_pct": 59.95,
-        "cushion_months": 1.34,
-        "hard_inquiries_12m": 8.0,
-        "overdraft_alerts_12m": 6.0
+        "auto_paydown_usd": 222.0,
+        "savings_transfer_usd": 183.0,
+        "extra_work_hours": 2.0,
+        "credit_history_years": 7.1,
+        "revolving_util_pct": 72.94,
+        "cushion_months": 1.13,
+        "hard_inquiries_12m": 10.0,
+        "overdraft_alerts_12m": 5.0
       },
-      "model_risk_before": 0.4993,
-      "flat_risk_before": 0.5922,
-      "oracle_risk_before": 0.5908,
+      "model_risk_before": 0.2905,
+      "flat_risk_before": 0.3109,
+      "oracle_risk_before": 0.2589,
       "modes": {
         "flat_unpriced": {
           "flipped": true,
           "actions": {
-            "revolving_util_pct": 45.31
+            "cushion_months": 1.83
           },
-          "model_risk_before": 0.5922,
-          "model_risk_after": 0.3086,
-          "oracle_risk_after": 0.3278,
-          "cost": 0.86,
-          "icer_per_10pp": 0.3,
-          "sigma_md": 0.0549,
-          "ess": 103.6,
+          "model_risk_before": 0.3109,
+          "model_risk_after": 0.1645,
+          "oracle_risk_after": 0.1617,
+          "cost": 0.53,
+          "icer_per_10pp": 0.36,
+          "sigma_md": 0.0689,
+          "ess": 159.7,
           "used_proxy": false,
           "used_locked": true
         },
         "flat_priced": {
           "flipped": true,
           "actions": {
-            "overdraft_alerts_12m": 2.0,
-            "hard_inquiries_12m": 1.0,
-            "savings_transfer_usd": 25.0
+            "hard_inquiries_12m": 5.0
           },
-          "model_risk_before": 0.5922,
-          "model_risk_after": 0.3022,
-          "oracle_risk_after": 0.5491,
-          "cost": 0.93,
-          "icer_per_10pp": 0.32,
-          "sigma_md": 0.1714,
-          "ess": 74.6,
+          "model_risk_before": 0.3109,
+          "model_risk_after": 0.1424,
+          "oracle_risk_after": 0.2589,
+          "cost": 0.12,
+          "icer_per_10pp": 0.07,
+          "sigma_md": 0.0505,
+          "ess": 170.6,
           "used_proxy": true,
           "used_locked": false
         },
         "flat_locked_priced": {
           "flipped": false,
           "actions": {},
-          "model_risk_before": 0.4993,
-          "model_risk_after": 0.4993,
-          "oracle_risk_after": 0.5908,
+          "model_risk_before": 0.2905,
+          "model_risk_after": 0.2905,
+          "oracle_risk_after": 0.2589,
           "cost": 0.0,
           "icer_per_10pp": null,
           "sigma_md": 0.0,
@@ -394,15 +395,15 @@
         "causal_priced": {
           "flipped": true,
           "actions": {
-            "auto_paydown_usd": 200.0
+            "auto_paydown_usd": 300.0
           },
-          "model_risk_before": 0.4993,
-          "model_risk_after": 0.3095,
-          "oracle_risk_after": 0.4212,
-          "cost": 0.88,
-          "icer_per_10pp": 0.46,
-          "sigma_md": 0.0321,
-          "ess": 78.1,
+          "model_risk_before": 0.2905,
+          "model_risk_after": 0.1307,
+          "oracle_risk_after": 0.1367,
+          "cost": 1.11,
+          "icer_per_10pp": 0.7,
+          "sigma_md": 0.0235,
+          "ess": 178.2,
           "used_proxy": false,
           "used_locked": false
         }
@@ -412,56 +413,55 @@
       "id": "F6",
       "bed_label": "File 06 \u00b7 Working Capital",
       "factual": {
-        "auto_paydown_usd": 196.0,
-        "savings_transfer_usd": 244.0,
-        "extra_work_hours": 9.0,
-        "credit_history_years": 1.3,
-        "revolving_util_pct": 54.71,
-        "cushion_months": 2.17,
-        "hard_inquiries_12m": 10.0,
-        "overdraft_alerts_12m": 8.0
+        "auto_paydown_usd": 80.0,
+        "savings_transfer_usd": 141.0,
+        "extra_work_hours": 4.0,
+        "credit_history_years": 6.0,
+        "revolving_util_pct": 75.47,
+        "cushion_months": 1.24,
+        "hard_inquiries_12m": 8.0,
+        "overdraft_alerts_12m": 7.0
       },
-      "model_risk_before": 0.4798,
-      "flat_risk_before": 0.5917,
-      "oracle_risk_before": 0.6836,
+      "model_risk_before": 0.238,
+      "flat_risk_before": 0.2449,
+      "oracle_risk_before": 0.2437,
       "modes": {
         "flat_unpriced": {
           "flipped": true,
           "actions": {
-            "revolving_util_pct": 42.5
+            "cushion_months": 1.6
           },
-          "model_risk_before": 0.5917,
-          "model_risk_after": 0.3391,
-          "oracle_risk_after": 0.4666,
-          "cost": 0.72,
-          "icer_per_10pp": 0.28,
-          "sigma_md": 0.1138,
-          "ess": 24.1,
+          "model_risk_before": 0.2449,
+          "model_risk_after": 0.1722,
+          "oracle_risk_after": 0.1921,
+          "cost": 0.27,
+          "icer_per_10pp": 0.38,
+          "sigma_md": 0.0279,
+          "ess": 378.4,
           "used_proxy": false,
           "used_locked": true
         },
         "flat_priced": {
           "flipped": true,
           "actions": {
-            "overdraft_alerts_12m": 2.0,
-            "hard_inquiries_12m": 1.0
+            "hard_inquiries_12m": 5.0
           },
-          "model_risk_before": 0.5917,
-          "model_risk_after": 0.2819,
-          "oracle_risk_after": 0.6836,
-          "cost": 0.36,
+          "model_risk_before": 0.2449,
+          "model_risk_after": 0.1624,
+          "oracle_risk_after": 0.2437,
+          "cost": 0.09,
           "icer_per_10pp": 0.11,
-          "sigma_md": 0.1457,
-          "ess": 26.5,
+          "sigma_md": 0.0476,
+          "ess": 281.2,
           "used_proxy": true,
           "used_locked": false
         },
         "flat_locked_priced": {
           "flipped": false,
           "actions": {},
-          "model_risk_before": 0.4798,
-          "model_risk_after": 0.4798,
-          "oracle_risk_after": 0.6836,
+          "model_risk_before": 0.238,
+          "model_risk_after": 0.238,
+          "oracle_risk_after": 0.2437,
           "cost": 0.0,
           "icer_per_10pp": null,
           "sigma_md": 0.0,
@@ -472,15 +472,15 @@
         "causal_priced": {
           "flipped": true,
           "actions": {
-            "auto_paydown_usd": 250.0
+            "auto_paydown_usd": 125.0
           },
-          "model_risk_before": 0.4798,
-          "model_risk_after": 0.2262,
-          "oracle_risk_after": 0.5321,
-          "cost": 0.88,
-          "icer_per_10pp": 0.35,
-          "sigma_md": 0.1318,
-          "ess": 37.8,
+          "model_risk_before": 0.238,
+          "model_risk_after": 0.1431,
+          "oracle_risk_after": 0.1681,
+          "cost": 0.79,
+          "icer_per_10pp": 0.83,
+          "sigma_md": 0.0224,
+          "ess": 362.5,
           "used_proxy": false,
           "used_locked": false
         }
@@ -505,192 +505,192 @@
     "proxy_shortcut_ray": {
       "feature_basis": "All 8 features (including inquiry and alert counts)",
       "mean_risk": [
-        0.5921,
-        0.5813,
-        0.5679,
-        0.5431,
-        0.5183,
-        0.4359,
-        0.3796,
-        0.3582,
-        0.3311,
-        0.3122,
-        0.2965
+        0.273,
+        0.2647,
+        0.2522,
+        0.209,
+        0.1967,
+        0.1816,
+        0.1718,
+        0.1713,
+        0.163,
+        0.1557,
+        0.1429
       ],
       "sigma_md": [
-        0.2107,
-        0.2,
-        0.1861,
-        0.1722,
-        0.1558,
-        0.1946,
-        0.2004,
-        0.1823,
-        0.172,
-        0.1608,
-        0.1532
+        0.0606,
+        0.0437,
+        0.0325,
+        0.0664,
+        0.0594,
+        0.0587,
+        0.0547,
+        0.0388,
+        0.0383,
+        0.0385,
+        0.0448
       ],
       "ess": [
-        42.6,
-        48.1,
-        48.7,
-        45.7,
-        41.6,
-        38.0,
-        35.3,
-        33.3,
-        31.9,
-        30.8,
-        29.9
+        134.6,
+        123.2,
+        112.3,
+        102.4,
+        93.4,
+        85.4,
+        78.3,
+        72.0,
+        66.4,
+        61.3,
+        56.6
       ],
       "per_learner": {
         "elastic_glm": [
-          0.8874,
-          0.8543,
-          0.8172,
-          0.7771,
-          0.7358,
-          0.695,
-          0.6561,
-          0.6206,
-          0.5895,
-          0.5634,
-          0.5429
+          0.3083,
+          0.2975,
+          0.2863,
+          0.2748,
+          0.2631,
+          0.2511,
+          0.239,
+          0.2268,
+          0.2146,
+          0.2024,
+          0.1903
         ],
         "additive_gam": [
-          0.6935,
-          0.6888,
-          0.6707,
-          0.6404,
-          0.5994,
-          0.5497,
-          0.4943,
-          0.4373,
-          0.3826,
-          0.3338,
-          0.2934
+          0.3425,
+          0.3095,
+          0.2768,
+          0.2454,
+          0.2161,
+          0.1895,
+          0.1659,
+          0.1455,
+          0.1281,
+          0.1136,
+          0.1019
         ],
         "hist_gbdt": [
-          0.32,
-          0.32,
-          0.32,
-          0.32,
-          0.32,
-          0.1788,
-          0.128,
-          0.128,
-          0.1182,
-          0.1182,
-          0.1182
+          0.2015,
+          0.2253,
+          0.2253,
+          0.0966,
+          0.0966,
+          0.0839,
+          0.0839,
+          0.125,
+          0.125,
+          0.125,
+          0.0957
         ],
         "regularized_rf": [
-          0.5395,
-          0.5314,
-          0.5294,
-          0.4943,
-          0.4709,
-          0.3888,
-          0.3075,
-          0.3075,
-          0.2893,
-          0.2824,
-          0.276
+          0.2134,
+          0.2099,
+          0.2099,
+          0.1953,
+          0.1924,
+          0.1865,
+          0.1872,
+          0.1866,
+          0.1866,
+          0.1866,
+          0.1866
         ]
       }
     },
     "capre_manifold_ray": {
       "feature_basis": "6 causal ancestors (propagated via spline SCM)",
       "mean_risk": [
-        0.4839,
-        0.4595,
-        0.3466,
-        0.3123,
-        0.2638,
-        0.227,
-        0.1879,
-        0.1537,
-        0.1275,
-        0.1203,
-        0.0909
+        0.3108,
+        0.2357,
+        0.131,
+        0.0773,
+        0.0482,
+        0.0307,
+        0.0182,
+        0.0085,
+        0.0074,
+        0.0054,
+        0.0054
       ],
       "sigma_md": [
-        0.1183,
-        0.0838,
-        0.1556,
-        0.1161,
-        0.0968,
-        0.1103,
-        0.0993,
-        0.0773,
-        0.0645,
-        0.0635,
-        0.0532
+        0.0496,
+        0.0057,
+        0.0283,
+        0.0152,
+        0.0351,
+        0.0288,
+        0.0184,
+        0.0057,
+        0.0085,
+        0.0072,
+        0.0091
       ],
       "ess": [
-        24.6,
-        26.2,
-        23.7,
-        18.3,
-        13.5,
-        10.6,
-        9.8,
-        9.4,
-        9.2,
-        8.8,
-        8.0
+        112.5,
+        110.1,
+        105.0,
+        99.8,
+        96.2,
+        94.1,
+        90.5,
+        80.7,
+        63.0,
+        42.6,
+        25.5
       ],
       "per_learner": {
         "elastic_glm": [
-          0.6346,
-          0.5877,
-          0.5166,
-          0.432,
-          0.3501,
-          0.2824,
-          0.2209,
-          0.1738,
-          0.1391,
-          0.1145,
-          0.0982
+          0.3477,
+          0.2287,
+          0.1345,
+          0.0738,
+          0.0397,
+          0.0216,
+          0.012,
+          0.0068,
+          0.0039,
+          0.0023,
+          0.0014
         ],
         "additive_gam": [
-          0.5165,
-          0.4336,
-          0.3459,
-          0.2637,
-          0.1976,
-          0.1504,
-          0.1096,
-          0.0798,
-          0.0586,
-          0.0438,
-          0.0336
+          0.3434,
+          0.2417,
+          0.1532,
+          0.0883,
+          0.0476,
+          0.0253,
+          0.0138,
+          0.0078,
+          0.0047,
+          0.003,
+          0.0021
         ],
         "hist_gbdt": [
-          0.3273,
-          0.3815,
-          0.0818,
-          0.13,
-          0.13,
-          0.089,
-          0.0829,
-          0.0914,
-          0.0899,
-          0.1177,
-          0.0626
+          0.2408,
+          0.2324,
+          0.0757,
+          0.0502,
+          0.0048,
+          0.0036,
+          0.0027,
+          0.0026,
+          0.0022,
+          0.0013,
+          0.0011
         ],
         "regularized_rf": [
-          0.3936,
-          0.395,
-          0.3746,
-          0.3866,
-          0.3575,
-          0.3784,
-          0.3395,
-          0.2762,
-          0.2317,
-          0.2232,
-          0.1776
+          0.2498,
+          0.2407,
+          0.1385,
+          0.0904,
+          0.1102,
+          0.0861,
+          0.0543,
+          0.0193,
+          0.0245,
+          0.02,
+          0.0239
         ]
       }
     }

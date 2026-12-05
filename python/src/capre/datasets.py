@@ -252,7 +252,7 @@ def make_icu_hapri_demo(
 
 
 def make_credit_default_demo(
-    n: int = 1200,
+    n: int = 2000,
     gamma_u: float = 1.0,
     seed: int = 42,
 ) -> CapreDemoBundle:
@@ -267,7 +267,7 @@ def make_credit_default_demo(
       - Two locked endogenous underwriting mediators (`revolving_util_pct`, `cushion_months`).
       - Two cheap bureau/banking-app recording counts (`hard_inquiries_12m`,
         `overdraft_alerts_12m`) driven by latent cash-flow fragility `U_distress`
-        with zero causal path to `loan_default`.
+        with zero causal path to `loan_default` (set to zero by construction).
     """
     if not isinstance(n, (int, np.integer)) or isinstance(n, bool) or int(n) < 1:
         raise ValueError("n must be a positive integer >= 1.")
@@ -296,11 +296,11 @@ def make_credit_default_demo(
         0.0,
         12.0,
     )
-    inquiries = rng.poisson(np.exp(1.60 + 0.62 * distress)).astype(float)
-    alerts = rng.poisson(np.exp(1.35 + 0.68 * distress)).astype(float)
+    inquiries = rng.poisson(np.exp(1.60 + 0.62 * distress)).astype(int)
+    alerts = rng.poisson(np.exp(1.35 + 0.68 * distress)).astype(int)
 
     logit_y = (
-        -1.38
+        -4.36
         + 1.25 * gamma_u * distress
         - 0.065 * (history_yrs - 7.5)
         - 0.0026 * (paydown - 180.0)
@@ -432,7 +432,7 @@ def make_credit_default_demo(
                 bounds=(0.0, math.inf),
                 step=1.0,
                 domain="surveillance",
-                rationale="12-month banking-app low-balance alerts (non-ancestor proxy)",
+                rationale="12-month banking-app overdraft alerts (non-ancestor proxy)",
             ),
         ],
         domain_setup_costs={"budget": 0.45},

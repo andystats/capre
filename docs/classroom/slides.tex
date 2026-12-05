@@ -30,42 +30,42 @@
 \vspace*{0pt}
 {\fontsize{21}{26}\selectfont\color{teal}CAPRE for the Classroom\par}
 \vspace{.33in}
-{\fontsize{45}{51}\selectfont\bfseries Can a lower risk score\\buy a safer loan?\par}
+{\fontsize{44}{50}\selectfont\bfseries Can a lower default risk score\\buy a safer loan?\par}
 \vspace{.38in}
 \bodytext Two proposals for one simulated loan applicant
 \gap
 \quiet{A 60--75 minute workshop in R or Python}
-\note{Start the 75-minute clock. Ask learners to name an edit that lowers a credit risk score without improving repayment capacity. Use the 60-minute option in the guide for a shorter class.}
+\note{Start the 75-minute clock. Ask learners to name an edit that lowers a cash-flow underwriting default risk score without improving repayment capacity. Use the 60-minute option in the guide for a shorter class.}
 \end{frame}
 
 \begin{frame}{Underwriting flags APP-0486}
 \bodytext
-\begin{tabular}{@{}lr@{\hspace{.56in}}lr@{}}
-\toprule Monthly auto paydown & 125 USD & Hard inquiries (12m) & 9\\
-Monthly reserve transfer & 50 USD & Overdraft alerts (12m) & 5\\ \bottomrule
+\begin{tabular}{@{}lr@{\hspace{.52in}}lr@{}}
+\toprule Monthly auto paydown & 125 USD & Overdraft alerts (12m) & 7\\
+Monthly reserve transfer & 50 USD & Hard inquiries (12m) & 8\\ \bottomrule
 \end{tabular}
 \gap
-One proposal trims 5 hard inquiries and 3 overdraft alerts from the record.
-Another raises paydown to 325 USD and reserve transfers to 275 USD.
+One proposal mutes 7 overdraft alerts and trims 7 hard inquiries.
+Another raises paydown to 300 USD and reserve transfers to 250 USD.
 \gap
-\emphteal{Which change could alter 12-month default risk for this applicant?}
-\note{Minutes 0 to 8. Explain the binary 12-month loan default outcome. The cohort is simulated. Ask partners to commit to a prediction before seeing the causal graph.}
+\emphteal{Which change could lower 12-month default risk below the 0.18 cutoff?}
+\note{Minutes 0 to 8. Cohort default prevalence is 9.8 percent across 600 simulated files, with an 0.18 default risk score cutoff. Ask partners to commit to a prediction before seeing the causal graph.}
 \end{frame}
 
-\begin{frame}{Why bureau counts predict default}
+\begin{frame}{Why overdraft alerts predict default}
 \bodytext
 \includegraphics[width=.97\linewidth]{figures/proxy-paths.pdf}
 \gap
-Cash-flow distress drives rate-shopping inquiries, alerts, and default risk.
-Follow the arrows out of the bureau and app counts.
-\quiet{Selected paths in the simulator. The dashed node is hidden from both fits.}
-\note{Minutes 8 to 14. No arrow leaves the inquiry or alert counts. Ask learners to trace the common cause. The complete design adds credit history and a direct paydown-to-default edge.}
+Cash-flow distress drives banking-app overdraft alerts, inquiries, and default.
+Follow the arrows out of the app and bureau counts.
+\quiet{Selected paths in the simulator. Zero effect from alerts to default is set by construction.}
+\note{Minutes 8 to 14. No arrow leaves the alert or inquiry counts in this simulator. Note that in field trials automatic overdraft SMS alerts reduced overdraft charges by about a quarter, so real alerts are not inert.}
 \end{frame}
 
-\begin{frame}{The Bureau-Proxy Goodhart Trap}
+\begin{frame}{The Recording-Shortcut Goodhart Trap}
 \bodytext
-Frequent inquiries and low-balance alerts track cash-flow strain. Editing those
-counts to resemble a liquid household can push a flat score below 0.45.
+Frequent overdraft alerts track acute cash-flow strain. Muting those counts to
+resemble a liquid household can push a default risk score below 0.18.
 \gap
 The unit-level contrast holds latent distress and financial balances fixed.
 \[
@@ -73,7 +73,7 @@ The unit-level contrast holds latent distress and financial balances fixed.
  = P(Y=1\mid u,e).
 \]
 \quiet{Here \(u,e\) hold the applicant's latent distress and structural disturbances fixed.}
-\note{Minutes 14 to 20. Ask what mechanism would have to exist in the graph for an inquiry count itself to alter default, such as inquiry-triggered pricing surcharges.}
+\note{Minutes 14 to 20. Ask what mechanism would have to enter the graph for an overdraft alert itself to lower default, such as timely borrower transfers before a fee posts.}
 \end{frame}
 
 \begin{frame}{What the four searches allow}
@@ -82,7 +82,7 @@ The unit-level contrast holds latent distress and financial balances fixed.
 \toprule \textbf{Mode} & \textbf{Rule for a proposed edit}\\ \midrule
 Flat, unpriced & Score any edited input using standardized distance.\\
 Flat, priced & Apply effort prices and lock history and balances.\\
-Flat, locked, priced & Also exclude inquiries and overdraft alerts.\\
+Flat, locked, priced & Also exclude overdraft alerts and inquiries.\\
 Causal, priced & Also propagate cash-flow actions to mediators.\\ \bottomrule
 \end{tabularx}
 \gap
@@ -106,16 +106,16 @@ cushion and score the profile with the six-ancestor model.
 
 \begin{frame}{What does one budget session cost?}
 \bodytext
-For APP-0486, counseling raises paydown to 325 USD and savings to 275 USD.
+For APP-0486, counseling raises paydown to 300 USD and savings to 250 USD.
 \gap
 \begin{tabular}{@{}lr@{}}
-\toprule Variable effort for both transfers & 2.863\\
+\toprule Variable effort for both transfers & 2.458\\
 Shared setup for one banking session & 0.450\\ \midrule
-\textbf{Joint budget session} & \textbf{3.313}\\
-Two separately initiated sessions & 3.763\\ \bottomrule
+\textbf{Joint budget session} & \textbf{2.908}\\
+Two separately initiated sessions & 3.358\\ \bottomrule
 \end{tabular}
 \gap
-\quiet{The 3.5-unit budget covers the joint session. Prices use training-set standard deviations.}
+\quiet{On APP-0559, sharing the setup lowers effort from 3.763 to 3.313, fitting inside 3.5.}
 \note{Minutes 32 to 37. Have the class recover the second 0.450 setup by subtraction. Effort units represent standardized household adjustment disutility.}
 \end{frame}
 
@@ -139,10 +139,10 @@ in effort coordinates.
 King and Zeng (2006) show why distant counterfactuals give modeling choices more
 influence. CAPRE compares fitted learners at a proposed profile.
 \[
- \hat p_{\mathrm{SL}}+\lambda_{\mathrm{MD}}\sigma_{\mathrm{MD}}\leq 0.45
+ \hat p_{\mathrm{SL}}+\lambda_{\mathrm{MD}}\sigma_{\mathrm{MD}}\leq 0.18
 \]
 \gap
-At mean 0.42 and spread 0.08, a penalty of 0.5 gives \emphteal{0.46}.
+At mean 0.15 and spread 0.08, a penalty of 0.5 gives \emphteal{0.19}.
 Would the proposal pass at zero penalty?
 \quiet{The spread combines stack and uniform weights. It has no confidence-level interpretation.}
 \note{Minutes 42 to 47. Attribute the extreme-counterfactual argument to King and Zeng. The blended dispersion is CAPRE's sensitivity penalty.}
@@ -169,26 +169,26 @@ Four equal weights give \emphteal{4}. Weights \(0.7, 0.1, 0.1, 0.1\) give
 \textbf{Python} & Open \texttt{student\_workshop.ipynb}.\\ \bottomrule
 \end{tabularx}
 \gap
-Find the six flagged files. Compare cost-only actions at two proxy prices.
+Find the six flagged files. Compare cost-only alert shortcuts at two proxy prices.
 Reconstruct the joint session cost. Stress-test reserve cushion and check ESS.
 \gap
 \emphteal{Save one proposed action and its predicted risk before opening the key.}
-\note{Minutes 52 to 67. Pair an operator with a recorder. If time is short, compare APP-0486 and APP-0559.}
+\note{Minutes 52 to 67. Pair an operator with a recorder. If time is short, compare APP-0559 and APP-0589.}
 \end{frame}
 
 \begin{frame}{The oracle reveal}
 \bodytext
 \begin{tabular}{@{}lrrrr@{}}
 \toprule \textbf{Applicant} & \textbf{Factual} & \textbf{Proxy cut} & \textbf{Budget bundle} & \textbf{Cost}\\ \midrule
-APP-0486 & .763 & .763 & .054 & 3.313\\
-APP-0517 & .856 & .856 & .100 & 3.236\\
-APP-0556 & .938 & .938 & .079 & 4.286\\
-APP-0559 & .880 & .880 & .075 & 3.730\\ \bottomrule
+APP-0486 & .284 & .284 & .013 & 2.908\\
+APP-0556 & .783 & .783 & .043 & 3.860\\
+APP-0559 & .731 & .731 & .056 & 3.313\\
+APP-0589 & .805 & .805 & .056 & 3.691\\ \bottomrule
 \end{tabular}
 \gap
-Who crosses 0.45 within 3.5 effort units? Which applicants achieve real risk
+Who crosses 0.18 within 3.5 effort units? Which applicants achieve real risk
 reductions that exceed the household budget cap?
-\quiet{Omitted rows APP-0522 (cost 2.650) and APP-0584 (cost 3.435) also pass within budget.}
+\quiet{Omitted rows APP-0517 (cost 2.841) and APP-0584 (cost 3.036) also pass within budget.}
 \note{Minutes 67 to 72. Four of six pass the prescribed bundle within 3.5 units. Under optimized search, causal priced achieves 3 of 6 valid recourse flips in both R and Python, while flat priced achieves 0 of 6.}
 \end{frame}
 

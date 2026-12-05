@@ -49,7 +49,7 @@
 \maketitle
 
 \begin{abstract}
-Inspired by Diverse Counterfactual Explanations (\texttt{DiCE}; \citealp{mothilal2020dice}), actionable recourse \citep{ustun2019actionable}, and microeconomic cost theory, the \texttt{capre} Python package translates adverse underwriting predictions into budget-feasible interventional repayment plans. While \texttt{DiCE} introduced portfolio diversity alongside user-configurable bounds and proximity weights, applying counterfactual search to consumer and small-business credit files requires explicit \emph{causal graph constraints} (excluding non-causal bureau inquiry and banking-app alert counts while propagating upstream cash-flow actions through endogenous balance-sheet mediators) together with \emph{borrower effort elasticity} (shared household budget setup costs and nonlinear marginal effort) and \emph{counterfactual support diagnostics} \citep{king2006dangers,vanderlaan2007super}. This executed Python user guide presents the mathematical specification and \texttt{capre} API across two worked credit-underwriting studies.
+Inspired by Diverse Counterfactual Explanations (\texttt{DiCE}; \citealp{mothilal2020dice}), actionable recourse \citep{ustun2019actionable}, and microeconomic cost theory, the \texttt{capre} Python package translates adverse default risk scores into budget-feasible interventional repayment plans. While \texttt{DiCE} introduced portfolio diversity alongside user-configurable bounds and proximity weights, applying counterfactual search to cash-flow credit underwriting files requires explicit \emph{causal graph constraints} (excluding non-causal bureau inquiry and banking-app overdraft alert counts while propagating upstream cash-flow actions through endogenous balance-sheet mediators) together with \emph{borrower effort elasticity} (shared household budget setup costs and nonlinear marginal effort) and \emph{counterfactual support diagnostics} \citep{king2006dangers,vanderlaan2007super}. This executed Python user guide presents the mathematical specification and \texttt{capre} API across two worked credit-underwriting studies.
 \end{abstract}
 
 \section{Installation and Package Architecture}
@@ -65,21 +65,21 @@ Inspired by Diverse Counterfactual Explanations (\texttt{DiCE}; \citealp{mothila
 
 \section{Study 1: Causal Ancestor Gating and Effort-Isometric Warping}
 
-On the built-in two-pathway credit-default generator \texttt{make\_credit\_default\_demo(n=1200, seed=42)} ($850$ training applicants, $350$ held-out test applicants; out-of-bag Youden threshold $\tau^* = 0.269$, monthly effort budget $B = 5.0$), \texttt{DAGSpec} partitions observed bureau and banking features into:
+On the built-in two-pathway credit-default generator \texttt{make\_credit\_default\_demo(n=2000, seed=42)} ($1{,}500$ training applicants, $500$ held-out test applicants around a $9\%$ default rate; out-of-bag Youden lending cutoff $\tau^* = 0.139$, monthly effort budget $B = 5.0$), \texttt{DAGSpec} partitions observed bureau and linked bank-account features into:
 \begin{itemize}
   \item \textbf{Observed causal ancestors ($\mathrm{Anc}_G(Y)$):} \nolinkurl{auto_paydown_usd}, \nolinkurl{savings_transfer_usd}, \nolinkurl{extra_work_hours}, \nolinkurl{credit_history_years}, \nolinkurl{revolving_util_pct}, \nolinkurl{cushion_months}.
-  \item \textbf{Excluded bureau and app recording proxies ($\mathcal{D}_G$):} \nolinkurl{hard_inquiries_12m}, \nolinkurl{overdraft_alerts_12m}.
+  \item \textbf{Excluded inquiry and overdraft-alert proxies ($\mathcal{D}_G$):} \nolinkurl{hard_inquiries_12m}, \nolinkurl{overdraft_alerts_12m}.
   \item \textbf{Confounded ancestors ($\mathrm{Anc}_G^{\mathrm{conf}}(Y)$):} \nolinkurl{cushion_months}, \nolinkurl{revolving_util_pct}.
 \end{itemize}
 
-Importantly, \texttt{capre} never requires a complete pairwise underwriting DAG (avoiding circularity when fine-grained balance-sheet wiring is unknown). Calling \texttt{DAGSpec.from\_tiers(outcome="loan\_default", sinks=["hard\_inquiries\_12m", "overdraft\_alerts\_12m"], baseline=["credit\_history\_years"], levers=[...], mediators=["revolving\_util\_pct", "cushion\_months"])} encodes either sink-only exclusions (knowing solely that inquiry and alert tallies lie downstream of cash-flow distress) or coarse block tiers; by Frisch-Waugh-Lovell projection, linear Abduct-Act-Predict propagation of lever interventions $\mathrm{do}(A = a')$ on an edge-free mediator tier yields identically the same finite-sample counterfactual mediator state as any internal cascade $M_1 \to M_2$.
+Importantly, \texttt{capre} never requires a complete pairwise underwriting DAG (avoiding circularity when fine-grained balance-sheet wiring is unknown). Calling \texttt{DAGSpec.from\_tiers(outcome="loan\_default", sinks=["hard\_inquiries\_12m", "overdraft\_alerts\_12m"], baseline=["credit\_history\_years"], levers=[...], mediators=["revolving\_util\_pct", "cushion\_months"])} encodes either sink-only exclusions (knowing solely that inquiry and overdraft-alert tallies lie downstream of cash-flow distress, with zero causal path to default by construction) or coarse block tiers; by Frisch-Waugh-Lovell projection, linear Abduct-Act-Predict propagation of lever interventions $\mathrm{do}(A = a')$ on an edge-free mediator tier yields identically the same finite-sample counterfactual mediator state as any internal cascade $M_1 \to M_2$.
 
 \begin{lstlisting}[style=pycapre]
 from sklearn.ensemble import RandomForestClassifier
 from capre import CapreExplainer, LinearStructuralModel, make_credit_default_demo
 
-demo = make_credit_default_demo(n=1200, gamma_u=1.0, seed=42)
-train_df, test_df = demo.df.iloc[:850], demo.df.iloc[850:]
+demo = make_credit_default_demo(n=2000, gamma_u=1.0, seed=42)
+train_df, test_df = demo.df.iloc[:1500], demo.df.iloc[1500:]
 
 rf_full = RandomForestClassifier(n_estimators=200, min_samples_leaf=12, random_state=42).fit(
     train_df[list(demo.feature_columns)], train_df[demo.outcome]
@@ -95,26 +95,26 @@ explainer = CapreExplainer(
     train_df=train_df, feature_columns=demo.feature_columns,
     outcome=demo.outcome, price_table=demo.price_table, dag=demo.dag, scm=scm,
 )
-applicant = test_df.iloc[135]
-res = explainer.explain(applicant, threshold=0.269, budget=5.0, mode="causal_priced")
+applicant = test_df.iloc[17]
+res = explainer.explain(applicant, threshold=0.139, budget=5.0, mode="causal_priced")
 \end{lstlisting}
 
-Table~\ref{tab:py_modes} compares all four solver regimes on a flagged held-out credit applicant (\texttt{test\_df.iloc[135]}: \texttt{auto\_paydown\_usd} $= 182$, \texttt{savings\_transfer\_usd} $= 180$, \texttt{revolving\_util\_pct} $= 61.9\%$, \texttt{hard\_inquiries\_12m} $= 4$, \texttt{overdraft\_alerts\_12m} $= 8$). Without a causal graph, \texttt{flat\_priced} exploits bureau inquiry and banking-app alert counts \citep{miller2020strategic,karimi2021recourse}, whereas \texttt{causal\_priced} eliminates proxy shortcuts and restores mediated household budget leverage ($\mathrm{ICER} = 3.68$ effort units per default-probability point, overlap $\mathrm{ESS} = 57.4$ comparable applicants).
+Table~\ref{tab:py_modes} compares all four solver regimes on a flagged held-out credit applicant (\texttt{test\_df.iloc[17]}: \texttt{auto\_paydown\_usd} $= 173$, \texttt{savings\_transfer\_usd} $= 275$, \texttt{revolving\_util\_pct} $= 75.1\%$, \texttt{hard\_inquiries\_12m} $= 11$, \texttt{overdraft\_alerts\_12m} $= 10$). Without a causal graph, \texttt{flat\_priced} exploits overdraft alert and bureau inquiry counts \citep{miller2020strategic,karimi2021recourse}, whereas \texttt{causal\_priced} eliminates proxy shortcuts and restores mediated household budget leverage ($\mathrm{ICER} = 10.30$ effort units per default-probability point, overlap $\mathrm{ESS} = 91.7$ comparable applicants).
 
 \begin{table}[ht]
 \centering
 \small
-\caption{Four solver regimes evaluated in Python on held-out credit applicant 135 ($\tau^* = 0.269$, $B = 5.0$; \texttt{flat\_unpriced} reports standardized $L_1$ distance).}
+\caption{Four solver regimes evaluated in Python on held-out credit applicant 17 ($\tau^* = 0.139$, $B = 5.0$; \texttt{flat\_unpriced} reports standardized $L_1$ distance).}
 \label{tab:py_modes}
 \vspace{4pt}
 \begin{tabular}{llrrrp{0.36\textwidth}}
 \toprule
 Solver mode & Predictor & Before & After & Effort $C$ & Top candidate action \\
 \midrule
-\texttt{flat\_unpriced} & Full file ($\hat{f}_{\mathrm{full}}$) & 0.517 & 0.266 & 0.39 ($L_1$) & \texttt{revolving\_util\_pct}=60.03, \texttt{cushion\_months}=2.02 \\
-\texttt{flat\_priced} & Full file ($\hat{f}_{\mathrm{full}}$) & 0.517 & 0.260 & 0.25 & \texttt{overdraft\_alerts\_12m}=1, \texttt{hard\_inquiries\_12m}=2 \\
-\texttt{flat\_locked\_priced} & Ancestor ($\hat{f}_{\mathrm{Anc}}$) & 0.451 & n/a & n/a & No feasible plan $\le B$ \\
-\texttt{causal\_priced} & Ancestor ($\hat{f}_{\mathrm{Anc}}$) & 0.451 & 0.194 & 0.95 & \texttt{auto\_paydown\_usd}=200, \texttt{savings\_transfer\_usd}=225 \\
+\texttt{flat\_unpriced} & Full file ($\hat{f}_{\mathrm{full}}$) & 0.335 & 0.121 & 1.82 ($L_1$) & \texttt{cushion\_months}=2.86, \texttt{revolving\_util\_pct}=68.2 \\
+\texttt{flat\_priced} & Full file ($\hat{f}_{\mathrm{full}}$) & 0.335 & 0.118 & 0.35 & \texttt{hard\_inquiries\_12m}=4, \texttt{overdraft\_alerts\_12m}=2 \\
+\texttt{flat\_locked\_priced} & Ancestor ($\hat{f}_{\mathrm{Anc}}$) & 0.269 & n/a & n/a & No feasible plan $\le B$ \\
+\texttt{causal\_priced} & Ancestor ($\hat{f}_{\mathrm{Anc}}$) & 0.269 & 0.136 & 1.36 & \texttt{auto\_paydown\_usd}=275 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -151,28 +151,28 @@ explainer = CapreExplainer.from_superlearner(
 )
 res = explainer.explain(
     applicant, threshold=sl_anc.oof_youden_threshold(),
-    budget=5.0, lambda_md=0.5, min_overlap_ess=10.0,
+    budget=5.0, lambda_md=0.5, min_overlap_ess=15.0,
 )
 \end{lstlisting}
 
-Table~\ref{tab:py_sl} reports the 5-fold cross-validated weights and held-out dispersion audit across $16$ flagged test applications ($\tau^* = 0.280$), and Figure~\ref{fig:py_ray} plots the four learner trajectories along the leading \texttt{CAPRE} repayment ray. Across the $16$ flagged applications ($15/16$ flipped under \texttt{flat\_unpriced}, $11/16$ under conservative \texttt{CAPRE}), conservative \texttt{CAPRE} cuts mean inter-learner standard deviation $\sigma_{\mathrm{MD}}$ from $0.1046$ to $0.0337$ while raising median six-ancestor local support from $\mathrm{ESS} = 23.1$ to $71.2$ comparable training applicants \citep{kish1965survey}.
+Table~\ref{tab:py_sl} reports the 5-fold cross-validated weights and held-out dispersion audit across $20$ flagged test applications ($\tau^* = 0.081$), and Figure~\ref{fig:py_ray} plots the four learner trajectories along the leading \texttt{CAPRE} repayment ray. Across the $20$ flagged applications ($20/20$ flipped under \texttt{flat\_unpriced}, $18/20$ under conservative \texttt{CAPRE}), conservative \texttt{CAPRE} cuts mean inter-learner standard deviation $\sigma_{\mathrm{MD}}$ from $0.0527$ to $0.0208$ while raising median six-ancestor local support from $\mathrm{ESS} = 47.0$ to $142.8$ comparable training applicants \citep{kish1965survey}.
 
 \begin{table}[ht]
 \centering
 \small
-\caption{Five-fold cross-validated \texttt{CapreSuperLearner} weights on the six credit ancestors ($n = 850$ training applicants).}
+\caption{Five-fold cross-validated \texttt{CapreSuperLearner} weights on the six credit ancestors ($n = 1{,}500$ training applicants).}
 \label{tab:py_sl}
 \vspace{4pt}
 \begin{tabular}{lrr}
 \toprule
 Candidate learner family & Simplex weight $w_k$ & Out-of-fold log-loss \\
 \midrule
-\texttt{elastic\_glm} & 0.326 & 0.3640 \\
-\texttt{additive\_gam} & 0.356 & 0.3616 \\
-\texttt{hist\_gbdt} & 0.156 & 0.4045 \\
-\texttt{regularized\_rf} & 0.162 & 0.3837 \\
+\texttt{elastic\_glm} & 0.276 & 0.1847 \\
+\texttt{additive\_gam} & 0.274 & 0.1847 \\
+\texttt{hist\_gbdt} & 0.221 & 0.1962 \\
+\texttt{regularized\_rf} & 0.229 & 0.1893 \\
 \midrule
-\textbf{SuperLearner ensemble} & \textbf{1.000} & \textbf{0.3627} \\
+\textbf{SuperLearner ensemble} & \textbf{1.000} & \textbf{0.1824} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -183,10 +183,10 @@ Candidate learner family & Simplex weight $w_k$ & Out-of-fold log-loss \\
 \begin{axis}[
   width=0.84\textwidth,
   height=6.2cm,
-  xlabel={Step along causal repayment bundle (\% from observed credit file to proposed target)},
+  xlabel={Step along causal repayment bundle (\% from observed file to proposed target)},
   ylabel={Predicted 12-month default probability},
   xmin=0, xmax=100,
-  ymin=0, ymax=1.00,
+  ymin=0, ymax=0.79,
   grid=major,
   grid style={gray!18},
   legend pos=north east,
@@ -195,29 +195,29 @@ Candidate learner family & Simplex weight $w_k$ & Out-of-fold log-loss \\
   tick label style={font=\footnotesize},
   label style={font=\small}
 ]
-\addplot[tealaccent, ultra thick] coordinates {(0.0,0.5239) (10.0,0.5015) (20.0,0.4862) (30.0,0.4575) (40.0,0.4409) (50.0,0.4238) (60.0,0.4014) (70.0,0.3694) (80.0,0.3382) (90.0,0.3113) (100.0,0.2522)};
+\addplot[tealaccent, ultra thick] coordinates {(0.0,0.3912) (10.0,0.3288) (20.0,0.2930) (30.0,0.2630) (40.0,0.2133) (50.0,0.1813) (60.0,0.1402) (70.0,0.1232) (80.0,0.1264) (90.0,0.1260) (100.0,0.0672)};
 \addlegendentry{SuperLearner $\hat{p}_{\mathrm{SL}}$}
 
-\addplot[rustaccent, thick, densely dashed] coordinates {(0.0,0.5481) (10.0,0.5283) (20.0,0.5080) (30.0,0.4811) (40.0,0.4583) (50.0,0.4357) (60.0,0.4097) (70.0,0.3797) (80.0,0.3466) (90.0,0.3251) (100.0,0.2657)};
+\addplot[rustaccent, thick, densely dashed] coordinates {(0.0,0.4360) (10.0,0.3573) (20.0,0.3248) (30.0,0.2989) (40.0,0.2423) (50.0,0.2070) (60.0,0.1610) (70.0,0.1425) (80.0,0.1478) (90.0,0.1535) (100.0,0.0717)};
 \addlegendentry{Caution bound ($\lambda_{\mathrm{MD}}=0.5$)}
 
-\addplot[navyaccent, semithick] coordinates {(0.0,0.4963) (10.0,0.4854) (20.0,0.4731) (30.0,0.4584) (40.0,0.4403) (50.0,0.4177) (60.0,0.3894) (70.0,0.3548) (80.0,0.3158) (90.0,0.2761) (100.0,0.2394)};
+\addplot[navyaccent, semithick] coordinates {(0.0,0.2974) (10.0,0.2782) (20.0,0.2508) (30.0,0.2184) (40.0,0.1845) (50.0,0.1522) (60.0,0.1237) (70.0,0.1000) (80.0,0.0813) (90.0,0.0670) (100.0,0.0560)};
 \addlegendentry{Elastic-net GLM}
 
-\addplot[teal!80!black, semithick, dashed] coordinates {(0.0,0.5896) (10.0,0.5645) (20.0,0.5371) (30.0,0.5078) (40.0,0.4770) (50.0,0.4451) (60.0,0.4125) (70.0,0.3794) (80.0,0.3467) (90.0,0.3155) (100.0,0.2872)};
+\addplot[teal!80!black, semithick, dashed] coordinates {(0.0,0.3463) (10.0,0.2977) (20.0,0.2557) (30.0,0.2191) (40.0,0.1872) (50.0,0.1596) (60.0,0.1360) (70.0,0.1163) (80.0,0.1002) (90.0,0.0872) (100.0,0.0766)};
 \addlegendentry{Cubic-spline GAM}
 
-\addplot[goldaccent, semithick, dotted] coordinates {(0.0,0.4736) (10.0,0.4141) (20.0,0.4141) (30.0,0.3789) (40.0,0.3789) (50.0,0.3789) (60.0,0.3789) (70.0,0.3440) (80.0,0.3412) (90.0,0.3412) (100.0,0.2161)};
+\addplot[goldaccent, semithick, dotted] coordinates {(0.0,0.5371) (10.0,0.4283) (20.0,0.4089) (30.0,0.3940) (40.0,0.3196) (50.0,0.2755) (60.0,0.2115) (70.0,0.1922) (80.0,0.1922) (90.0,0.1922) (100.0,0.0756)};
 \addlegendentry{Monotonic GBDT}
 
-\addplot[violet!75!black, semithick, dashdotted] coordinates {(0.0,0.4836) (10.0,0.4797) (20.0,0.4702) (30.0,0.4208) (40.0,0.4224) (50.0,0.4324) (60.0,0.4226) (70.0,0.4009) (80.0,0.3617) (90.0,0.3443) (100.0,0.2359)};
+\addplot[violet!75!black, semithick, dashdotted] coordinates {(0.0,0.4173) (10.0,0.3308) (20.0,0.2766) (30.0,0.2428) (40.0,0.1768) (50.0,0.1516) (60.0,0.0963) (70.0,0.0927) (80.0,0.1483) (90.0,0.1796) (100.0,0.0613)};
 \addlegendentry{Regularized RF}
 
-\addplot[black!70, densely dashed] coordinates {(0,0.2803) (100,0.2803)};
-\addlegendentry{Adverse-action threshold ($\tau^* = 0.280$)}
+\addplot[black!70, densely dashed] coordinates {(0,0.0810) (100,0.0810)};
+\addlegendentry{Lending cutoff ($\tau^* = 0.081$)}
 \end{axis}
 \end{tikzpicture}
-\caption{Predicted 12-month default probability across all four \texttt{CapreSuperLearner} functional families along the spline-propagated causal repayment bundle in Python, illustrating inter-learner agreement inside historical underwriting support ($\mathrm{ESS} = 35.4$ comparable applicants).}
+\caption{Predicted 12-month default probability across all four \texttt{CapreSuperLearner} functional families along the spline-propagated causal repayment bundle in Python, illustrating inter-learner agreement inside historical underwriting support ($\mathrm{ESS} = 359.2$ comparable applicants).}
 \label{fig:py_ray}
 \end{figure}
 

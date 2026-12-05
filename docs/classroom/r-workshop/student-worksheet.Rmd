@@ -1,6 +1,6 @@
 # CAPRE student worksheet
 
-Work in this student worksheet from the `r-workshop/` directory (seed 20261128). Use the synthetic credit cohort for exercises 1 to 4. Open the oracle key in exercise 5. The cutoff is 0.45 and the effort budget is 3.5.
+Work in this student worksheet from the `r-workshop/` directory (seed 20261128). Use the synthetic credit cohort for exercises 1 to 4. Open the oracle key in exercise 5. The default risk score cutoff is 0.18 and the effort budget is 3.5.
 
 ```{r setup}
 source("capre-exercise.R")
@@ -14,18 +14,18 @@ Load the cohort. Recover the split and the flag using the recorded variables. Wh
 cohort <- read.csv(file.path(data_dir, "credit-underwriting-cohort.csv"))
 fit <- fit_workshop(cohort)
 # YOUR TURN
-# List the eligible IDs and both omitted feature names. Explain how inquiry counts can track cash-flow distress.
+# List the eligible IDs and both omitted feature names. Explain how overdraft alerts can track cash-flow distress.
 ```
 
 ## 2. Which edits buy a classifier flip?
 
-Search with all four modes before revealing any oracle values. For `flat_priced` (cost-only search), inspect the actual action names. Raise the directional proxy price from 0.08 to 2.40 and count the selected plans that still use a proxy.
+Search with all four modes before revealing any oracle values. For `flat_priced` (cost-only search), inspect the actual action names. Raise the directional proxy price from 0.08 to 1.60 and count the selected plans that still use a proxy.
 
 ```{r exercise2}
 pred <- predict_cases(fit)
-high <- predict_cases(fit, proxy_cost = 2.40)
+high <- predict_cases(fit, proxy_cost = 1.60)
 # YOUR TURN
-# Tabulate status by mode. Count a two-action plan once if either action changes a bureau or app count.
+# Tabulate status by mode. Count a two-action plan once if either action changes an overdraft-alert or inquiry count.
 ```
 
 ## 3. What does a shared banking session cost?
@@ -43,7 +43,7 @@ rated <- workshop_prices(price_noise_sd = 0.35)
 
 ## 4. Does the class have support for this prediction?
 
-Compare the first factual profile, the propagated budget bundle, and a stress test that adds four training SDs to reserve cushion. Compute ensemble risk, dispersion, and Kish ESS over the same six columns. Compare the decision at penalties 0, 0.5, and 1.
+Compare the first factual profile, the propagated budget bundle, and a stress test that adds four training SDs to reserve cushion. Compute ensemble default risk score, dispersion, and Kish ESS over the same six columns. Compare the decision at penalties 0, 0.5, and 1.
 
 ```{r exercise4}
 state <- capre_intervene(fit$scm, row, bundle)
@@ -64,5 +64,5 @@ Open the separate key now. Compare each optimized plan with its own replay and b
 key <- read.csv(file.path(data_dir, "oracle-answer-key.csv"))
 graded <- audit_workshop(fit, pred, key)
 # YOUR TURN
-# Explain why APP-0556 and APP-0559 miss budget-valid recourse on the prescribed bundle while causal_priced succeeds on three files.
+# Explain why APP-0556 and APP-0589 miss budget-valid recourse on the prescribed bundle while causal_priced succeeds on three files.
 ```

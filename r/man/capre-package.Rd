@@ -84,24 +84,25 @@ Article 25. \doi{10.2202/1544-6115.1309}.
 }
 \examples{
 d <- capre_credit_demo_data()
-train <- d$df[seq_len(750), ]
-query <- d$df[752, d$feature_columns, drop = FALSE]
-
-# Recording measures that the graph excludes from the search
-capre_non_ancestors(d$dag, d$outcome)
-
+train <- d$df[seq_len(1500), ]
 fit_risk <- function(columns) {
   model <- glm(reformulate(columns, d$outcome), data = train,
                family = binomial())
   function(newdata) as.numeric(predict(model, newdata, type = "response"))
 }
+ancestor_risk <- fit_risk(d$ancestor_columns)
+test <- d$df[1501:2000, ]
+query <- test[which(ancestor_risk(test) > 0.18)[1], d$feature_columns, drop = FALSE]
+
+# Recording measures that the graph excludes from the search
+capre_non_ancestors(d$dag, d$outcome)
 
 res <- capre_explain(
   query_row = query, predict_fn = fit_risk(d$feature_columns),
   train_df = train, feature_columns = d$feature_columns,
   outcome = d$outcome, price_table = d$price_table, dag = d$dag,
-  causal_predict_fn = fit_risk(d$ancestor_columns),
-  mode = "causal_priced", threshold = 0.35, budget = 5.0
+  causal_predict_fn = ancestor_risk,
+  mode = "causal_priced", threshold = 0.10, budget = 5.0
 )
 res$risk_before
 if (length(res$options) > 0L) res$options[[1]][c("actions", "risk_after", "total_cost")]

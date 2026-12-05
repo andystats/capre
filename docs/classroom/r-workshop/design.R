@@ -47,7 +47,7 @@ split_cohort <- function(cohort) {
   test <- cohort[-seq_len(design$n_train), ]
   rule <- design$flag
   flagged <- test$auto_paydown_usd <= rule$max_paydown & test$savings_transfer_usd <= rule$max_savings &
-    test$extra_work_hours <= rule$max_hours & test$hard_inquiries_12m >= rule$min_inquiries
+    test$extra_work_hours <= rule$max_hours & test$overdraft_alerts_12m >= rule$min_alerts
   cases <- utils::head(test[flagged, ], design$n_flags)
   if (!nrow(cases)) stop("No test applicant meets the classroom flag for this scenario.")
   list(train = train, cases = cases)
@@ -87,13 +87,13 @@ simulate_workshop <- function(seed = design$seed, gamma_u = 1) {
   savings <- bound(25 * round((215 - 35 * gamma_u * u + 110 * z[, 4]) / 25), 0, 500)
   hours <- bound(round(6.0 - 1.1 * gamma_u * u + 3.2 * z[, 5]), 0, 16)
   util <- 52.0 + k$paydown_util * (paydown - 260) + k$hours_util * (hours - 6.0) +
-    k$history_util * (history - 8.0) + 1.4 * gamma_u * u + 7.5 * z[, 6]
-  cushion <- 4.45 + k$savings_cushion * (savings - 215) + k$hours_cushion * (hours - 6.0) +
-    k$util_cushion * (util - 52.0) - 0.10 * gamma_u * u + 0.42 * z[, 7]
-  inquiries <- bound(round(6.5 + 3.6 * u + 0.9 * z[, 8]), 0, 30)
-  alerts <- bound(round(5.0 + 3.0 * u + 0.8 * z[, 9]), 0, 24)
-  p <- plogis(-3.22 + k$util_logit * (util - 52.0) + k$cushion_logit * (cushion - 4.45) +
-                k$paydown_logit * (paydown - 260) + k$history_logit * (history - 8.0) + 1.35 * u)
+    k$history_util * (history - 8.0) + 1.5 * gamma_u * u + 5.2 * z[, 6]
+  cushion <- 4.40 + k$savings_cushion * (savings - 215) + k$hours_cushion * (hours - 6.0) +
+    k$util_cushion * (util - 52.0) - 0.10 * gamma_u * u + 0.36 * z[, 7]
+  inquiries <- bound(round(4.0 + 1.2 * u + 1.8 * z[, 8]), 0, 30)
+  alerts <- bound(round(6.5 + 4.2 * u + 0.5 * z[, 9]), 0, 24)
+  p <- plogis(-4.75 + k$util_logit * (util - 52.0) + k$cushion_logit * (cushion - 4.40) +
+                k$paydown_logit * (paydown - 260) + k$history_logit * (history - 8.0) + 1.75 * u)
   cohort <- data.frame(applicant_id = sprintf("APP-%04d", seq_len(n)), credit_history_years = history,
                        auto_paydown_usd = paydown, savings_transfer_usd = savings, extra_work_hours = hours,
                        revolving_util_pct = util, cushion_months = cushion, hard_inquiries_12m = inquiries,

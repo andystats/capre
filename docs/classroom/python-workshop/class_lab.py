@@ -25,9 +25,9 @@ class ClassroomSuperLearner(CapreSuperLearner):
         library = super()._build_library(cols)
         for name, model in library:
             if name == "regularized_rf":
-                model.set_params(clf__n_estimators=16)
+                model.set_params(clf__n_estimators=24, clf__max_features=0.85, clf__min_samples_leaf=8)
             if name == "hist_gbdt":
-                model.set_params(clf__max_iter=24)
+                model.set_params(clf__max_iter=36)
         return library
 
 

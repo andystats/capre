@@ -36,10 +36,10 @@
     <section class="reading section" id="cohort">
       <h2>A cohort with a known answer.</h2>
       <p>
-        <code>capre_credit_demo_data()</code> returns a simulated cohort of consumer and small-business credit applicants (<code>capre_icu_demo_data()</code> is also included in the package for clinical examples). No real bureau files are involved. The function draws every column from a short list of equations, given in full below. So the causal graph is not an assumption here. It is the recipe.
+        <code>capre_credit_demo_data()</code> returns a simulated cohort of 2,000 consumer and small-business credit applicants (<code>capre_icu_demo_data()</code> is also included in the package for clinical examples). No real bureau or bank records are involved. The function draws every column from a short list of equations, given in full below. So the causal graph is not an assumption here. It is the recipe.
       </p>
       <p>
-        That matters when testing recourse methods. With observational loan records, nobody can observe what would have happened to a declined borrower under a different cash-flow plan. Here the true effect of any action can be worked out directly, so you can check whether a recourse search recommends changes that genuinely lower default risk.
+        That matters when testing recourse methods. With observational loan files, nobody can observe what would have happened to a declined borrower under a different cash-flow plan. Here the true effect of any action can be worked out directly, so you can check whether a recourse search recommends changes that genuinely lower default risk below a lending cutoff.
       </p>
 <div class="code-pair">
 <pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>library(capre)
@@ -50,41 +50,41 @@ head(d$df, 4)
 mean(d$df$loan_default)</code></pre>
 <pre class="code-output" tabindex="0" role="region" aria-label="Printed output">[1] &quot;df&quot;               &quot;dag&quot;              &quot;price_table&quot;
 [4] &quot;feature_columns&quot;  &quot;ancestor_columns&quot; &quot;outcome&quot;
-[1] 800   9
-  auto_paydown_usd savings_transfer_usd extra_work_hours
-1              256                  143                8
-2              260                  324                2
-3              204                  220                4
-4              158                  122                2
-  credit_history_years revolving_util_pct cushion_months hard_inquiries_12m
-1                  1.0              53.84          2.722                  9
-2                 10.5              33.92          4.697                  6
-3                 11.3              52.29          3.248                  4
-4                  8.1              69.09          1.473                  8
-  overdraft_alerts_12m loan_default
-1                   14            0
-2                    5            0
-3                    2            0
-4                    7            0
-[1] 0.3162</pre>
+[1] 2000    9
+  auto_paydown_usd savings_transfer_usd extra_work_hours credit_history_years
+1              208                  127                4                  7.2
+2              149                   63                0                  6.4
+3                0                  109                1                  1.0
+4                0                  176                6                  9.6
+  revolving_util_pct cushion_months hard_inquiries_12m overdraft_alerts_12m
+1              73.52          0.934                 17                   11
+2              54.92          1.685                  1                    2
+3              76.77          0.898                  4                    4
+4              72.54          1.833                  7                    0
+  loan_default
+1            0
+2            0
+3            0
+4            0
+[1] 0.0935</pre>
 </div>
 
       <p>
-        Each row is one simulated applicant. The binary outcome <code>loan_default</code> records 12-month serious delinquency or default, and just under a third of applicants experience one. Besides the data frame, the returned list carries the causal graph, an action price table (the subject of <a href="./02-pricing-the-levers.html">Part 2</a>) and the column vectors that downstream functions expect.
+        Each row is one simulated applicant. The binary outcome <code>loan_default</code> records 12-month serious delinquency or default, and just under one in ten applicants (<code>9.35%</code>) experience one. Besides the data frame, the returned list carries the causal graph, an action price table (the subject of <a href="./02-pricing-the-levers.html">Part 2</a>) and the column vectors that downstream functions expect.
       </p>
       <p>
-        The generator takes three arguments. <code>n</code> sets the cohort size (default <code>800</code>). <code>seed</code> fixes the random draws, and the default of <code>42</code> produces the cohort shown throughout this tour. <code>gamma_u</code> scales how strongly unreported distress acts directly on default.
+        The generator takes three arguments. <code>n</code> sets the cohort size (default <code>2000</code>). <code>seed</code> fixes the random draws, and the default of <code>42</code> produces the cohort shown throughout this tour. <code>gamma_u</code> scales how strongly unreported distress acts directly on default.
       </p>
       <div class="tour-note">
         <strong>Matched across R and Python</strong>
-        <code>capre_credit_demo_data()</code> in R and <code>make_credit_default_demo()</code> in Python share the exact same structural equations, causal graph and price table (<a href="./06-r-and-python-side-by-side.html">Part 6</a>). Separate benchmark scripts for Credence and MIMIC-IV live under <a href="https://github.com/andystats/capre/tree/main/examples"><code>examples/</code></a>.
+        <code>capre_credit_demo_data()</code> in R and <code>make_credit_default_demo()</code> in Python share the same default sample size (<code>n = 2000</code>), integer recording counts, structural equations, causal graph and price table (<a href="./06-r-and-python-side-by-side.html">Part 6</a>). Separate benchmark scripts for Credence and MIMIC-IV live under <a href="https://github.com/andystats/capre/tree/main/examples"><code>examples/</code></a>.
       </div>
     </section>
 
     <section class="reading section" id="recipe">
       <h2>The recipe.</h2>
       <p>
-        One unmeasured variable is drawn first: unreported cash-flow fragility, written <math><mi>U</mi></math> (<code>U_distress</code>). It is standard normal, it shapes several downstream balances and bureau counts, and it is omitted from <code>d$df</code>. That omission makes it a latent common cause.
+        One unmeasured variable is drawn first: unreported cash-flow fragility, written <math><mi>U</mi></math> (<code>U_distress</code>). It is standard normal, it shapes downstream balances and recording counts, and it is omitted from <code>d$df</code>. That omission makes it a latent common cause.
       </p>
       <p>
         Four upstream features are drawn independently of <math><mi>U</mi></math> and of each other, rounded and clipped to realistic ranges.
@@ -122,28 +122,28 @@ mean(d$df$loan_default)</code></pre>
 </figure>
 
       <p>
-        Two surveillance counts record credit-bureau rate shopping and banking-app low-balance notifications over the prior 12 months. Both depend on <math><mi>U</mi></math> and on nothing else.
+        Two integer recording counts track credit-bureau rate shopping and banking-app overdraft alerts over the prior 12 months. Both depend on <math><mi>U</mi></math> and on nothing else.
       </p>
 <figure class="equation-card">
-  <div class="math-scroll" tabindex="0" role="region" aria-label="Surveillance count equations">
+  <div class="math-scroll" tabindex="0" role="region" aria-label="Recording count equations">
 <math display="block"><mrow><mtext mathvariant="normal">inquiries</mtext><mo>∼</mo><mtext mathvariant="normal">Poisson</mtext><mspace width="-0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><msup><mi>e</mi><mrow><mspace width="0.167em"></mspace><mn>1.60</mn><mo>+</mo><mn>0.62</mn><mspace width="0.167em"></mspace><mi>U</mi></mrow></msup><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow><mo>,</mo><mspace width="2.0em"></mspace><mtext mathvariant="normal">alerts</mtext><mo>∼</mo><mtext mathvariant="normal">Poisson</mtext><mspace width="-0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><msup><mi>e</mi><mrow><mspace width="0.167em"></mspace><mn>1.35</mn><mo>+</mo><mn>0.68</mn><mspace width="0.167em"></mspace><mi>U</mi></mrow></msup><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow></mrow></math>
   </div>
-  <figcaption class="equation-caption"><strong>Bureau and app counts.</strong> <code>hard_inquiries_12m</code> and <code>overdraft_alerts_12m</code> are Poisson counts driven by cash-flow distress.</figcaption>
+  <figcaption class="equation-caption"><strong>Bureau and app recording counts.</strong> <code>hard_inquiries_12m</code> and <code>overdraft_alerts_12m</code> are integer Poisson counts driven by cash-flow distress.</figcaption>
 </figure>
 
       <p>
-        Last comes the binary default outcome, drawn with log odds
+        Last comes the binary default outcome, calibrated around a 10 percent population default rate with log odds
       </p>
 <figure class="equation-card">
   <div class="math-scroll" tabindex="0" role="region" aria-label="Outcome equation">
-<math display="block"><mrow><mtext mathvariant="normal">logit</mtext><mspace width="0.167em"></mspace><mo>Pr</mo><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">loan_default</mtext><mo>=</mo><mn>1</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow><mo>=</mo><mrow><mo>−</mo><mn>1.38</mn></mrow><mo>+</mo><mn>1.25</mn><mspace width="0.167em"></mspace><msub><mi>γ</mi><mi>U</mi></msub><mspace width="0.167em"></mspace><mi>U</mi><mo>−</mo><mn>0.065</mn><mspace width="0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">history</mtext><mo>−</mo><mn>7.5</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow></mrow></math>
+<math display="block"><mrow><mtext mathvariant="normal">logit</mtext><mspace width="0.167em"></mspace><mo>Pr</mo><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">loan_default</mtext><mo>=</mo><mn>1</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow><mo>=</mo><mrow><mo>−</mo><mn>4.36</mn></mrow><mo>+</mo><mn>1.25</mn><mspace width="0.167em"></mspace><msub><mi>γ</mi><mi>U</mi></msub><mspace width="0.167em"></mspace><mi>U</mi><mo>−</mo><mn>0.065</mn><mspace width="0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">history</mtext><mo>−</mo><mn>7.5</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow></mrow></math>
 <math display="block"><mrow><mrow></mrow><mo>−</mo><mn>0.0026</mn><mspace width="0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">paydown</mtext><mo>−</mo><mn>180</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow><mo>+</mo><mn>0.052</mn><mspace width="0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">util</mtext><mo>−</mo><mn>54</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow><mo>−</mo><mn>0.85</mn><mspace width="0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">cushion</mtext><mo>−</mo><mn>2.2</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow></mrow></math>
   </div>
   <figcaption class="equation-caption"><strong>Outcome.</strong> Lower revolving utilization, a larger liquid cushion, longer credit history and higher automated principal paydown reduce the log odds of default. Latent distress raises log odds directly by <math><mrow><mn>1.25</mn><mspace width="0.167em"></mspace><msub><mi>γ</mi><mi>U</mi></msub></mrow></math>, controlled by <code>gamma_u</code> (default <code>1</code>).</figcaption>
 </figure>
 
       <p>
-        Notice what never enters the outcome equation. <code>hard_inquiries_12m</code> and <code>overdraft_alerts_12m</code> appear on the left of their own equations and nowhere on the right of any other. Muting banking-app notifications or pausing rate-shopping inquiries cannot change an applicant's ability to repay.
+        Notice what is excluded from the outcome equation by construction. <code>hard_inquiries_12m</code> and <code>overdraft_alerts_12m</code> appear on the left of their own equations and nowhere on the right of any other. In real retail banking, timely SMS overdraft alerts can prompt a customer to transfer funds and avoid fees; here the variable represents a passive log of prior overdraft alerts set to have zero causal path to default, so we can test whether recourse algorithms chase administrative records instead of household cash flow.
       </p>
     </section>
 
@@ -235,51 +235,51 @@ mean(d$df$loan_default)</code></pre>
     </section>
 
     <section class="reading section" id="trap">
-      <h2>Why the inquiry and alert counts are a trap.</h2>
+      <h2>Why the inquiry and overdraft alert counts are a trap.</h2>
       <p>
-        Financially stretched borrowers trigger more low-balance app alerts and shop harder for credit, and financially stretched borrowers default more often. Both counts predict default strongly even though neither can cause it.
+        Financially stretched borrowers incur more banking-app overdraft alerts and shop harder for credit, and financially stretched borrowers default more often. Across the 2,000 simulated applicants, default rises sixteenfold from the lowest overdraft alert bracket to the highest even though neither count causes default.
       </p>
       <div class="method-comparison tour-table">
         <table>
-          <caption>Default rate by 12-month overdraft alert count (800 simulated applicants)</caption>
+          <caption>Default rate by 12-month overdraft alert count (2,000 simulated applicants)</caption>
           <thead>
             <tr><th scope="col">Overdraft alerts</th><th scope="col" class="num">Applicants</th><th scope="col" class="num">Default rate</th></tr>
           </thead>
           <tbody>
-            <tr><th scope="row">2 or fewer</th><td class="num">273</td><td class="num">9%</td></tr>
-            <tr><th scope="row">3 to 5</th><td class="num">276</td><td class="num">28%</td></tr>
-            <tr><th scope="row">6 or more</th><td class="num">251</td><td class="num">61%</td></tr>
+            <tr><th scope="row">2 or fewer</th><td class="num">664</td><td class="num">1.4%</td></tr>
+            <tr><th scope="row">3 to 5</th><td class="num">680</td><td class="num">4.4%</td></tr>
+            <tr><th scope="row">6 or more</th><td class="num">656</td><td class="num">22.6%</td></tr>
           </tbody>
         </table>
       </div>
       <p>
-        Conditioning on every measured balance and history column does not remove that association, because <code>U_distress</code> was never observed.
+        Conditioning on every measured balance and history column in a lender's cash-flow default risk score does not erase that proxy signal, because <code>U_distress</code> is unobserved. Both recording counts pick up nearly equal positive log-odds slopes:
       </p>
 <div class="code-pair">
 <pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>fit &lt;- glm(loan_default ~ ., data = d$df, family = binomial())
-round(coef(summary(fit))[c(&quot;hard_inquiries_12m&quot;, &quot;overdraft_alerts_12m&quot;), ], 4)</code></pre>
-<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">                     Estimate Std. Error z value Pr(&gt;|z|)
-hard_inquiries_12m     0.0331     0.0390  0.8493   0.3957
-overdraft_alerts_12m   0.1153     0.0443  2.6005   0.0093</pre>
+round(coef(fit)[c(&quot;hard_inquiries_12m&quot;, &quot;overdraft_alerts_12m&quot;)], 4)</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">  hard_inquiries_12m overdraft_alerts_12m
+              0.0645               0.0686</pre>
 </div>
 
       <p>
-        Taken literally, this logistic model claims that muting five banking-app alerts would cut the odds of default by about 44 percent. The true causal effect is zero. Turning off app notifications changes the phone screen, not the household balance sheet.
+        Taken at face value, a default risk score built on all eight columns rewards muting overdraft alerts or freezing inquiries even though the true causal effect on repayment is zero. Turning off overdraft alerts changes the notification log, not the household balance sheet.
       </p>
       <p>
-        You can verify that latent distress is the source. Set <code>gamma_u = 0</code>, so distress acts on default solely through the two measured underwriting mediators, and the spurious alert slope disappears.
+        Varying <code>gamma_u</code> dials the direct pull of latent distress on default up or down without touching any of the eight observed feature columns.
       </p>
 <div class="code-pair">
 <pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>d0 &lt;- capre_credit_demo_data(gamma_u = 0)
-fit0 &lt;- glm(loan_default ~ ., data = d0$df, family = binomial())
-round(coef(summary(fit0))[c(&quot;hard_inquiries_12m&quot;, &quot;overdraft_alerts_12m&quot;), ], 4)</code></pre>
-<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">                     Estimate Std. Error z value Pr(&gt;|z|)
-hard_inquiries_12m    -0.0211     0.0339 -0.6246   0.5323
-overdraft_alerts_12m   0.0361     0.0369  0.9787   0.3277</pre>
+d2 &lt;- capre_credit_demo_data(gamma_u = 2)
+round(c(gamma_0 = mean(d0$df$loan_default),
+        gamma_1 = mean(d$df$loan_default),
+        gamma_2 = mean(d2$df$loan_default)), 4)</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">gamma_0 gamma_1 gamma_2
+ 0.0460  0.0935  0.1475</pre>
 </div>
 
       <p>
-        This is the failure mode CAPRE prevents. A recourse search guided purely by the risk score gravitates toward inquiry freezes and alert suppression because those counts are cheap to alter and move the predicted score. The causal graph tells the solver to exclude them before search begins.
+        The real test of the trap is operational: what happens when an automated solver searches for the cheapest way to move a flagged borrower below a 10 percent default risk cutoff? In <a href="./05-searching-for-recourse.html">Part 5</a>, a graph-free priced search immediately recommends muting <code>overdraft_alerts_12m</code> to zero while true default risk does not budge, whereas the graph-gated search ignores both recording counts and finds genuine balance-sheet improvements.
       </p>
     </section>
 
@@ -294,7 +294,7 @@ overdraft_alerts_12m   0.0361     0.0369  0.9787   0.3277</pre>
         <dt>Ancestor and descendant</dt>
         <dd>Follow directed arrows forward from a node and everything reachable is a descendant. Follow arrows backward and you collect its ancestors. Only an ancestor of the outcome can causally alter the outcome.</dd>
         <dt>Non-ancestor</dt>
-        <dd>A node with no directed path to the outcome. Intervening on it leaves the outcome distribution unchanged, regardless of how strongly it correlates with risk.</dd>
+        <dd>A node with no directed path to the outcome. Intervening on it leaves the outcome distribution unchanged, regardless of how strongly it predicts the default risk score.</dd>
         <dt>Latent</dt>
         <dd>A node present in the graph yet absent from the observed data table, such as <code>U_distress</code>.</dd>
       </dl>
@@ -411,7 +411,7 @@ capre_confounded_ancestors(g2, &quot;default&quot;)</code></pre>
       </div>
       <h3>From tiers, when you know only part of the picture.</h3>
       <p>
-        In practice, nobody knows every internal arrow across dozens of bureau attributes. <code>capre_dag_from_tiers()</code> asks only for coarse role groups. At minimum, name the outcome and the variables known to be pure downstream records (<code>sinks</code>); all remaining features stay conservative candidate causes.
+        In practice, nobody knows every internal arrow across dozens of underwriting attributes. <code>capre_dag_from_tiers()</code> asks only for coarse role groups. At minimum, name the outcome and the variables known to be pure downstream records (<code>sinks</code>); all remaining features stay conservative candidate causes.
       </p>
 <div class="code-pair">
 <pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>g_sinks &lt;- capre_dag_from_tiers(
@@ -424,7 +424,7 @@ capre_non_ancestors(g_sinks, &quot;loan_default&quot;)</code></pre>
 </div>
 
       <p>
-        That single exclusion already locks out the inquiry and alert traps. When you also distinguish baseline history, applicant levers and endogenous underwriting mediators, pass them as tiers without having to specify internal mediator-to-mediator wiring.
+        That single exclusion already locks out the inquiry and overdraft alert traps. When you also distinguish baseline history, applicant levers and endogenous underwriting mediators, pass them as tiers without having to specify internal mediator-to-mediator wiring.
       </p>
 <div class="code-pair">
 <pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>g_tiers &lt;- capre_dag_from_tiers(
@@ -441,7 +441,7 @@ capre_confounded_ancestors(g_tiers, &quot;loan_default&quot;)</code></pre>
 </div>
 
       <p>
-        Setting <code>latent_severity = TRUE</code> attaches a latent common cause to every lever, mediator, sink and outcome. That is the conservative default in observational underwriting data, where borrowers already under stress often adjust work hours or transfers differently, which is why all five non-baseline ancestors are flagged above.
+        Setting <code>latent_severity = TRUE</code> attaches a latent common cause to every lever, mediator, sink and outcome. That is the conservative default in observational loan records, where borrowers already under stress often adjust work hours or transfers differently, which is why all five non-baseline ancestors are flagged above.
       </p>
       <h3>From a table of edges.</h3>
       <p>
@@ -450,11 +450,11 @@ capre_confounded_ancestors(g_tiers, &quot;loan_default&quot;)</code></pre>
 <div class="code-pair">
 <pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>edges &lt;- data.frame(
   from = c(&quot;paydown&quot;, &quot;util&quot;, &quot;distress&quot;, &quot;distress&quot;),
-  to   = c(&quot;util&quot;, &quot;default&quot;, &quot;inquiries&quot;, &quot;default&quot;)
+  to   = c(&quot;util&quot;, &quot;default&quot;, &quot;alerts&quot;, &quot;default&quot;)
 )
 g_edges &lt;- capre_dag_spec(edges, latent_nodes = &quot;distress&quot;)
 capre_non_ancestors(g_edges, &quot;default&quot;)</code></pre>
-<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">[1] &quot;inquiries&quot;</pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">[1] &quot;alerts&quot;</pre>
 </div>
 
       <p>
@@ -513,10 +513,10 @@ plot(
 
       <figure class="notebook-figure">
         <div class="figure-scroll">
-          <img src="../assets/tour-plot-dag.svg" alt="ggplot2 diagram produced by plot(d$dag) on the credit cohort: three teal actionable levers on the left feed into two navy confounded underwriting mediators in the center and the dark loan_default outcome on the right, while dashed arrows from latent U_distress reach the mediators, outcome, and two terracotta excluded sink boxes in the upper right." width="900" height="460">
+          <img src="../assets/tour-plot-dag.svg" alt="ggplot2 diagram produced by plot(d$dag) on the 2,000-applicant credit cohort: three teal actionable levers on the left feed into two navy confounded underwriting mediators in the center and the dark loan_default outcome on the right, while dashed arrows from latent U_distress reach the mediators, outcome, and two terracotta excluded sink boxes in the upper right." width="900" height="460">
         </div>
         <figcaption>
-          Output of <code>plot(d$dag, ...)</code> on the 800-applicant credit cohort. Compare the observational outcome log-odds slopes on <code>revolving_util_pct</code> (<code>+0.13</code>) and <code>cushion_months</code> (<code>-0.92</code>) with the true generating slopes (<code>+0.052</code> and <code>-0.85</code>): omitted <code>U_distress</code> inflates both apparent mediator slopes, and conditioning on the confounded mediators shifts the small per-dollar direct slope on <code>auto_paydown_usd</code> to <code>+0.00</code> (<code>+0.0027</code>).
+          Output of <code>plot(d$dag, ...)</code> on the 2,000-applicant credit cohort. Compare the observational outcome log-odds slope on <code>revolving_util_pct</code> (<code>+0.11</code>) with its true generating slope (<code>+0.052</code>): omitted <code>U_distress</code> more than doubles the apparent utilization slope, while conditioning on the confounded mediators shifts the small per-dollar direct slope on <code>auto_paydown_usd</code> to <code>+0.00</code> (<code>+0.0043</code>).
         </figcaption>
       </figure>
 
@@ -527,16 +527,16 @@ plot(
         </p>
 <div class="code-pair">
 <pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>g_small &lt;- capre_dag_from_dagitty(
-  &quot;dag { U [latent]; U -&gt; inquiries; paydown -&gt; util -&gt; default; U -&gt; util; U -&gt; default }&quot;
+  &quot;dag { U [latent]; U -&gt; alerts; paydown -&gt; util -&gt; default; U -&gt; util; U -&gt; default }&quot;
 )
 cat(capre_to_dagitty(g_small, outcome = &quot;default&quot;, exposure = &quot;paydown&quot;))</code></pre>
 <pre class="code-output" tabindex="0" role="region" aria-label="Printed output">dag {
   U [latent pos=&quot;3.780,1.950&quot;]
+  alerts [pos=&quot;7.000,1.755&quot;]
   default [outcome pos=&quot;7.000,0.000&quot;]
-  inquiries [pos=&quot;7.000,1.755&quot;]
   paydown [exposure pos=&quot;0.000,0.000&quot;]
   util [pos=&quot;3.500,0.000&quot;]
-  U -&gt; inquiries
+  U -&gt; alerts
   paydown -&gt; util
   util -&gt; default
   U -&gt; util
@@ -554,21 +554,21 @@ cat(capre_to_dagitty(g_small, outcome = &quot;default&quot;, exposure = &quot;pa
     <section class="reading section" id="try">
       <h2>Try it.</h2>
       <ol class="tour-list">
-        <li>Refit the logistic regression on <code>capre_credit_demo_data(gamma_u = 2)</code>. What happens to the <code>hard_inquiries_12m</code> and <code>overdraft_alerts_12m</code> coefficients, and do any of the eight feature columns change?</li>
+        <li>Check <code>identical(d$df[d$feature_columns], d2$df[d$feature_columns])</code> between <code>gamma_u = 1</code> and <code>gamma_u = 2</code>, and refit the logistic default risk score on <code>d2$df</code>. What happens to the <code>hard_inquiries_12m</code> and <code>overdraft_alerts_12m</code> slopes?</li>
         <li>Delete the line <code>U_distress -&gt; loan_default</code> from the DAGitty specification above and run <code>capre_confounded_ancestors()</code> again. Are <code>revolving_util_pct</code> and <code>cushion_months</code> still flagged?</li>
-        <li>Suppose an analyst adds <code>hard_inquiries_12m -&gt; loan_default</code> to the graph on the theory that rate shopping directly triggers credit-line freezes. What does <code>capre_non_ancestors()</code> return now?</li>
+        <li>Suppose an analyst adds <code>overdraft_alerts_12m -&gt; loan_default</code> to the graph on the theory that overdraft alerts directly trigger account closures. What does <code>capre_non_ancestors()</code> return now?</li>
       </ol>
       <details>
         <summary>Answers</summary>
         <div class="detail-body">
           <p>
-            <strong>1.</strong> Both proxy slopes roughly double: <code>overdraft_alerts_12m</code> rises from <code>0.1153</code> to <code>0.2132</code> (<code>z = 4.41</code>) and <code>hard_inquiries_12m</code> rises from <code>0.0331</code> to <code>0.0884</code> (<code>p = 0.041</code>). All eight feature columns stay identical because <code>gamma_u</code> enters only the <code>loan_default</code> log-odds equation.
+            <strong>1.</strong> All eight feature columns are identical (<code>TRUE</code>) because <code>gamma_u</code> enters only the <code>loan_default</code> log-odds equation. Doubling <code>gamma_u</code> roughly doubles both proxy slopes in the fitted default risk score: <code>hard_inquiries_12m</code> rises from <code>0.0645</code> to <code>0.1237</code> and <code>overdraft_alerts_12m</code> rises from <code>0.0686</code> to <code>0.1379</code>.
           </p>
           <p>
             <strong>2.</strong> Yes, both remain flagged. <code>U_distress</code> still reaches <code>loan_default</code> around each mediator via the other mediator: <code>revolving_util_pct</code> has the backdoor path <code>U_distress -&gt; cushion_months -&gt; loan_default</code>, and <code>cushion_months</code> has <code>U_distress -&gt; revolving_util_pct -&gt; loan_default</code>.
           </p>
           <p>
-            <strong>3.</strong> Only <code>overdraft_alerts_12m</code>. Adding <code>hard_inquiries_12m -&gt; loan_default</code> makes inquiries an ancestor of default, opening the gate so recourse search can act on it. The ancestor gate enforces the causal assumptions you declare.
+            <strong>3.</strong> Only <code>hard_inquiries_12m</code>. Adding <code>overdraft_alerts_12m -&gt; loan_default</code> makes overdraft alerts an ancestor of default, opening the gate so recourse search can act on them. The ancestor gate enforces the causal assumptions you declare.
           </p>
         </div>
       </details>

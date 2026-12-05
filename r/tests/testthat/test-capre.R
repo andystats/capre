@@ -133,9 +133,11 @@ test_that("the credit generator returns reproducible observed data, graph and pr
   rng <- .Random.seed
   d <- capre_credit_demo_data()
   expect_identical(.Random.seed, rng)
-  expect_identical(d, capre_credit_demo_data(800, 1, 42))
+  expect_identical(d, capre_credit_demo_data(2000, 1, 42))
   expect_named(d, c("df", "dag", "price_table", "feature_columns", "ancestor_columns", "outcome"))
-  expect_equal(nrow(d$df), 800L)
+  expect_equal(nrow(d$df), 2000L)
+  expect_true(is.integer(d$df$hard_inquiries_12m))
+  expect_true(is.integer(d$df$overdraft_alerts_12m))
   expect_identical(d$outcome, "loan_default")
   expect_identical(names(d$df), c(d$feature_columns, d$outcome))
   expect_false("U_distress" %in% names(d$df))

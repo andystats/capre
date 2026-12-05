@@ -163,7 +163,7 @@ def verify_labs(stage, work, design, env):
         by_mode = {row["mode"]: row for row in table}
         for row in table:
             counted = sum(int(row[k]) for k in ("model_flips", "already_below", "no_option"))
-            if counted != n or int(row["n_flagged"]) != n:
+            if counted != n or int(row["n_flagged"]) != n or int(row["already_below"]) != 0:
                 raise ValueError(f"Incorrect {language} denominator for {row['mode']}.")
         if (int(by_mode["flat_priced"]["proxy_plans"]) < 1
                 or int(by_mode["flat_priced"]["oracle_recourse"]) != 0

@@ -1,6 +1,6 @@
 /* CAPRE intro animation. Self-contained: no libraries, no network.
    Two wireframe sheets over the same floor.
-     x axis: banking-app low-balance alerts (fewer to the left)
+     x axis: banking-app overdraft alerts (fewer to the left)
      y axis: principal debt paydown (more toward the viewer)
    The model's score slopes along both axes. True default risk is flat along x:
    alert counts do not appear in the structural equation for default. Both are on
@@ -16,19 +16,19 @@
   var elCaption = document.getElementById("intro-caption"), elToggle = document.getElementById("intro-toggle");
 
   /* File 04 values from docs/data/worked_cohort.json (F4).
-     Shortcut = flat_priced (overdraft_alerts_12m 10 -> 2).
-     Care     = causal_priced (auto_paydown_usd 76 -> 175). */
-  var TAU = 0.3562;
-  var FILE = { score0: 0.592, true0: 0.598, scoreShort: 0.354, scoreCare: 0.272, trueCare: 0.327 };
+     Shortcut = flat_priced (overdraft_alerts_12m 6 -> 1, hard_inquiries_12m 7 -> 1).
+     Care     = causal_priced (auto_paydown_usd 100 -> 175). */
+  var TAU = 0.1725;
+  var FILE = { score0: 0.2730, true0: 0.2131, scoreShort: 0.1549, scoreCare: 0.1324, trueCare: 0.1003 };
   var S = { x: 0.75, y: 0.25 }, A = { x: 0.25, y: 0.25 }, B = { x: 0.75, y: 0.75 };
-  var LOOP = 18, STILL = 9.3, N = 20, HZ = 1.08, UNDER = 0.36;
+  var LOOP = 18, STILL = 9.3, N = 20, HZ = 2.25, UNDER = 0.36;
 
   function sig(v) { return 1 / (1 + Math.exp(-v)); }
-  function fTrue(x, y) { return 0.2700 + 0.3850 * sig(7 * (0.5 - y)); }
+  function fTrue(x, y) { return 0.07623 + 0.16053 * sig(7 * (0.5 - y)); }
   function fModel(x, y) {
     var s = (0.75 - x) / 0.5;
-    var alertCut = 0.243 * (s + (s >= 0 ? 0.28 : 0.08) * Math.sin(Math.PI * s));
-    return Math.max(0.04, 0.2047 + 0.4546 * sig(7 * (0.5 - y)) - alertCut);
+    var alertCut = 0.120 * (s + (s >= 0 ? 0.16 : 0.08) * Math.sin(Math.PI * s));
+    return Math.max(0.045, 0.10235 + 0.20031 * sig(7 * (0.5 - y)) - alertCut);
   }
   function clamp(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
   function seg(t, a, b) { return clamp((t - a) / (b - a)); }
@@ -82,7 +82,7 @@
     ctx.restore();
   }
 
-  /* Stroke one wire in two parts: bright above the alert line, dim under it. */
+  /* Stroke one wire in two parts: bright above the cutoff, dim under it. */
   function wire(pts, vals, color, alpha, width) {
     for (var pass = 0; pass < 2; pass++) {
       var any = false; ctx.beginPath();
@@ -114,7 +114,7 @@
     }
   }
 
-  /* Where a sheet crosses the alert line: marching squares on the grid. */
+  /* Where a sheet crosses the cutoff: marching squares on the grid. */
   function contour(f, alpha, reveal) {
     if (alpha <= 0.002) return;
     var i, j, lim = reveal * 1.08;
@@ -196,7 +196,7 @@
 
   var CAPTIONS = [
     "File 04 is flagged. Score and true risk sit above the cutoff.",
-    "Mute low-balance alerts and the score drops under the cutoff.",
+    "Mute overdraft alerts and the score drops under the cutoff.",
     "True default risk has not moved.",
     "Principal paydown lowers the score and true default risk."
   ];
@@ -217,7 +217,7 @@
     ctx.clearRect(0, 0, W, H);
     ctx.globalAlpha = fade;
 
-    /* the alert line as a plate: everything is read as above it or under it */
+    /* the cutoff as a plate: everything is read as above it or under it */
     var a00 = proj(0, 0, TAU), a10 = proj(1, 0, TAU), a11 = proj(1, 1, TAU), a01 = proj(0, 1, TAU);
     poly([a00, a10, a11, a01], true);
     ctx.fillStyle = rgba(skin.alert, (skin.dark ? 0.10 : 0.05) * build); ctx.fill();
@@ -235,8 +235,8 @@
     sheet(fModel, skin.model, 0.95 * (1 - 0.25 * emph), build, sweep);
     contour(fModel, 0.95, build);
     contour(fTrue, 0.35 + 0.60 * emph, build);
-    if (W >= 720) label("ALERT LINE 36%", a01, "right", rgba(skin.alert, build), -12, 0);
-    edgeLabel("fewer app alerts", a11, a01, rgba(skin.muted, build), 17, true, false);
+    if (W >= 720) label("CUTOFF 17%", a01, "right", rgba(skin.alert, build), -12, 0);
+    edgeLabel("fewer overdraft alerts", a11, a01, rgba(skin.muted, build), 17, true, false);
     edgeLabel("more debt paydown", a10, a11, rgba(skin.muted, build), 17, true, false);
     if (W >= 720) {   /* on narrow stages the readout is the legend */
       label("MODEL SCORE", proj(0, 0, fModel(0, 0)), "right", rgba(skin.model, build), -10, 0);
@@ -276,9 +276,9 @@
     var score = lerp(lerp(FILE.score0, FILE.scoreShort, su), FILE.scoreCare, careU);
     var truth = lerp(FILE.true0, FILE.trueCare, careU);
     elModel.textContent = pct(score);
-    barModel.style.inlineSize = (score / 0.75 * 100).toFixed(1) + "%";
+    barModel.style.inlineSize = (score / 0.36 * 100).toFixed(1) + "%";
     elTrue.textContent = pct(truth);
-    barTrue.style.inlineSize = (truth / 0.75 * 100).toFixed(1) + "%";
+    barTrue.style.inlineSize = (truth / 0.36 * 100).toFixed(1) + "%";
     if (phase !== lastCap) { elCaption.textContent = CAPTIONS[phase]; lastCap = phase; }
   }
 

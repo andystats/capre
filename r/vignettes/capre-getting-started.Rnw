@@ -25,7 +25,7 @@
 \maketitle
 
 \begin{abstract}
-Counterfactual explanation methods such as Diverse Counterfactual Explanations (\texttt{DiCE}; \citealp{mothilal2020dice}) and actionable linear recourse \citep{ustun2019actionable} inspired \texttt{capre} by translating an adverse risk score into a diverse menu of candidate feature changes subject to user-defined bounds and proximity weights. Extending counterfactual search to consumer and small-business credit underwriting requires two structural additions: (i) explicit \emph{causal graph constraints} that exclude non-causal bureau and banking-app recording counts while propagating upstream cash-flow actions through endogenous balance-sheet mediators, and (ii) \emph{borrower effort elasticity} that prices shared household budget setup costs and rising marginal effort. This vignette presents the mathematical formulation and R interface of \texttt{capre} on a synthetic two-pathway credit-default cohort, demonstrating diagnostic-proxy exclusion, Abduct-Act-Predict mediation, effort-isometric coordinate warping, and net recourse benefit evaluation.
+Counterfactual explanation methods such as Diverse Counterfactual Explanations (\texttt{DiCE}; \citealp{mothilal2020dice}) and actionable linear recourse \citep{ustun2019actionable} inspired \texttt{capre} by translating an adverse default risk score into a diverse menu of candidate feature changes subject to user-defined bounds and proximity weights. Extending counterfactual search to cash-flow credit underwriting requires two structural additions: (i) explicit \emph{causal graph constraints} that exclude non-causal bureau inquiry and banking-app overdraft alert counts while propagating upstream cash-flow actions through endogenous balance-sheet mediators, and (ii) \emph{borrower effort elasticity} that prices shared household budget setup costs and rising marginal effort. This vignette presents the mathematical formulation and R interface of \texttt{capre} on a synthetic two-pathway credit-default cohort, demonstrating diagnostic-proxy exclusion, Abduct-Act-Predict mediation, effort-isometric coordinate warping, and net recourse benefit evaluation.
 \end{abstract}
 
 <<setup, include=FALSE>>=
@@ -40,19 +40,19 @@ old_opts <- options(digits = 4)
 
 \section{Motivation and Problem Formulation}
 
-Suppose an underwriting risk model flags a credit application at elevated probability of 12-month serious delinquency ($Y = 1$, \texttt{loan\_default}) when predicted risk crosses an adverse-action threshold $\tau^*$. Borrowers and credit counselors ask an interventional question: \emph{which concrete household cash-flow or earnings actions within a monthly effort budget $B$ would lower this applicant's true default risk below $\tau^*$?}
+Suppose a lender's cash-flow underwriting model flags a loan application at elevated probability of 12-month serious delinquency ($Y = 1$, \texttt{loan\_default}) when its predicted default risk score crosses a lending cutoff $\tau^*$. Borrowers and credit counselors ask an interventional question: \emph{which concrete household cash-flow or earnings actions within a monthly effort budget $B$ would lower this applicant's true default risk below $\tau^*$?}
 
-Observational credit files blend underlying repayment capacity with downstream distress-recording artifacts \citep{miller2020strategic}. Applicants experiencing unreported cash-flow fragility trigger frequent credit-bureau rate-shopping inquiries and banking-app low-balance alerts; liquid applicants trigger few. On an unconstrained feature surface $\hat{f}(x)$, adding action-cost weights without a directed acyclic graph (DAG) induces a \emph{Diagnostic-Proxy Goodhart Trap}: suppressing 12-month inquiry or alert counts is administratively cheap and lowers $\hat{f}(x')$, yet leaves interventional default risk $P(Y^{\mathrm{do}(X_S = x'_S)} = 1 \mid x, u)$ unchanged \citep{karimi2021recourse}. Conversely, locking intermediate underwriting ratios (such as revolving card utilization and liquid emergency reserves) against direct edits without structural equations prevents upstream debt-paydown, savings, and earnings actions from expressing their mediated balance-sheet benefit.
+Observational underwriting files blend underlying repayment capacity with downstream distress-recording artifacts \citep{miller2020strategic}. Applicants experiencing unreported cash-flow fragility trigger frequent credit-bureau rate-shopping inquiries and banking-app overdraft alerts; liquid applicants trigger few. On an unconstrained feature surface $\hat{f}(x)$, adding action-cost weights without a directed acyclic graph (DAG) induces a \emph{Diagnostic-Proxy Goodhart Trap}: muting 12-month overdraft alerts or inquiry counts is administratively cheap and lowers $\hat{f}(x')$, yet leaves interventional default risk $P(Y^{\mathrm{do}(X_S = x'_S)} = 1 \mid x, u)$ unchanged \citep{karimi2021recourse} (where zero causal effect of alerts on default is set by construction in the simulation). Conversely, locking intermediate underwriting ratios (such as revolving card utilization and liquid emergency reserves) against direct edits without structural equations prevents upstream debt-paydown, savings, and earnings actions from expressing their mediated balance-sheet benefit.
 
 \section{Causal Ancestor Gating on the Credit Underwriting Cohort}
 
-The built-in generator \texttt{capre\_credit\_demo\_data()} simulates $n = 800$ credit applicants governed by latent cash-flow fragility (\texttt{U\_distress}), three modifiable upstream cash-flow and earnings levers (\texttt{auto\_paydown\_usd}, \texttt{savings\_transfer\_usd}, \texttt{extra\_work\_hours}), calendar-locked credit-file age (\texttt{credit\_history\_years}), two endogenous balance-sheet mediators (\texttt{revolving\_util\_pct}, \texttt{cushion\_months}), and two non-causal bureau and app recording counts (\texttt{hard\_inquiries\_12m}, \texttt{overdraft\_alerts\_12m}).
+The built-in generator \texttt{capre\_credit\_demo\_data()} simulates $n = 2{,}000$ loan applications (around a $10\%$ baseline 12-month default rate) governed by latent cash-flow fragility (\texttt{U\_distress}), three modifiable upstream cash-flow and earnings levers (\texttt{auto\_paydown\_usd}, \texttt{savings\_transfer\_usd}, \texttt{extra\_work\_hours}), calendar-locked credit-file age (\texttt{credit\_history\_years}), two endogenous balance-sheet mediators (\texttt{revolving\_util\_pct}, \texttt{cushion\_months}), and two non-causal bureau and banking-app recording counts (\texttt{hard\_inquiries\_12m}, \texttt{overdraft\_alerts\_12m}).
 
 <<cohort>>=
 library(capre)
 d <- capre_credit_demo_data()
-train <- d$df[seq_len(750), ]
-query <- d$df[775, d$feature_columns, drop = FALSE]
+train <- d$df[seq_len(1500), ]
+query <- d$df[1639, d$feature_columns, drop = FALSE]
 
 list(
   ancestors = d$ancestor_columns,
@@ -63,7 +63,7 @@ list(
 
 Given DAG $G = (V, E)$, \texttt{capre} restricts candidate action subsets $S \subseteq \mathrm{Anc}_G(Y) \setminus \{Y\}$ strictly to actionable causal ancestors of $Y$, excluding non-ancestors $\mathcal{D}_G = V \setminus (\mathrm{Anc}_G(Y) \cup \{Y\})$ from both direct perturbation and structural propagation.
 
-Importantly, \texttt{capre} does \emph{not} require knowing a complete pairwise DAG across all credit-bureau covariates, avoiding any circularity between specifying structure and estimating intervention effects. When underwriters only know that inquiry and alert tallies lie downstream of financial distress, or only know coarse role tiers (baseline $W$, modifiable cash-flow levers $A$, endogenous balance-sheet mediators $M$ with unknown internal $M \to M$ wiring, and recording sinks $D$), \texttt{capre\_dag\_from\_tiers()} constructs the corresponding conservative partial-knowledge graph; by Frisch-Waugh-Lovell orthogonal projection, linear Abduct-Act-Predict propagation of $\mathrm{do}(A = a')$ on the edge-free mediator tier recovers the exact same finite-sample counterfactual mediator state as any sequential cascade inside $M$:
+Importantly, \texttt{capre} does \emph{not} require knowing a complete pairwise DAG across all underwriting covariates, avoiding any circularity between specifying structure and estimating intervention effects. When underwriters only know that inquiry and overdraft-alert tallies lie downstream of financial distress, or only know coarse role tiers (baseline $W$, modifiable cash-flow levers $A$, endogenous balance-sheet mediators $M$ with unknown internal $M \to M$ wiring, and recording sinks $D$), \texttt{capre\_dag\_from\_tiers()} constructs the corresponding conservative partial-knowledge graph; by Frisch-Waugh-Lovell orthogonal projection, linear Abduct-Act-Predict propagation of $\mathrm{do}(A = a')$ on the edge-free mediator tier recovers the exact same finite-sample counterfactual mediator state as any sequential cascade inside $M$:
 
 <<partial-tiers>>=
 dag_partial <- capre_dag_from_tiers(
@@ -79,7 +79,7 @@ capre_non_ancestors(dag_partial, "loan_default")
 
 \section{Four-Mode Recourse Comparison on One Held-Out Applicant}
 
-To isolate the separate roles of effort pricing, causal ancestor gating, and mediator propagation, we fit a full-bureau logistic predictor $\hat{f}_{\mathrm{full}}$ on all eight features and a proxy-free predictor $\hat{f}_{\mathrm{Anc}}$ on the six observed causal ancestors, together with structural equations $\hat{\mathcal{M}}_G$ via \texttt{capre\_fit\_scm()}.
+To isolate the separate roles of effort pricing, causal ancestor gating, and mediator propagation, we fit a full-file cash-flow underwriting logistic predictor $\hat{f}_{\mathrm{full}}$ on all eight features and a proxy-free predictor $\hat{f}_{\mathrm{Anc}}$ on the six observed causal ancestors, together with structural equations $\hat{\mathcal{M}}_G$ via \texttt{capre\_fit\_scm()}.
 
 <<four-modes>>=
 fit_risk <- function(columns) {
@@ -97,17 +97,17 @@ results <- lapply(setNames(modes, modes), function(m) {
     feature_columns = d$feature_columns, outcome = d$outcome,
     price_table = d$price_table, dag = d$dag, scm = scm,
     causal_predict_fn = ancestor_risk, mode = m,
-    threshold = 0.40, budget = 5.0
+    threshold = 0.12, budget = 5.0
   )
 })
 @
 
-Table~\ref{tab:modes} summarizes the leading option returned by each solver regime at adverse-action threshold $\tau^* = 0.40$ and monthly effort budget $B = 5.0$.
+Table~\ref{tab:modes} summarizes the leading option returned by each solver regime at lending cutoff $\tau^* = 0.12$ and monthly effort budget $B = 5.0$.
 
 <<mode-table, echo=FALSE, results='asis'>>=
 fmt_tex <- function(x) gsub("_", "\\\\_", x)
 cat("\\begin{table}[ht]\n\\centering\n\\small\n")
-cat("\\caption{Four counterfactual search regimes evaluated on held-out credit applicant 775 ($\\tau^* = 0.40$, $B = 5.0$).}\n")
+cat("\\caption{Four counterfactual search regimes evaluated on held-out credit applicant 1639 ($\\tau^* = 0.12$, $B = 5.0$).}\n")
 cat("\\label{tab:modes}\n\\vspace{4pt}\n")
 cat("\\begin{tabular}{llrrp{0.38\\textwidth}}\n\\toprule\n")
 cat("Solver mode & Risk surface & Risk before & Risk after & Selected action ($C$) \\\\\n\\midrule\n")
@@ -128,7 +128,7 @@ for (m in modes) {
 cat("\\bottomrule\n\\end{tabular}\n\\end{table}\n")
 @
 
-Unconstrained \texttt{flat\_unpriced} directly overwrites endogenous \texttt{revolving\_util\_pct}. Enforcing underwriting locks and effort weights without a DAG (\texttt{flat\_priced}) steers optimization into inexpensive inquiry-count and alert-count edits. Applying the ancestor gate while holding mediators fixed (\texttt{flat\_locked\_priced}) eliminates recording shortcuts yet starves upstream debt paydown of its indirect balance-sheet effect. Full \texttt{causal\_priced} (\texttt{CAPRE}) updates both mediators structurally and identifies a budget-feasible automated principal paydown plan.
+Unconstrained \texttt{flat\_unpriced} directly overwrites endogenous \texttt{revolving\_util\_pct}. Enforcing underwriting locks and effort weights without a DAG (\texttt{flat\_priced}) mutes \texttt{overdraft\_alerts\_12m} from $9$ to $0$. Applying the ancestor gate while holding mediators fixed (\texttt{flat\_locked\_priced}) eliminates overdraft-alert shortcuts yet starves upstream debt paydown of its indirect balance-sheet effect. Full \texttt{causal\_priced} (\texttt{CAPRE}) updates both mediators structurally and identifies a budget-feasible automated principal paydown plan.
 
 \section{Unit-Level Abduct-Act-Predict Propagation}
 
@@ -205,7 +205,7 @@ par(old_par)
 For predicted default-risk drop $\Delta r = \hat{f}_{\mathrm{Anc}}(x) - \hat{f}_{\mathrm{Anc}}(x')$ and total effort $C$, each returned option includes the Incremental Cost-Effectiveness Ratio $\mathrm{ICER} = C / \Delta r$ (\texttt{best\$icer}), from which effort-unit Net Benefit $\mathrm{NB}(W_Y) = W_Y\,\Delta r - C$ (matching Python's \texttt{opt.net\_benefit(W\_Y)}) follows at willingness-to-exert threshold $W_Y$ effort units per prevented default:
 
 <<benefit>>=
-W_Y <- 10
+W_Y <- 20
 gain <- best$risk_before - best$risk_after
 c(
   risk_drop = gain, effort = best$total_cost,

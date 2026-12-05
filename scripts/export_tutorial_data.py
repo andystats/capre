@@ -54,7 +54,7 @@ def oracle_default_prob(row: dict, u_dist: float, eps_u: float, eps_c: float, ac
         )
     )
     logit_y = (
-        -1.38
+        -4.36
         + 1.25 * u_dist
         - 0.065 * (hist - 7.5)
         - 0.0026 * (paydown - 180.0)
@@ -65,21 +65,21 @@ def oracle_default_prob(row: dict, u_dist: float, eps_u: float, eps_c: float, ac
 
 
 def main() -> None:
-    demo = make_credit_default_demo(n=1400, gamma_u=1.0, seed=42)
+    demo = make_credit_default_demo(n=2000, gamma_u=1.0, seed=42)
     rng = np.random.default_rng(42)
-    u_dist = rng.normal(0.0, 1.0, size=1400)
-    _paydown = np.clip(np.round(rng.normal(180.0, 110.0, size=1400)), 0.0, 600.0)
-    _savings = np.clip(np.round(rng.normal(140.0, 95.0, size=1400)), 0.0, 500.0)
-    _hours = np.clip(np.round(rng.normal(3.5, 3.2, size=1400)), 0.0, 16.0)
-    _hist = np.round(np.clip(rng.normal(7.5, 4.5, size=1400), 1.0, 30.0), 1)
-    eps_u = rng.normal(0.0, 6.5, size=1400)
-    eps_c = rng.normal(0.0, 0.45, size=1400)
+    u_dist = rng.normal(0.0, 1.0, size=2000)
+    _paydown = np.clip(np.round(rng.normal(180.0, 110.0, size=2000)), 0.0, 600.0)
+    _savings = np.clip(np.round(rng.normal(140.0, 95.0, size=2000)), 0.0, 500.0)
+    _hours = np.clip(np.round(rng.normal(3.5, 3.2, size=2000)), 0.0, 16.0)
+    _hist = np.round(np.clip(rng.normal(7.5, 4.5, size=2000), 1.0, 30.0), 1)
+    eps_u = rng.normal(0.0, 6.5, size=2000)
+    eps_c = rng.normal(0.0, 0.45, size=2000)
 
-    train_df = demo.df.iloc[:1000].reset_index(drop=True)
-    test_df = demo.df.iloc[1000:].reset_index(drop=True)
-    u_test = u_dist[1000:]
-    eu_test = eps_u[1000:]
-    ec_test = eps_c[1000:]
+    train_df = demo.df.iloc[:1500].reset_index(drop=True)
+    test_df = demo.df.iloc[1500:].reset_index(drop=True)
+    u_test = u_dist[1500:]
+    eu_test = eps_u[1500:]
+    ec_test = eps_c[1500:]
 
     sl_full = CapreSuperLearner(feature_columns=demo.feature_columns, cv_folds=5, seed=42).fit(
         train_df, train_df[demo.outcome]
@@ -119,34 +119,52 @@ def main() -> None:
     locked_mediators = {"revolving_util_pct", "cushion_months"}
     cand_indices = [
         i for i in range(len(test_df))
-        if p_anc[i] > tau + 0.08 and p_full[i] > tau + 0.08 and test_df.iloc[i]["hard_inquiries_12m"] >= 8
+        if p_anc[i] > tau + 0.04 and p_full[i] > tau + 0.04 and test_df.iloc[i]["overdraft_alerts_12m"] >= 5
     ]
 
-    picked = []
-    # Prioritize pure proxy-shortcut hits so oracle risk holds strictly flat under flat_priced
+    pure_alert_hits = []
+    pure_proxy_hits = []
+    mixed_proxy_hits = []
+    hero_scores = {}
     for idx in cand_indices:
         row = test_df.iloc[idx]
         r_fp = expl.explain(row, threshold=tau, budget=5.0, mode="flat_priced")
         r_cp = expl.explain(row, threshold=tau, budget=5.0, mode="causal_priced", lambda_md=0.35)
-        if r_fp.options and r_cp.options and set(r_fp.options[0].actions).issubset(proxies):
-            oracle_0 = oracle_default_prob(row.to_dict(), float(u_test[idx]), float(eu_test[idx]), float(ec_test[idx]), {})
-            oracle_c = oracle_default_prob(
-                row.to_dict(), float(u_test[idx]), float(eu_test[idx]), float(ec_test[idx]), r_cp.options[0].actions
-            )
-            if oracle_0 > tau and oracle_c <= tau:
-                picked.append(idx)
-        if len(picked) == 6:
-            break
-    for idx in cand_indices:
-        if len(picked) == 6:
-            break
-        if idx in picked:
+        if not (r_fp.options and r_cp.options):
             continue
-        row = test_df.iloc[idx]
-        r_fp = expl.explain(row, threshold=tau, budget=5.0, mode="flat_priced")
-        r_cp = expl.explain(row, threshold=tau, budget=5.0, mode="causal_priced", lambda_md=0.35)
-        if r_fp.options and r_cp.options and any(k in proxies for k in r_fp.options[0].actions):
-            picked.append(idx)
+        fp_acts = set(r_fp.options[0].actions)
+        if not (fp_acts & proxies):
+            continue
+        oracle_0 = oracle_default_prob(row.to_dict(), float(u_test[idx]), float(eu_test[idx]), float(ec_test[idx]), {})
+        oracle_c = oracle_default_prob(
+            row.to_dict(), float(u_test[idx]), float(eu_test[idx]), float(ec_test[idx]), r_cp.options[0].actions
+        )
+        if oracle_0 > tau and oracle_c <= tau:
+            hero_scores[idx] = float(r_cp.options[0].risk_after) + float(oracle_c)
+            if fp_acts.issubset(proxies) and "overdraft_alerts_12m" in fp_acts:
+                pure_alert_hits.append(idx)
+            elif fp_acts.issubset(proxies):
+                pure_proxy_hits.append(idx)
+            else:
+                mixed_proxy_hits.append(idx)
+
+    picked = []
+    for pool in (pure_alert_hits, pure_proxy_hits, mixed_proxy_hits):
+        for idx in pool:
+            if idx not in picked:
+                picked.append(idx)
+            if len(picked) == 6:
+                break
+        if len(picked) == 6:
+            break
+    # Place the pure-alert hit with the strongest oracle risk reduction at picked[3] (File 04 · Small-Business Loan)
+    if pure_alert_hits:
+        hero = min(pure_alert_hits, key=lambda idx: hero_scores[idx])
+        if hero in picked:
+            j = picked.index(hero)
+            picked[j], picked[3] = picked[3], picked[j]
+        else:
+            picked[3] = hero
 
     assert len(picked) == 6, f"Expected 6 flagged credit files, got {len(picked)}"
 

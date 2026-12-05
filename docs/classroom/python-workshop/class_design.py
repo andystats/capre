@@ -64,7 +64,7 @@ def split_cohort(cohort):
     flagged = test.loc[(test.auto_paydown_usd <= rule["max_paydown"]) &
                        (test.savings_transfer_usd <= rule["max_savings"]) &
                        (test.extra_work_hours <= rule["max_hours"]) &
-                       (test.hard_inquiries_12m >= rule["min_inquiries"])].head(DESIGN["n_flags"])
+                       (test.overdraft_alerts_12m >= rule["min_alerts"])].head(DESIGN["n_flags"])
     if flagged.empty:
         raise ValueError("No test applicant meets the classroom flag for this scenario.")
     return train, flagged
@@ -108,13 +108,13 @@ def simulate(seed=SEED, gamma_u=1.0):
     savings = np.clip(25 * np.rint((215 - 35 * gamma_u * u + 110 * e_sav) / 25), 0, 500).astype(int)
     hours = np.clip(np.rint(6.0 - 1.1 * gamma_u * u + 3.2 * e_hrs), 0, 16).astype(int)
     util = (52.0 + c["paydown_util"] * (paydown - 260) + c["hours_util"] * (hours - 6.0)
-            + c["history_util"] * (history - 8.0) + 1.4 * gamma_u * u + 7.5 * e_util)
-    cushion = (4.45 + c["savings_cushion"] * (savings - 215) + c["hours_cushion"] * (hours - 6.0)
-               + c["util_cushion"] * (util - 52.0) - 0.10 * gamma_u * u + 0.42 * e_cush)
-    inquiries = np.clip(np.rint(6.5 + 3.6 * u + 0.9 * e_inq), 0, 30).astype(int)
-    alerts = np.clip(np.rint(5.0 + 3.0 * u + 0.8 * e_alt), 0, 24).astype(int)
-    eta = (-3.22 + c["util_logit"] * (util - 52.0) + c["cushion_logit"] * (cushion - 4.45)
-           + c["paydown_logit"] * (paydown - 260) + c["history_logit"] * (history - 8.0) + 1.35 * u)
+            + c["history_util"] * (history - 8.0) + 1.5 * gamma_u * u + 5.2 * e_util)
+    cushion = (4.40 + c["savings_cushion"] * (savings - 215) + c["hours_cushion"] * (hours - 6.0)
+               + c["util_cushion"] * (util - 52.0) - 0.10 * gamma_u * u + 0.36 * e_cush)
+    inquiries = np.clip(np.rint(4.0 + 1.2 * u + 1.8 * e_inq), 0, 30).astype(int)
+    alerts = np.clip(np.rint(6.5 + 4.2 * u + 0.5 * e_alt), 0, 24).astype(int)
+    eta = (-4.75 + c["util_logit"] * (util - 52.0) + c["cushion_logit"] * (cushion - 4.40)
+           + c["paydown_logit"] * (paydown - 260) + c["history_logit"] * (history - 8.0) + 1.75 * u)
     p = 1 / (1 + np.exp(-eta))
     cohort = pd.DataFrame(dict(zip(FEATURES, (history, paydown, savings, hours, util, cushion, inquiries, alerts))))
     cohort.insert(0, "applicant_id", [f"APP-{i:04d}" for i in range(1, n + 1)])

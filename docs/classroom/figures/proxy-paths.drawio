@@ -26,7 +26,7 @@
         <mxCell id="counts" parent="1" value="" style="rounded=1;arcSize=12;fillColor=#f2f4f3;strokeColor=#58817a;strokeWidth=1.2;" vertex="1">
           <mxGeometry as="geometry" x="8" y="8" width="172" height="44" />
         </mxCell>
-        <mxCell id="counts-text" parent="counts" value="Bureau &amp; app counts&#xa;(inquiries, alerts)" style="text;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;strokeColor=none;fillColor=none;fontColor=#193d42;fontFamily=Helvetica;fontSize=13;" vertex="1">
+        <mxCell id="counts-text" parent="counts" value="App &amp; bureau counts&#xa;(overdraft alerts, inquiries)" style="text;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;strokeColor=none;fillColor=none;fontColor=#193d42;fontFamily=Helvetica;fontSize=13;" vertex="1">
           <mxGeometry as="geometry" width="172" height="44" />
         </mxCell>
         <mxCell id="distress" parent="1" value="" style="rounded=1;arcSize=12;fillColor=#ffffff;strokeColor=#58817a;strokeWidth=1.2;dashed=1;" vertex="1">

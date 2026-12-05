@@ -12,14 +12,14 @@
 \pdfinfoomitdate=1 \pdftrailerid{} \pdfsuppressptexinfo=15
 \renewcommand{\familydefault}{\sfdefault}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{6pt}
-\renewcommand{\arraystretch}{1.24}
-\renewcommand{\baselinestretch}{1.04}
+\setlength{\parskip}{5.8pt}
+\renewcommand{\arraystretch}{1.22}
+\renewcommand{\baselinestretch}{1.035}
 \setlist[enumerate]{leftmargin=19pt,itemsep=5pt,topsep=3pt}
 \titleformat{\section}{\color{ink}\LARGE\bfseries}{}{0pt}{}
 \titleformat{\subsection}{\color{teal}\large\bfseries}{}{0pt}{}
-\titlespacing*{\section}{0pt}{0pt}{8pt}
-\titlespacing*{\subsection}{0pt}{8.5pt}{2pt}
+\titlespacing*{\section}{0pt}{0pt}{7.5pt}
+\titlespacing*{\subsection}{0pt}{8pt}{2pt}
 \pagestyle{fancy}\fancyhf{}
 \fancyhead[L]{\small\color{muted}CAPRE for the Classroom}
 \fancyhead[R]{\small\color{muted}Educator study guide}
@@ -30,13 +30,14 @@
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \begin{document}
 {\small\color{teal}75-minute workshop \enspace / \enspace R or Python}\par
-{\fontsize{32}{36}\selectfont\bfseries\color{ink}Can a lower risk score buy\\a safer loan?\par}
+{\fontsize{32}{36}\selectfont\bfseries\color{ink}Can a lower default risk score\\buy a safer loan?\par}
 \lead{A teaching case in Causal Price-Elastic Recourse (CAPRE)}
 
-An underwriting review flags a consumer loan application for high default risk. Two
-changes look promising in the file. One suppresses recent credit-bureau inquiries and
-banking-app alerts. The other restructures the household budget through automated
-principal paydown and reserve transfers. What would each change do for this applicant?
+A lender's cash-flow underwriting model flags a loan application above its 0.18
+default risk score cutoff. Two edits look promising in the file. One mutes banking-app
+overdraft alerts and recent bureau inquiries. The other restructures the household
+budget through automated principal paydown and reserve transfers. What would each
+change do for this applicant?
 
 \subsection{Learning goals}
 Students will distinguish a classifier flip from a change in interventional default
@@ -48,8 +49,8 @@ simulated applicant using its own cost and risk.
 \subsection{A 75-minute class sequence}
 \begin{tabularx}{\linewidth}{@{}p{.82in}Y@{}}
 \toprule \textbf{Minutes} & \textbf{Activity and question} \\ \midrule
-0--8 & Introduce APP-0486. What decision does a credit risk score support on its own?\\
-8--20 & Trace distress, bureau counts, and default. Predict what a proxy cut can change.\\
+0--8 & Introduce APP-0486. What decision does a default risk score support on its own?\\
+8--20 & Trace distress, overdraft alerts, and default. Predict what a proxy cut changes.\\
 20--32 & Compare the four search modes. Follow paydown and savings into underwriting states.\\
 32--42 & Price a joint budget session. Recover variable effort from two coordinates.\\
 42--52 & Compare extrapolations. Work a numerical spread and overlap example.\\
@@ -66,14 +67,13 @@ For a 60-minute session, supply the two fitted-model summaries and work the pric
 calculation together. Reserve the closing eight minutes for the audit.
 
 \newpage
-\section{The Bureau-Proxy Goodhart Trap}
-\lead{What does an inquiry or overdraft-alert count measure about a borrower?}
+\section{The Recording-Shortcut Goodhart Trap}
+\lead{What does an overdraft-alert or inquiry count measure about a borrower?}
 
-The cohort contains 600 synthetic loan applicants. The outcome is binary 12-month
-loan default. Latent cash-flow distress affects monthly budget allocations,
-underwriting balances, bureau and app recording counts, and default risk. The
-simulator keeps distress private. Each learner receives eight measured predictors and
-one observed default indicator per applicant.
+The cohort contains 600 synthetic loan applicants with a 9.8\% 12-month default rate.
+Latent cash-flow distress affects monthly budget allocations, underwriting balances,
+banking-app overdraft alerts, bureau inquiries, and default risk. Each learner receives
+eight measured predictors and one binary default indicator per applicant.
 
 \begin{center}\includegraphics[width=.96\linewidth]{figures/proxy-paths.pdf}\end{center}
 {\small\color{muted}Selected paths in the teaching graph. The dashed node is hidden.
@@ -81,29 +81,30 @@ The full graph also includes credit-history length and a direct paydown-to-defau
 
 \subsection{One factual file, two questions}
 APP-0486 allocates 125 USD to automated monthly paydown and 50 USD to monthly reserve
-transfers, with four extra weekly work hours. Its 12-month record shows nine hard
-inquiries and five overdraft alerts. Ask learners to predict each prescribed edit.
+transfers, with four extra weekly work hours. Its 12-month cash-flow file shows seven
+overdraft alerts and eight hard inquiries. Ask learners to predict each prescribed edit.
 
 \begin{tabularx}{\linewidth}{@{}p{1.22in}Y@{}}
 \toprule \textbf{Edit} & \textbf{Definition used in both workshops}\\ \midrule
-Proxy cut & Subtract 5 from hard inquiries and 3 from overdraft alerts.
+Proxy cut & Subtract 7 from overdraft alerts and 7 from hard inquiries.
 Bound each count below by zero. Preserve cash-flow actions and balances.\\
-Budget bundle & Raise automated paydown to at least 325 USD and monthly reserve
-transfers to at least 275 USD. Propagate into utilization and cushion.\\ \bottomrule
+Budget bundle & Raise automated paydown to at least 300 USD and monthly reserve
+transfers to at least 250 USD. Propagate into utilization and cushion.\\ \bottomrule
 \end{tabularx}
 
-\subsection{Prediction and intervention}
-Low inquiry and alert counts are common among liquid households. A fitted model can
-use that association to lower a default score when a count is edited. In this graph
-neither count has a directed path to default. Editing recorded counts leaves latent
-distress and every financial cause of default unchanged. Default probability is
-identical under either count. Assigning a small price still lets proxies win search.
+\subsection{Prediction, intervention, and modeling scope}
+Low alert and inquiry counts are common among liquid households, so a cash-flow
+underwriting model lowers its default risk score when alerts are muted. By
+construction in this simulator, neither count has a directed path to default
+(real automatic overdraft alerts are not inert and cut incurred overdraft charges by
+about a quarter in field trials \cite{fca2018alerts}). Under the simulated graph,
+editing recorded counts leaves latent distress and default probability unchanged.
 
 \subsection{Who qualifies for the exercise?}
 At seed 20261128 in ID order, applicants 1 to 480 form the training set. From the
-last 120 take the first six with paydown at most 150 USD, savings transfer at most
-150 USD, extra work hours at most 6, and at least 7 hard inquiries. Keep all six in
-each denominator, even when an eight-feature score starts below the 0.45 cutoff.
+last 120 take the first six with paydown at most 125 USD, savings transfer at most
+125 USD, extra work hours at most 6, and at least 7 overdraft alerts. All six start
+above the 0.18 default risk score cutoff on both ensembles and on the oracle.
 
 \newpage
 \section{Structural ancestry and convex disutility}
@@ -115,9 +116,9 @@ how much borrower effort a counseling plan can spend.}
 Flat, unpriced & Edit any of the eight features. Rank by standardized absolute
 movement. This can assign a new reserve cushion directly.\\
 Flat, priced & Lock credit history and both underwriting balances. Apply prices and
-the budget. Either bureau or app count remains eligible.\\
-Flat, locked, priced & Use the six-ancestor predictor and gate out bureau and app
-counts. Editing an upstream lever holds utilization and cushion fixed.\\
+the budget. Overdraft alerts and inquiries remain eligible.\\
+Flat, locked, priced & Use the six-ancestor predictor and gate out alerts and
+inquiries. Editing an upstream lever holds utilization and cushion fixed.\\
 Causal, priced & Use the same ancestor set and prices. Recompute utilization and
 cushion from fitted structural equations after each intervention.\\ \bottomrule
 \end{tabularx}
@@ -143,10 +144,10 @@ directions and bounds. Exponents above one make larger monthly cuts progressivel
 harder. Downward edits to paydown, savings, and extra work hours are forbidden.
 
 \subsection{A calculation for the board}
-At APP-0486 the budget bundle costs 3.313 effort units. The squared coordinates sum
-to 2.863, and one shared banking-session setup adds 0.450. Initiating the two
-transfers in separate sessions costs 3.763. With budget \(B=3.5\), sharing the setup
-determines whether the combined restructuring fits.
+At APP-0486 the budget bundle costs 2.908 effort units. The squared coordinates sum
+to 2.458, and one shared banking-session setup adds 0.450 (two separate sessions cost
+3.358). At APP-0559, sharing the setup lowers effort from 3.763 to 3.313, keeping the
+combined restructuring inside the \(B=3.5\) budget.
 
 \newpage
 \section{Model dependence and local support}
@@ -173,10 +174,10 @@ receives most of the predictive weight. R uses regression and smoothing
 learners. Python includes boosted trees and random forests. Numerical scores can differ.
 
 \subsection{A margin for disagreement}
-Starting above the 0.45 cutoff, a candidate must satisfy
-\(\hat p(x')+\lambda_{\rm MD}\sigma_{\rm MD}(x')\leq0.45\).
-At mean risk 0.42 and spread 0.08, the unpenalized proposal passes. With
-\(\lambda_{\rm MD}=0.5\) its decision score is 0.46. This margin has no
+Starting above the 0.18 cutoff, a candidate must satisfy
+\(\hat p(x')+\lambda_{\rm MD}\sigma_{\rm MD}(x')\leq0.18\).
+At mean risk 0.15 and spread 0.08, the unpenalized proposal passes. With
+\(\lambda_{\rm MD}=0.5\) its decision score is 0.19. This margin has no
 confidence level attached to it.
 
 \subsection{Kish effective sample size}
@@ -203,18 +204,18 @@ specific applicant before either opens the answer key.}
 \task{1 \enspace Audit the split and fits}
 Open the R student worksheet or Python student notebook. Use
 \texttt{fit\_workshop} to inspect the flagged IDs, the two feature lists, and
-the ensemble weights. Explain why an inquiry or alert count helps prediction.
+the ensemble weights. Explain why overdraft alerts help predict default.
 Record the training and held-out counts and the six flagged applicant IDs.
 
-\task{2 \enspace Price a bureau-count edit}
+\task{2 \enspace Price an overdraft-alert edit}
 Use \texttt{predict\_cases} to record four searches at the default proxy price
 of 0.08. Read the action names for every \texttt{flat\_priced} (cost-only) flip.
-Repeat at 2.40. Count the proposed plans with either count as an action. A proposal
+Repeat at 1.60. Count the proposed plans with either count as an action. A proposal
 with both counts contributes one plan. Explain what changes when proxy edits cost more.
 
 \task{3 \enspace Reconstruct a shared banking session}
-For APP-0486, raise paydown from 125 to 325 USD and reserve transfer from 50 to
-275 USD. Calculate each transfer's standalone price and the joint price using the
+For APP-0486, raise paydown from 125 to 300 USD and reserve transfer from 50 to
+250 USD. Calculate each transfer's standalone price and the joint price using the
 training SDs. Recover the joint price from the warp. Requote the same bundle with
 log-price SD 0.35. Record which quote governs the simulator's budget check.
 
@@ -226,50 +227,49 @@ caution even when learners agree. The artificial cushion edit probes extrapolati
 
 \task{5 \enspace Reveal and explain}
 Read the key by applicant ID. For each selected action, check whether true risk
-started above 0.45, fell to 0.45 or below, and cost at most 3.5. Compare with both
+started above 0.18, fell to 0.18 or below, and cost at most 3.5. Compare with both
 prescribed edits. Repeat at \(\gamma_U=0\) using that scenario's key. Write two
 sentences explaining one discrepancy and which hidden path accounts for it.
 
 \subsection{If time runs short}
-Use the two files APP-0486 and APP-0559. Compare factual risk, budget-bundle risk,
+Use the two files APP-0559 and APP-0589. Compare factual risk, budget-bundle risk,
 and joint cost for each. One fits inside the 3.5-unit budget. Ask the class how
-their starting savings transfers change the cost of reaching the same target.
+their starting paydown levels change the cost of reaching the 300 USD target.
 
 \newpage
 \section{Instructor answer notes}
 \lead{Ask for the applicant ID, action, initial risk, edited risk, and price before
 accepting a claim of recourse.}
 
-\textbf{1. Sampling.} There are 480 training files and 120 test files. The six
-flagged IDs end in 0486, 0517, 0522, 0556, 0559, and 0584. Both bureau inquiries and
-overdraft alerts are children of hidden distress with no path to default.
+\textbf{1. Sampling.} Cohort default prevalence is 9.8\% (59 of 600). Flagged test IDs
+end in 0486, 0517, 0556, 0559, 0584, and 0589; overdraft alerts have no path to default.
 
-\textbf{2. Proxy search.} At price 0.08, both tracks find five cost-only flips, and
-all five edit hard inquiries (APP-0522 starts below 0.45 on the eight-feature score).
-At price 2.40, cost-only flips drop to two in R and three in Python. On APP-0486 the
-prescribed cut drops the score to 0.368 (R) and 0.154 (Python); oracle risk stays 0.763.
+\textbf{2. Proxy search.} At price 0.08, R finds six cost-only flips and Python finds
+five; every single flip edits overdraft alerts. At price 1.60, proxy edits drop to zero
+in both tracks. On APP-0486, proxy cut lowers the score to 0.072 (R) and 0.111 (Python);
+oracle default risk remains 0.284.
 
-\textbf{3. Effort.} Sharing the banking setup saves 0.450 on APP-0486 (3.313 vs 3.763).
-Price noise perturbs quoted effort, whereas the audit grades true effort.
+\textbf{3. Effort.} Sharing the banking setup saves 0.450 (2.908 vs 3.358 on APP-0486,
+and 3.313 vs 3.763 on APP-0559). Budget audits always use reference prices.
 
 \textbf{4. Support.} Raising cushion four SDs drops ESS near 1 while learners still
-predict low risk. Holding mediators fixed in \texttt{flat\_locked\_priced} yields zero flips.
+predict low risk. Frozen mediators in \texttt{flat\_locked\_priced} yield zero flips.
 
 \textbf{5. Oracle.} The prescribed bundle passes for four of six files. Under
 \texttt{causal\_priced}, both R and Python flip all six scores and achieve budget-valid
-oracle recourse on APP-0486, APP-0522, and APP-0584, whereas \texttt{flat\_priced}
-achieves zero. Setting \(\gamma_U=0\) drops APP-0556 and adds APP-0589.
+oracle recourse on APP-0486, APP-0517, and APP-0584, whereas \texttt{flat\_priced}
+achieves zero. Setting \(\gamma_U=0\) leaves only APP-0584 and APP-0589 flagged.
 
 \begin{tabularx}{\linewidth}{@{}lrrrrY@{}}
 \toprule \textbf{File} & \textbf{Factual} & \textbf{Proxy cut} & \textbf{Bundle} & \textbf{Cost} & \textbf{Bundle audit}\\ \midrule
-APP-0486 & .763 & .763 & .054 & 3.313 & Within budget\\
-APP-0517 & .856 & .856 & .100 & 3.236 & Within budget\\
-APP-0522 & .518 & .518 & .039 & 2.650 & Within budget\\
-APP-0556 & .938 & .938 & .079 & 4.286 & Over budget\\
-APP-0559 & .880 & .880 & .075 & 3.730 & Over budget\\
-APP-0584 & .786 & .786 & .052 & 3.435 & Within budget\\ \bottomrule
+APP-0486 & .284 & .284 & .013 & 2.908 & Within budget\\
+APP-0517 & .536 & .536 & .043 & 2.841 & Within budget\\
+APP-0556 & .783 & .783 & .043 & 3.860 & Over budget\\
+APP-0559 & .731 & .731 & .056 & 3.313 & Within budget\\
+APP-0584 & .385 & .385 & .019 & 3.036 & Within budget\\
+APP-0589 & .805 & .805 & .056 & 3.691 & Over budget\\ \bottomrule
 \end{tabularx}
 
-{\footnotesize\renewcommand{\refname}{Readings}
+{\scriptsize\renewcommand{\refname}{Readings}
 \bibliographystyle{plain}\bibliography{references}}
 \end{document}

@@ -25,7 +25,7 @@
 \maketitle
 
 \begin{abstract}
-Statistical models with nearly identical cross-validated fit on observed credit-bureau files can diverge substantially when queried at counterfactual borrower profiles outside historical data support \citep{king2006dangers}. This vignette documents how \texttt{capre} pairs structural causal constraints and nonlinear cubic-spline mediation with a cross-validated ensemble library (\texttt{capre\_superlearner()}, following \citealp{vanderlaan2007super}) and Mahalanobis Gaussian-kernel Kish Effective Sample Size (\texttt{capre\_overlap\_ess()}). Requiring candidate repayment plans to pass both an inter-learner disagreement bound $\hat{p}_{\mathrm{SL}}(x') + \lambda_{\mathrm{MD}}\sigma_{\mathrm{MD}}(x') \le \tau^*$ and a minimum local overlap floor prevents single-model extrapolation from driving adverse-action recourse recommendations.
+Statistical models with nearly identical cross-validated fit on observed cash-flow underwriting files can diverge substantially when queried at counterfactual borrower profiles outside historical data support \citep{king2006dangers}. This vignette documents how \texttt{capre} pairs structural causal constraints and nonlinear cubic-spline mediation with a cross-validated ensemble library (\texttt{capre\_superlearner()}, following \citealp{vanderlaan2007super}) and Mahalanobis Gaussian-kernel Kish Effective Sample Size (\texttt{capre\_overlap\_ess()}). Requiring candidate repayment plans to pass both an inter-learner disagreement bound $\hat{p}_{\mathrm{SL}}(x') + \lambda_{\mathrm{MD}}\sigma_{\mathrm{MD}}(x') \le \tau^*$ and a minimum local overlap floor prevents single-model extrapolation from driving default-risk recourse recommendations.
 \end{abstract}
 
 <<setup, include=FALSE>>=
@@ -51,25 +51,25 @@ old_opts <- options(digits = 4)
 
 \section{Fitting the Cross-Validated Ensemble Library}
 
-On the first $n = 750$ applicants of \texttt{capre\_credit\_demo\_data()}, \texttt{capre\_superlearner()} fits four candidate functional forms across five stratified folds: main-effects logistic regression, ridge-penalized pairwise-interaction logistic regression, additive natural cubic splines, and empirical-quartile smoothed risk bins. All preprocessing parameters (imputation medians, standardization scales, spline knots, and bin cutpoints) are estimated strictly inside each training fold.
+On the first $n = 1{,}500$ applications of \texttt{capre\_credit\_demo\_data()}, \texttt{capre\_superlearner()} fits four candidate functional forms across five stratified folds: main-effects logistic regression, ridge-penalized pairwise-interaction logistic regression, additive natural cubic splines, and empirical-quartile smoothed risk bins. All preprocessing parameters (imputation medians, standardization scales, spline knots, and bin cutpoints) are estimated strictly inside each training fold.
 
 <<fit-sl>>=
 library(capre)
 d <- capre_credit_demo_data()
-train <- d$df[seq_len(750), ]
-query <- d$df[793, d$feature_columns, drop = FALSE]
+train <- d$df[seq_len(1500), ]
+query <- d$df[1568, d$feature_columns, drop = FALSE]
 
 sl <- capre_superlearner(train, d$ancestor_columns, d$outcome, cv_folds = 5)
 c(oof_log_loss = sl$oof_log_loss, oof_youden_threshold = sl$oof_youden_threshold)
 @
 
-Table~\ref{tab:sl} reports the simplex stacking weights $w_k \ge 0$ ($\sum_{k=1}^K w_k = 1$) alongside factual default predictions $p_k(x)$ on held-out credit applicant 793.
+Table~\ref{tab:sl} reports the simplex stacking weights $w_k \ge 0$ ($\sum_{k=1}^K w_k = 1$) alongside factual default risk scores $p_k(x)$ on held-out credit applicant 1568.
 
 <<sl-table, echo=FALSE, results='asis'>>=
 p_fact <- capre_predict_superlearner(sl, query)
 fmt_tex <- function(x) gsub("_", "\\\\_", x)
 cat("\\begin{table}[ht]\n\\centering\n\\small\n")
-cat("\\caption{Out-of-fold \\texttt{capre\\_superlearner} stacking weights and baseline predictions on held-out applicant 793.}\n")
+cat("\\caption{Out-of-fold \\texttt{capre\\_superlearner} stacking weights and baseline default risk scores on held-out applicant 1568.}\n")
 cat("\\label{tab:sl}\n\\vspace{4pt}\n")
 cat("\\begin{tabular}{lrr}\n\\toprule\n")
 cat("Learner family ($k$) & Stacking weight ($w_k$) & Factual risk $p_k(x)$ \\\\\n\\midrule\n")
@@ -97,7 +97,7 @@ Setting \texttt{method = "spline"} in \texttt{capre\_fit\_scm()} fits natural cu
 <<mediation>>=
 scm <- capre_fit_scm(d$dag, train, d$outcome, method = "spline")
 post_paydown <- capre_intervene(
-  scm, query, list(auto_paydown_usd = 300), clip_to_observed = FALSE
+  scm, query, list(auto_paydown_usd = 350), clip_to_observed = FALSE
 )
 resid_util <- function(st) {
   st[["revolving_util_pct"]] - capre_predict_node(scm, "revolving_util_pct", st)
@@ -122,8 +122,8 @@ run_gate <- function(lam) {
     query_row = query, predict_fn = sl, train_df = train,
     feature_columns = d$feature_columns, outcome = d$outcome,
     price_table = d$price_table, dag = d$dag, scm = scm,
-    mode = "causal_priced", threshold = 0.40, budget = 5.0,
-    lambda_md = lam, min_overlap_ess = 12
+    mode = "causal_priced", threshold = 0.10, budget = 5.0,
+    lambda_md = lam, min_overlap_ess = 15
   )
 }
 res_mean <- run_gate(0)
@@ -144,9 +144,9 @@ summarize_top <- function(r) {
 rbind(summarize_top(res_mean), summarize_top(res_cons))
 @
 
-At $\lambda_{\mathrm{MD}} = 0$, the lowest-effort candidate (\texttt{auto\_paydown\_usd} $= 325$) clears $\tau^* = 0.40$ on the ensemble mean ($\hat{p}_{\mathrm{SL}} = \Sexpr{round(res_mean$options[[1]]$risk_after, 3)}$), whereas at $\lambda_{\mathrm{MD}} = 2$, its caution-adjusted bound ($\Sexpr{round(res_mean$options[[1]]$risk_after + 2 * res_mean$options[[1]]$model_disagreement, 3)} > 0.40$) is rejected in favor of a coordinated two-lever budget bundle (\texttt{auto\_paydown\_usd} $= 300$, \texttt{savings\_transfer\_usd} $= 250$) whose upper bound ($\Sexpr{round(res_cons$options[[1]]$risk_after + 2 * res_cons$options[[1]]$model_disagreement, 3)} \le 0.40$) clears $\tau^*$ cleanly (Figure~\ref{fig:ray}).
+At $\lambda_{\mathrm{MD}} = 0$, the lowest-effort candidate (\texttt{auto\_paydown\_usd} $= 425$) clears the $\tau^* = 0.10$ cutoff on the ensemble mean ($\hat{p}_{\mathrm{SL}} = \Sexpr{round(res_mean$options[[1]]$risk_after, 3)}$), whereas at $\lambda_{\mathrm{MD}} = 2$, its caution-adjusted bound ($\Sexpr{round(res_mean$options[[1]]$risk_after + 2 * res_mean$options[[1]]$model_disagreement, 3)} > 0.10$) is rejected in favor of a balanced two-pathway bundle (\texttt{auto\_paydown\_usd} $= 350$, \texttt{extra\_work\_hours} $= 6$) that doubles local training support ($\mathrm{ESS} = \Sexpr{round(res_cons$options[[1]]$overlap_ess, 1)}$ versus $\Sexpr{round(res_mean$options[[1]]$overlap_ess, 1)}$) and clears $\tau^*$ at the upper bound ($\Sexpr{round(res_cons$options[[1]]$risk_after + 2 * res_cons$options[[1]]$model_disagreement, 3)} \le 0.10$; Figure~\ref{fig:ray}).
 
-<<ray-plot, echo=FALSE, fig.cap="Individual learner predictions and \\texttt{capre\\_superlearner} disagreement band ($\\pm 1\\,\\sigma_{\\mathrm{MD}}$) along the conservative causal repayment ray for applicant 793.\\label{fig:ray}">>=
+<<ray-plot, echo=FALSE, fig.cap="Individual learner predictions and \\texttt{capre\\_superlearner} disagreement band ($\\pm 1\\,\\sigma_{\\mathrm{MD}}$) along the conservative causal repayment ray for applicant 1568.\\label{fig:ray}">>=
 best_opt <- res_cons$options[[1]]
 target_state <- as.data.frame(best_opt$propagated_state[d$feature_columns])
 alphas <- seq(0, 1, length.out = 11)
@@ -160,7 +160,7 @@ ray_rows <- do.call(rbind, lapply(alphas, function(a) {
 pred_ray <- capre_predict_superlearner(sl, ray_rows)
 
 old_par <- par(mar = c(4.1, 4.1, 2.2, 1.2), cex = 0.86)
-plot(alphas * 100, pred_ray$mean_risk, type = "n", ylim = c(0.10, 1.02),
+plot(alphas * 100, pred_ray$mean_risk, type = "n", ylim = c(0.02, 0.38),
      xlab = "Progress along causal repayment bundle (%)",
      ylab = "Predicted 12-month default risk",
      main = "Learner agreement along supported causal cash-flow path")
@@ -168,14 +168,14 @@ polygon(c(alphas * 100, rev(alphas * 100)),
         c(pmin(1, pred_ray$mean_risk + pred_ray$model_disagreement),
           rev(pmax(0, pred_ray$mean_risk - pred_ray$model_disagreement))),
         col = rgb(0.03, 0.49, 0.55, 0.16), border = NA)
-abline(h = 0.40, lty = 2, col = "gray25")
+abline(h = 0.10, lty = 2, col = "gray25")
 lcols <- c("#17365d", "#087e8b", "#8a6d3b", "#6b4c7a")
 for (j in seq_len(ncol(pred_ray$per_learner))) {
   lines(alphas * 100, pred_ray$per_learner[, j], col = lcols[j], lty = j, lwd = 1.3)
 }
 lines(alphas * 100, pred_ray$mean_risk, col = "#075d65", lwd = 2.5)
 legend("topright", bty = "n", cex = 0.78,
-       legend = c("SuperLearner mean", colnames(pred_ray$per_learner), "Threshold (0.40)"),
+       legend = c("SuperLearner mean", colnames(pred_ray$per_learner), "Cutoff (0.10)"),
        col = c("#075d65", lcols, "gray25"),
        lty = c(1, 1:4, 2), lwd = c(2.5, rep(1.3, 4), 1))
 par(old_par)

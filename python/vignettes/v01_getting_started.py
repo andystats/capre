@@ -1,7 +1,8 @@
 """Vignette 01: Getting Started with CAPRE (Causal Price-Elastic Recourse).
 
 Runs the four-mode diagnostic-proxy ablation on the built-in two-pathway credit
-underwriting cohort and writes a rendered Markdown vignette alongside this script.
+underwriting cohort (`n = 2000`, ~10% default rate) and writes a rendered Markdown
+vignette alongside this script.
 """
 
 from __future__ import annotations
@@ -19,9 +20,9 @@ from capre import CapreExplainer, LinearStructuralModel, make_credit_default_dem
 
 
 def main() -> None:
-    demo = make_credit_default_demo(n=1200, gamma_u=1.0, seed=42)
-    train_df = demo.df.iloc[:850].reset_index(drop=True)
-    test_df = demo.df.iloc[850:].reset_index(drop=True)
+    demo = make_credit_default_demo(n=2000, gamma_u=1.0, seed=42)
+    train_df = demo.df.iloc[:1500].reset_index(drop=True)
+    test_df = demo.df.iloc[1500:].reset_index(drop=True)
 
     rf_full = RandomForestClassifier(
         n_estimators=200, min_samples_leaf=12, oob_score=True, random_state=42
@@ -46,7 +47,7 @@ def main() -> None:
     )
 
     # Select a flagged held-out applicant demonstrating all four solver regimes
-    applicant = test_df.iloc[135]
+    applicant = test_df.iloc[17]
 
     modes = ["flat_unpriced", "flat_priced", "flat_locked_priced", "causal_priced"]
     rows_md = []
@@ -75,18 +76,18 @@ def main() -> None:
 
     md = f"""# Vignette 1: Getting Started with `capre` (Causal Price-Elastic Recourse)
 
-This vignette walks through a consumer and small-business credit underwriting (`loan_default`) study using `make_credit_default_demo()`, separating **structural causal validity** from **borrower effort disutility**.
+This vignette walks through a cash-flow credit underwriting (`loan_default`, ~9% cohort default rate) study using `make_credit_default_demo()`, separating **structural causal validity** from **borrower effort disutility**.
 
-## 1. DAG Ancestor Gating vs. Bureau and App Recording Proxies
+## 1. DAG Ancestor Gating vs. Bureau Inquiry and Overdraft Alert Proxies
 
-- **Outcome:** `{demo.outcome}` (OOB Youden threshold $`\\tau^* = {tau:.3f}`$, monthly effort budget $`B = 5.0`$)
+- **Outcome:** `{demo.outcome}` (OOB Youden lending cutoff $`\\tau^* = {tau:.3f}`$, monthly effort budget $`B = 5.0`$)
 - **Causal ancestors ($`\\mathrm{{Anc}}_G(Y)`$):** `{", ".join(sorted(demo.dag.ancestors(demo.outcome, observed_only=True)))}`
 - **Excluded non-ancestor proxies ($`\\mathcal{{D}}_G`$):** `{", ".join(sorted(demo.dag.non_ancestors(demo.outcome, observed_only=True)))}`
 - **Flagged confounded ancestors ($`\\mathrm{{Anc}}_G^{{\\mathrm{{conf}}}}(Y)`$):** `{", ".join(sorted(demo.dag.confounded_ancestors(demo.outcome)))}`
 
 ## 2. Single-Applicant Four-Mode Comparison
 
-Factual applicant profile (`test_df.iloc[135]`): `auto_paydown_usd = {applicant['auto_paydown_usd']:.0f}` USD, `savings_transfer_usd = {applicant['savings_transfer_usd']:.0f}` USD, `extra_work_hours = {applicant['extra_work_hours']:.0f}`, `revolving_util_pct = {applicant['revolving_util_pct']:.1f}%`, `cushion_months = {applicant['cushion_months']:.2f}`, `hard_inquiries_12m = {applicant['hard_inquiries_12m']:.0f}`, `overdraft_alerts_12m = {applicant['overdraft_alerts_12m']:.0f}`.
+Factual applicant profile (`test_df.iloc[17]`): `auto_paydown_usd = {applicant['auto_paydown_usd']:.0f}` USD, `savings_transfer_usd = {applicant['savings_transfer_usd']:.0f}` USD, `extra_work_hours = {applicant['extra_work_hours']:.0f}`, `revolving_util_pct = {applicant['revolving_util_pct']:.1f}%`, `cushion_months = {applicant['cushion_months']:.2f}`, `hard_inquiries_12m = {int(applicant['hard_inquiries_12m'])}`, `overdraft_alerts_12m = {int(applicant['overdraft_alerts_12m'])}`.
 
 | Solver Mode | Risk Before | Risk After | Effort Cost (`L1` if unpriced) | ICER | Overlap ESS | Top Recommended Action |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
@@ -94,7 +95,7 @@ Factual applicant profile (`test_df.iloc[135]`): `auto_paydown_usd = {applicant[
 
 ## 3. Effort-Isometric Coordinate Warp ($`z = \\Psi_x(x')`$)
 
-In `CAPRE`'s warped space, non-ancestor bureau and banking-app tallies map identically to `0.0`, locked underwriting ratios (`revolving_util_pct`, `cushion_months`) stretch to `+/-inf` if directly overwritten, and co-configured household `budget` levers map onto an isotropic Euclidean ball satisfying $`\\kappa_d + \\|z\\|_2^2 = C(x \\to x'_S)`$:
+In `CAPRE`'s warped space, non-ancestor inquiry and overdraft-alert counts map identically to `0.0`, locked underwriting ratios (`revolving_util_pct`, `cushion_months`) stretch to `+/-inf` if directly overwritten, and household `budget` levers map onto an isotropic Euclidean ball satisfying $`\\kappa_d + \\|z\\|_2^2 = C(x \\to x'_S)`$:
 
 ```python
 z_active = {{{", ".join(f"{k!r}: {round(v, 4)}" for k, v in z_vec.items() if abs(v) > 1e-6 and k in res_capre.options[0].actions) if res_capre.options else ""}}}

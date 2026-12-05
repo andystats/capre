@@ -22,7 +22,7 @@ run_capre_exercise <- function(seed = design$seed, proxy_cost = 0.08, gamma_u = 
 }
 
 # 1. Inspect the held-out IDs and compare the full and ancestor feature sets.
-# 2. Try proxy_cost = 2.40. Which selected actions change under cost-only search?
+# 2. Try proxy_cost = 1.60. Which selected actions change under cost-only search?
 # 3. Try price_noise_sd = 0.35. Compare estimated and true budget-bundle costs.
 # 4. Try lambda_md = 0 and lambda_md = 1. Inspect disagreement and overlap for one applicant.
 # 5. Try gamma_u = 0 and gamma_u = 1 at the same seed. Compare each run to its own key.

@@ -15,7 +15,7 @@ pip install capre
 
 ## Quick Example
 
-`capre` ships with `make_credit_default_demo()` (matched to R's `capre_credit_demo_data()`) as well as the clinical ICU benchmark `make_icu_hapri_demo()`:
+`capre` (`v0.3.0` on PyPI; `0.4.0.dev0` on `main`) ships with `make_credit_default_demo()` (matched to R's `capre_credit_demo_data()`, `0.3.0.9000` on `main`) as well as the clinical ICU benchmark `make_icu_hapri_demo()`:
 
 ```python
 from capre import (
@@ -25,7 +25,7 @@ from capre import (
     make_credit_default_demo,
 )
 
-demo = make_credit_default_demo(n=1200, seed=42)
+demo = make_credit_default_demo(n=2000, seed=42)
 sl_anc = CapreSuperLearner(
     feature_columns=demo.ancestor_columns,
     monotonic_cst={"auto_paydown_usd": -1, "savings_transfer_usd": -1, "extra_work_hours": -1},
@@ -44,7 +44,7 @@ explainer = CapreExplainer.from_superlearner(
     scm=scm,
 )
 
-flagged_applicant = demo.df.loc[sl_anc.predict_risk(demo.df) > tau + 0.12].iloc[0]
+flagged_applicant = demo.df.loc[sl_anc.predict_risk(demo.df) > tau + 0.08].iloc[0]
 result = explainer.explain(
     flagged_applicant, threshold=tau, budget=5.0, lambda_md=0.5, min_overlap_ess=15.0
 )

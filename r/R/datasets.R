@@ -62,7 +62,7 @@ capre_icu_demo_data <- function(n = 800, gamma_u = 1.0, seed = 42) {
        outcome = "hapri")
 }
 
-capre_credit_demo_data <- function(n = 800, gamma_u = 1.0, seed = 42) {
+capre_credit_demo_data <- function(n = 2000, gamma_u = 1.0, seed = 42) {
   .check_scalar(n, "n", lower = 1, whole = TRUE)
   if (!is.numeric(gamma_u) || length(gamma_u) != 1L || !is.finite(gamma_u)) {
     stop("gamma_u must be a finite distress coefficient.")
@@ -87,7 +87,7 @@ capre_credit_demo_data <- function(n = 800, gamma_u = 1.0, seed = 42) {
     )
     inquiries <- stats::rpois(n, exp(1.60 + 0.62 * distress))
     alerts <- stats::rpois(n, exp(1.35 + 0.68 * distress))
-    log_odds <- -1.38 + 1.25 * gamma_u * distress -
+    log_odds <- -4.36 + 1.25 * gamma_u * distress -
       0.065 * (history_yrs - 7.5) - 0.0026 * (paydown - 180.0) +
       0.052 * (util_raw - 54.0) - 0.85 * (cushion_raw - 2.2)
 

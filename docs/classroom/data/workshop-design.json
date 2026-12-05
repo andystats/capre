@@ -3,10 +3,10 @@
   "n_applicants": 600,
   "n_train": 480,
   "n_flags": 6,
-  "threshold": 0.45,
+  "threshold": 0.18,
   "budget": 3.5,
-  "flag": {"max_paydown": 150, "max_savings": 150, "max_hours": 6, "min_inquiries": 7},
-  "fixed": {"inquiry_cut": 5, "alert_cut": 3, "paydown_goal": 325, "savings_goal": 275},
+  "flag": {"max_paydown": 125, "max_savings": 125, "max_hours": 6, "min_alerts": 7},
+  "fixed": {"alert_cut": 7, "inquiry_cut": 7, "paydown_goal": 300, "savings_goal": 250},
   "dag": "dag {\nU_distress [latent]\nU_distress -> auto_paydown_usd\nU_distress -> savings_transfer_usd\nU_distress -> extra_work_hours\nU_distress -> revolving_util_pct\nU_distress -> cushion_months\nU_distress -> hard_inquiries_12m\nU_distress -> overdraft_alerts_12m\nU_distress -> loan_default\ncredit_history_years -> revolving_util_pct\ncredit_history_years -> loan_default\nauto_paydown_usd -> revolving_util_pct\nauto_paydown_usd -> loan_default\nextra_work_hours -> revolving_util_pct\nsavings_transfer_usd -> cushion_months\nextra_work_hours -> cushion_months\nrevolving_util_pct -> cushion_months\nrevolving_util_pct -> loan_default\ncushion_months -> loan_default\n}",
   "levers": {
     "credit_history_years": {"modifiable": false, "domain": "baseline"},
@@ -20,8 +20,8 @@
   },
   "budget_setup": 0.45,
   "structural": {
-    "paydown_util": -0.102, "hours_util": -1.80, "history_util": -0.25,
-    "savings_cushion": 0.0098, "hours_cushion": 0.175, "util_cushion": -0.018,
-    "util_logit": 0.048, "cushion_logit": -1.00, "paydown_logit": -0.0024, "history_logit": -0.035
+    "paydown_util": -0.092, "hours_util": -1.65, "history_util": -0.22,
+    "savings_cushion": 0.0102, "hours_cushion": 0.175, "util_cushion": -0.018,
+    "util_logit": 0.045, "cushion_logit": -0.96, "paydown_logit": -0.0024, "history_logit": -0.032
   }
 }

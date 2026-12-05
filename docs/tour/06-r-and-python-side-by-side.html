@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>CAPRE package tour, Part 6: R and Python side by side</title>
-  <meta name="description" content="Function-by-function Rosetta guide and runnable side-by-side comparison of R capre and Python capre on the matched credit-default structural causal model.">
+  <meta name="description" content="Function-by-function Rosetta guide and runnable side-by-side comparison of R capre and Python capre on the matched 2,000-applicant credit-default structural causal model.">
   <meta name="theme-color" content="#ffffff">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -26,7 +26,7 @@
       <p class="eyebrow">Package tour · Part 6 of 6</p>
       <h1>R and Python <em>side by side</em>.</h1>
       <p class="tour-lead">
-        Teams often prototype causal graphs and statistical diagnostics in R and deploy scoring pipelines in Python, or vice versa. Both packages implement the same CAPRE mathematics, share an identical credit-default generator, and diverge only where each language's ecosystem calls for different defaults.
+        Teams often prototype causal graphs and statistical diagnostics in R and deploy scoring pipelines in Python, or vice versa. Both packages implement the same CAPRE mathematics, share an identical 2,000-applicant credit-default generator, and diverge only where each language's ecosystem calls for different defaults.
       </p>
       <p class="tour-covers">
         Compares R <code>capre</code> (<code>0.3.0.9000</code>, pure base R + <code>jsonlite</code>) with Python <code>capre</code> (<code>0.4.0.dev0</code>, <code>numpy</code> + <code>pandas</code> + <code>scikit-learn</code>).
@@ -98,7 +98,7 @@
       <div class="reading">
         <h2>Where R and Python match to the last decimal.</h2>
         <p>
-          All deterministic components of CAPRE follow one specification. Given the built-in credit graph, price table, a factual state and a scale vector, both languages return identical ancestor sets, identical bundle effort costs (<code>4.747676</code>) and identical warped effort coordinates (<code>1.207266</code>, <code>1.113636</code>, <code>1.024695</code>).
+          Both credit generators share one identical specification: default <code>n = 2000</code>, integer <code>hard_inquiries_12m</code> and <code>overdraft_alerts_12m</code> counts, identical structural equations (with log-odds intercept <code>-4.36</code> targeting a 10 percent default rate: <code>0.0935</code> in R and <code>0.0900</code> in Python at <code>seed = 42</code>), an identical 14-edge causal graph and an identical <code>PriceTable</code>. Given any factual state and scale vector, both languages return identical ancestor sets, identical bundle effort costs (<code>4.747676</code>) and identical warped effort coordinates (<code>1.207266</code>, <code>1.113636</code>, <code>1.024695</code>).
         </p>
       </div>
 
@@ -107,7 +107,7 @@
           <p class="tour-lang-tag">R · capre 0.3.0.9000</p>
 <pre class="code-block" tabindex="0" role="region" aria-label="R graph and pricing parity code"><code>library(capre)
 d &lt;- capre_credit_demo_data()
-c(nodes = length(d$dag$nodes), edges = nrow(d$dag$edges))
+c(rows = nrow(d$df), nodes = length(d$dag$nodes), edges = nrow(d$dag$edges))
 capre_non_ancestors(d$dag, &quot;loan_default&quot;)
 capre_confounded_ancestors(d$dag, &quot;loan_default&quot;)
 
@@ -120,8 +120,8 @@ sc  &lt;- c(auto_paydown_usd = 105, savings_transfer_usd = 90, extra_work_hours 
 act &lt;- c(auto_paydown_usd = 350, savings_transfer_usd = 225, extra_work_hours = 5)
 round(capre_total_cost(d$price_table, f_row, act, scale_by = sc), 6)
 round(capre_elastic_warp(d$price_table, f_row, act, scale_by = sc)[1:3], 6)</code></pre>
-<pre class="code-output" tabindex="0" role="region" aria-label="R printed output">nodes edges
-   10    14
+<pre class="code-output" tabindex="0" role="region" aria-label="R printed output"> rows nodes edges
+ 2000    10    14
 [1] &quot;hard_inquiries_12m&quot;   &quot;overdraft_alerts_12m&quot;
 [1] &quot;cushion_months&quot;     &quot;revolving_util_pct&quot;
 [1] 4.747676
@@ -134,21 +134,21 @@ round(capre_elastic_warp(d$price_table, f_row, act, scale_by = sc)[1:3], 6)</cod
 <pre class="code-block" tabindex="0" role="region" aria-label="Python graph and pricing parity code"><code>from capre import make_credit_default_demo
 
 b = make_credit_default_demo()
-print({&quot;nodes&quot;: len(b.dag.nodes), &quot;edges&quot;: len(b.dag.edges)})
+print({&quot;rows&quot;: len(b.df), &quot;nodes&quot;: len(b.dag.nodes), &quot;edges&quot;: len(b.dag.edges)})
 print(sorted(b.dag.non_ancestors(&quot;loan_default&quot;)))
 print(sorted(b.dag.confounded_ancestors(&quot;loan_default&quot;)))
 
 f_row = {
     &quot;auto_paydown_usd&quot;: 200.0, &quot;savings_transfer_usd&quot;: 100.0, &quot;extra_work_hours&quot;: 2.0,
     &quot;credit_history_years&quot;: 6.0, &quot;revolving_util_pct&quot;: 58.0, &quot;cushion_months&quot;: 1.4,
-    &quot;hard_inquiries_12m&quot;: 6.0, &quot;overdraft_alerts_12m&quot;: 5.0,
+    &quot;hard_inquiries_12m&quot;: 6, &quot;overdraft_alerts_12m&quot;: 5,
 }
 sc  = {&quot;auto_paydown_usd&quot;: 105.0, &quot;savings_transfer_usd&quot;: 90.0, &quot;extra_work_hours&quot;: 3.0}
 act = {&quot;auto_paydown_usd&quot;: 350.0, &quot;savings_transfer_usd&quot;: 225.0, &quot;extra_work_hours&quot;: 5.0}
 print(round(b.price_table.total_cost(f_row, act, scale_by=sc), 6))
 warp = b.price_table.elastic_warp_vector(f_row, {**f_row, **act}, scale_by=sc)
 print({k: round(warp[k], 6) for k in (&quot;auto_paydown_usd&quot;, &quot;savings_transfer_usd&quot;, &quot;extra_work_hours&quot;)})</code></pre>
-<pre class="code-output" tabindex="0" role="region" aria-label="Python printed output">{'nodes': 10, 'edges': 14}
+<pre class="code-output" tabindex="0" role="region" aria-label="Python printed output">{'rows': 2000, 'nodes': 10, 'edges': 14}
 ['hard_inquiries_12m', 'overdraft_alerts_12m']
 ['cushion_months', 'revolving_util_pct']
 4.747676
@@ -172,18 +172,18 @@ print({k: round(warp[k], 6) for k in (&quot;auto_paydown_usd&quot;, &quot;saving
   credit_history_years = c(2, 4, 5, 7, 8, 10, 12, 15),
   revolving_util_pct   = c(76, 66, 61, 49, 44, 35, 33, 27),
   cushion_months       = c(0.6, 1.3, 1.5, 2.4, 2.6, 3.5, 3.7, 4.5),
-  hard_inquiries_12m   = c(9, 7, 6, 5, 4, 3, 2, 1),
-  overdraft_alerts_12m = c(8, 6, 5, 4, 3, 2, 2, 1),
-  loan_default         = c(1, 1, 1, 0, 0, 0, 0, 0)
+  hard_inquiries_12m   = c(9L, 7L, 6L, 5L, 4L, 3L, 2L, 1L),
+  overdraft_alerts_12m = c(8L, 6L, 5L, 4L, 3L, 2L, 2L, 1L),
+  loan_default         = c(1L, 1L, 1L, 0L, 0L, 0L, 0L, 0L)
 )
 scm_r &lt;- capre_fit_scm(d$dag, toy, &quot;loan_default&quot;, ridge_lambda = 1e-3, method = &quot;ridge&quot;)
 cf_r &lt;- capre_intervene(
   scm_r, toy[1, ],
   c(auto_paydown_usd = 300, savings_transfer_usd = 200, extra_work_hours = 4)
 )
-round(unlist(cf_r[c(&quot;revolving_util_pct&quot;, &quot;cushion_months&quot;, &quot;hard_inquiries_12m&quot;)]), 6)</code></pre>
-<pre class="code-output" tabindex="0" role="region" aria-label="R ridge SCM output">revolving_util_pct     cushion_months hard_inquiries_12m
-         49.934326           2.660721           9.000000</pre>
+round(unlist(cf_r[c(&quot;revolving_util_pct&quot;, &quot;cushion_months&quot;, &quot;overdraft_alerts_12m&quot;)]), 6)</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="R ridge SCM output">  revolving_util_pct       cushion_months overdraft_alerts_12m
+           49.934326             2.660721             8.000000</pre>
         </div>
 
         <div class="code-pair">
@@ -207,8 +207,8 @@ cf_py = scm_py.intervene(
     toy.iloc[0].to_dict(),
     {&quot;auto_paydown_usd&quot;: 300, &quot;savings_transfer_usd&quot;: 200, &quot;extra_work_hours&quot;: 4},
 )
-print({k: round(cf_py[k], 6) for k in (&quot;revolving_util_pct&quot;, &quot;cushion_months&quot;, &quot;hard_inquiries_12m&quot;)})</code></pre>
-<pre class="code-output" tabindex="0" role="region" aria-label="Python ridge SCM output">{'revolving_util_pct': 49.934326, 'cushion_months': 2.660721, 'hard_inquiries_12m': 9.0}</pre>
+print({k: round(cf_py[k], 6) for k in (&quot;revolving_util_pct&quot;, &quot;cushion_months&quot;, &quot;overdraft_alerts_12m&quot;)})</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Python ridge SCM output">{'revolving_util_pct': 49.934326, 'cushion_months': 2.660721, 'overdraft_alerts_12m': 8.0}</pre>
         </div>
       </div>
     </section>
@@ -222,46 +222,46 @@ print({k: round(cf_py[k], 6) for k in (&quot;revolving_util_pct&quot;, &quot;cus
         <dl class="tour-terms">
           <dt>1. Built-in SuperLearner libraries</dt>
           <dd>R's <code>capre_superlearner()</code> keeps zero compiled dependencies so it installs cleanly anywhere R runs: <code>glm_main</code>, <code>ridge_interactions</code>, <code>spline_glm</code> (<code>splines::ns</code>) and <code>quantile_smoother</code>. Python's <code>CapreSuperLearner</code> already depends on <code>scikit-learn</code>, so it stacks <code>elastic_glm</code>, <code>additive_gam</code> (<code>SplineTransformer</code>), <code>hist_gbdt</code> (with optional monotonic constraints <code>monotonic_cst</code>) and <code>regularized_rf</code>. Both compute <code>model_disagreement</code> with the identical <code>0.5 * w + 0.5 / M</code> dispersion formula.</dd>
-          <dt>2. Random number streams and default sample sizes</dt>
-          <dd><code>capre_credit_demo_data()</code> defaults to <code>n = 800</code> using R's Mersenne Twister, whereas <code>make_credit_default_demo()</code> defaults to <code>n = 1200</code> using NumPy's PCG64 generator (<code>np.random.default_rng(42)</code>) on the exact same structural equations. (By contrast, the legacy clinical helpers <code>capre_icu_demo_data()</code> and <code>make_icu_hapri_demo()</code> use separate equations.)</dd>
+          <dt>2. Random number streams</dt>
+          <dd>Both credit generators default to <code>n = 2000</code>, integer counts and identical structural parameters, while drawing from each language's native RNG (R's Mersenne Twister vs NumPy's PCG64 <code>np.random.default_rng(42)</code>), so large-sample means and standard deviations match up to Monte Carlo noise. (By contrast, the legacy clinical helpers <code>capre_icu_demo_data()</code> and <code>make_icu_hapri_demo()</code> use separate equations.)</dd>
           <dt>3. Spline bases and overlap bandwidth conventions</dt>
           <dd>For <code>method = &quot;spline&quot;</code>, R uses natural cubic splines (<code>splines::ns</code>) while Python uses cubic B-splines (<code>SplineTransformer</code> + <code>Ridge</code>). For Kish ESS, R's <code>capre_overlap_ess()</code> uses unscaled Mahalanobis distances with default <code>bandwidth_scale = 1.0</code>, whereas Python's <code>MahalanobisOverlapIndex.ess_batch()</code> normalizes squared distance by dimension <math><mrow><mi>d</mi><mspace width="0.167em"></mspace><msup><mi>h</mi><mn>2</mn></msup></mrow></math> with default <code>bandwidth_scale = 0.35</code> (and adds <code>ess_ratio_batch()</code>).</dd>
           <dt>4. Ecosystem-specific companion modules</dt>
           <dd>R ships native layered graph layout and <code>ggplot2</code> / <code>grid</code> rendering (<code>plot.capre_dag_spec</code>, <code>capre_to_dagitty</code>). Python ships <code>CredenceTabularVAE</code> (<code>capre.credence</code>) for benchmark generative realism audits and Causal Navigator study adapters (<code>capre.navigator</code>).</dd>
         </dl>
         <p>
-          Compare an end-to-end ensemble fit and <code>causal_priced</code> recourse search side by side in both languages.
+          Compare an end-to-end 1,500-row ensemble fit and <code>causal_priced</code> recourse search at a 10 percent approval cutoff side by side in both languages.
         </p>
       </div>
 
       <div class="tour-split">
         <div class="code-pair">
-          <p class="tour-lang-tag">R · End-to-end recourse</p>
-<pre class="code-block" tabindex="0" role="region" aria-label="R end-to-end recourse code"><code>train_r &lt;- d$df[1:750, ]
+          <p class="tour-lang-tag">R · End-to-end recourse (cutoff 0.10)</p>
+<pre class="code-block" tabindex="0" role="region" aria-label="R end-to-end recourse code"><code>train_r &lt;- d$df[seq_len(1500), ]
 sl_r &lt;- capre_superlearner(train_r, d$ancestor_columns, &quot;loan_default&quot;, seed = 42)
 round(sl_r$weights, 4)
 
 res_r &lt;- capre_explain(
-  d$df[764, ], sl_r, train_r, d$ancestor_columns, &quot;loan_default&quot;,
-  d$price_table, dag = d$dag, threshold = 0.30, budget = 4.5
+  d$df[1739, ], sl_r, train_r, d$ancestor_columns, &quot;loan_default&quot;,
+  d$price_table, dag = d$dag, threshold = 0.10, budget = 4.5
 )
 for (o in res_r$options) {
-  cat(sprintf(&quot;%s=%g  cost=%.3f  after=%.3f  md=%.3f\n&quot;,
-              names(o$actions), unlist(o$actions),
-              o$total_cost, o$risk_after, o$model_disagreement))
+  act_s &lt;- paste(sprintf(&quot;%s=%g&quot;, names(o$actions), unlist(o$actions)), collapse = &quot;, &quot;)
+  cat(sprintf(&quot;%s  cost=%.3f  after=%.3f  md=%.3f\n&quot;,
+              act_s, o$total_cost, o$risk_after, o$model_disagreement))
 }</code></pre>
 <pre class="code-output" tabindex="0" role="region" aria-label="R end-to-end recourse output">          glm_main ridge_interactions         spline_glm  quantile_smoother
-            0.4693             0.5307             0.0000             0.0000
-auto_paydown_usd=375  cost=0.748  after=0.280  md=0.048
-extra_work_hours=3  cost=1.678  after=0.259  md=0.062
-savings_transfer_usd=175  cost=1.646  after=0.283  md=0.047</pre>
+            0.4342             0.0000             0.5594             0.0064
+auto_paydown_usd=300  cost=1.547  after=0.083  md=0.029
+extra_work_hours=10  cost=2.806  after=0.091  md=0.008
+extra_work_hours=7, savings_transfer_usd=300  cost=3.062  after=0.093  md=0.016</pre>
         </div>
 
         <div class="code-pair">
-          <p class="tour-lang-tag">Python · End-to-end recourse</p>
+          <p class="tour-lang-tag">Python · End-to-end recourse (cutoff 0.10)</p>
 <pre class="code-block" tabindex="0" role="region" aria-label="Python end-to-end recourse code"><code>from capre import CapreSuperLearner, CapreExplainer
 
-train_py = b.df.iloc[:1000].reset_index(drop=True)
+train_py = b.df.iloc[:1500].reset_index(drop=True)
 sl_py = CapreSuperLearner(feature_columns=b.ancestor_columns, seed=42).fit(
     train_py, train_py[&quot;loan_default&quot;]
 )
@@ -275,14 +275,14 @@ exp_py = CapreExplainer.from_superlearner(
     price_table=b.price_table,
     dag=b.dag,
 )
-res_py = exp_py.explain(b.df.iloc[1009], threshold=0.35, budget=4.5)
+res_py = exp_py.explain(b.df.iloc[1502], threshold=0.10, budget=4.5)
 for o in res_py.options:
     act_s = &quot;, &quot;.join(f&quot;{k}={v:g}&quot; for k, v in o.actions.items())
     print(f&quot;{act_s}  cost={o.total_cost:.3f}  after={o.risk_after:.3f}  md={o.model_disagreement:.3f}&quot;)</code></pre>
-<pre class="code-output" tabindex="0" role="region" aria-label="Python end-to-end recourse output">{'elastic_glm': 0.3976, 'additive_gam': 0.2523, 'hist_gbdt': 0.1677, 'regularized_rf': 0.1824}
-auto_paydown_usd=175  cost=0.775  after=0.319  md=0.057
-extra_work_hours=6  cost=2.184  after=0.231  md=0.017
-savings_transfer_usd=250  cost=1.578  after=0.345  md=0.049</pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Python end-to-end recourse output">{'elastic_glm': 0.3096, 'additive_gam': 0.3083, 'hist_gbdt': 0.2044, 'regularized_rf': 0.1776}
+auto_paydown_usd=400  cost=1.900  after=0.057  md=0.028
+auto_paydown_usd=300, extra_work_hours=5  cost=2.501  after=0.094  md=0.025
+extra_work_hours=8  cost=3.292  after=0.097  md=0.027</pre>
         </div>
       </div>
     </section>
@@ -290,9 +290,9 @@ savings_transfer_usd=250  cost=1.578  after=0.345  md=0.049</pre>
     <section class="reading section" id="try">
       <h2>Try it.</h2>
       <ol class="tour-list">
-        <li>Export <code>d$df</code> from R with <code>write.csv(d$df, &quot;credit_r.csv&quot;, row.names = FALSE)</code>, load it into Python with <code>pd.read_csv(&quot;credit_r.csv&quot;)</code>, and fit <code>LinearStructuralModel(b.dag, &quot;loan_default&quot;, method=&quot;ridge&quot;)</code> on rows <code>0:750</code>. Do <code>scm.intervene()</code> in Python and <code>capre_intervene()</code> in R return the exact same propagated mediator numbers on row 764?</li>
+        <li>Export <code>d$df</code> from R with <code>write.csv(d$df, &quot;credit_r.csv&quot;, row.names = FALSE)</code>, load it into Python with <code>pd.read_csv(&quot;credit_r.csv&quot;)</code>, and fit <code>LinearStructuralModel(b.dag, &quot;loan_default&quot;, method=&quot;ridge&quot;)</code> on rows <code>0:1500</code>. Do <code>scm.intervene()</code> in Python and <code>capre_intervene()</code> in R return the exact same propagated mediator numbers on row 1739?</li>
         <li>Notice one subtle default difference between <code>capre_explain()</code> in R and <code>CapreExplainer.explain()</code> in Python: R defaults to <code>max_bundle_size = 2L</code> while Python defaults to <code>max_bundle_size = 3</code>. How do you align them when running cross-language parity benchmarks?</li>
-        <li>Suppose a bank deploys an <code>xgboost</code> model in Python and audits recourse rules in R. How can both teams guarantee identical recourse rankings on the same held-out applicants?</li>
+        <li>Suppose a lender deploys an <code>xgboost</code> default risk score in Python and audits recourse rules in R. How can both teams guarantee identical recourse rankings on the same held-out applicants?</li>
       </ol>
       <details>
         <summary>Answers</summary>

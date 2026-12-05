@@ -1,12 +1,12 @@
 # CAPRE for the Classroom
 
-Can a lower default score buy a safer loan for the same household? In this 75-minute workshop, students compare a cut in bureau inquiry and banking-app alert counts with a joint household budget restructuring session. They fit observational models to 600 synthetic loan files, save their predictions, and open a separate simulator answer key. All prices are in simulated borrower effort units.
+Can a lower default risk score buy a safer loan for the same household? In this 75-minute workshop, students compare a cut in banking-app overdraft alert and bureau inquiry counts with a joint household budget restructuring session. They fit cash-flow underwriting models to 600 synthetic loan files (9.8% default rate, 0.18 approval cutoff), save their predictions, and open a separate simulator answer key. All prices are in simulated borrower effort units.
 
 ## Before class
 
 Extract the whole ZIP and start in the extracted folder. In the repository, the same starting folder is `docs/classroom/`. Use the [study guide](study-guide.pdf) for the lesson plan and [slides](slides.pdf) for projection. During the first four exercises, give students the worksheet and cohort. Reveal the oracle key in exercise 5. The command-line labs perform the same sequence automatically and write their comparison at the end.
 
-Allow 8 minutes to introduce the flagged applicant, 12 for bureau and app proxies, 12 for the graph and mediator response, 10 for shared setup effort, 10 for model dependence and overlap, 15 for paired coding, and 8 for the oracle audit. For a 60-minute section, distribute the fitted summaries and work the first price example at the board.
+Allow 8 minutes to introduce the flagged applicant, 12 for overdraft-alert and inquiry shortcuts, 12 for the graph and mediator response, 10 for shared setup effort, 10 for model dependence and overlap, 15 for paired coding, and 8 for the oracle audit. For a 60-minute section, distribute the fitted summaries and work the first price example at the board.
 
 ## R quick start
 
@@ -24,7 +24,7 @@ source("class-lab.R")
 summary_table <- run_class_lab(output_dir = "output")
 print(summary_table)
 source("capre-exercise.R")
-higher_price <- run_capre_exercise(proxy_cost = 2.40)
+higher_price <- run_capre_exercise(proxy_cost = 1.60)
 higher_price$summary
 ```
 
@@ -45,13 +45,13 @@ from capre_exercise import run_capre_exercise
 
 summary_table = run_class_lab("output")
 print(summary_table)
-higher_price = run_capre_exercise(proxy_cost=2.40)
+higher_price = run_capre_exercise(proxy_cost=1.60)
 print(higher_price["summary"])
 ```
 
 ## What enters the analysis
 
-The seed is 20261128. Sort by ID, train on the first 480 rows and reserve the last 120 for testing. Among those 120, take the first six by ID with automated paydown at most 150 USD, savings transfer at most 150 USD, extra work hours at most 6, and at least 7 hard inquiries. This classroom flag uses observations available at underwriting before knowing the 12-month repayment outcome. Keep all six in the denominator, even when an eight-feature prediction starts below 0.45.
+The seed is 20261128. Sort by ID, train on the first 480 rows and reserve the last 120 for testing. Among those 120, take the first six by ID with automated paydown at most 125 USD, savings transfer at most 125 USD, extra work hours at most 6, and at least 7 overdraft alerts. This classroom flag uses cash-flow underwriting observations available before knowing 12-month loan performance. All six start above the 0.18 default risk score cutoff on both ensembles and on the oracle.
 
 The columns of `data/credit-underwriting-cohort.csv` appear in this order.
 
@@ -63,8 +63,8 @@ The columns of `data/credit-underwriting-cohort.csv` appear in this order.
 - `revolving_util_pct` is endogenous revolving card utilization percentage, an underwriting mediator of principal paydown, work hours and credit history.
 - `cushion_months` is endogenous liquid reserve cushion in months of core expenses. Higher values lower default risk in the generator.
 - `hard_inquiries_12m` counts 12-month credit-bureau rate-shopping inquiries.
-- `overdraft_alerts_12m` counts 12-month banking-app low-balance alerts.
-- `loan_default` is the observed binary 12-month loan default outcome, coded 1 for default and 0 otherwise.
+- `overdraft_alerts_12m` counts 12-month banking-app overdraft alerts.
+- `loan_default` is the observed binary 12-month loan default outcome, coded 1 for default and 0 otherwise (59 defaults across 600 files, or 9.8%).
 
 The eight predictors run from `credit_history_years` through the two recording counts. The first six are observed causal ancestors in the supplied graph. Credit history, revolving utilization and reserve cushion enter prediction while locked against direct intervention. Latent cash-flow distress and unit-level default probabilities are absent from the cohort.
 
@@ -73,53 +73,53 @@ The eight predictors run from `credit_history_years` through the two recording c
 Each lab fits two three-fold SuperLearners to the training rows and fits linear structural equations there. Each solver searches single actions and pairs with up to three prioritized levers for pairs. The output retains its first ranked proposal. A search that finds no acceptable proposal counts as `no_option`.
 
 - `flat_unpriced` edits any predictive input. Its search cost is the sum of absolute changes in training SDs and it ignores the 3.5-unit effort budget. It can propose a direct change to a locked underwriting balance.
-- `flat_priced` (cost-only search) locks credit history and both underwriting balances, charges directional prices, and scores all eight predictors. Reducing a cheap inquiry or alert count can imitate a liquid household on that fitted surface.
-- `flat_locked_priced` excludes both bureau and app counts and scores the six observed ancestors. It holds each unedited predictor at its factual value, starving upstream cash-flow levers of their mediated effect through utilization and cushion.
+- `flat_priced` (cost-only search) locks credit history and both underwriting balances, charges directional prices, and scores all eight predictors. Muting cheap overdraft alerts or inquiries can imitate a liquid household on that fitted surface.
+- `flat_locked_priced` excludes both overdraft alerts and inquiries and scores the six observed ancestors. It holds each unedited predictor at its factual value, starving upstream cash-flow levers of their mediated effect through utilization and cushion.
 - `causal_priced` allows the same direct actions and recomputes affected descendants. It retains each applicant's fitted residual as parent levers change and clips propagated mediators to the training range.
 
-In this simulator, hidden cash-flow distress causes more inquiries, more alerts and higher default risk. Neither recording count has a directed path to default. Changing the proxy price can move an inquiry edit up or down the ranking or exhaust the budget, while its true causal effect remains zero. On this cohort both languages select inquiry edits in all five cost-only flips (`APP-0522` starts below 0.45 on the eight-feature surface), and none of the five qualifies as oracle recourse. Under `causal_priced`, both R and Python flip all six files without touching proxies and achieve budget-valid oracle recourse on three of the six (`APP-0486`, `APP-0522` and `APP-0584`).
+In this simulator, hidden cash-flow distress drives overdraft alerts, bureau inquiries and default risk, while the causal effect of alerts and inquiries on default is set to zero by construction. (In real banking settings, automatic overdraft alerts are not inert: a [UK Financial Conduct Authority field study](https://www.fca.org.uk/publications/occasional-papers/occasional-paper-no-36-sending-out-sms-impact-automatically-enrolling-consumers-overdraft-alerts) found that automatic SMS overdraft alerts reduced overdraft charges incurred by roughly a quarter.) Under the simulated graph, raising `proxy_cost` from 0.08 to 1.60 eliminates recording-count edits from `flat_priced` while leaving their true causal effect at zero. At price 0.08, R selects overdraft-alert edits in all six cost-only flips and Python selects overdraft-alert edits in all five of its cost-only flips, with zero qualifying as oracle recourse. Under `causal_priced`, both R and Python flip all six files without touching proxies and achieve budget-valid oracle recourse on three of the six (`APP-0486`, `APP-0517` and `APP-0584`).
 
 ## Price, dispersion and support
 
-For an allowed change, divide its magnitude by the feature's training SD. Variable effort is the directional price times that standardized magnitude raised to the effort exponent. Initiating automated budget transfers charges a shared banking-session setup of 0.45 once across the `budget` domain (`auto_paydown_usd` and `savings_transfer_usd`). The signed square root of each variable effort gives its warped coordinate $`z_j`$. The sum of squared coordinates plus active setups recovers total effort. For `APP-0486` the joint budget session costs 3.313, whereas initiating two separate sessions costs 3.763.
+For an allowed change, divide its magnitude by the feature's training SD. Variable effort is the directional price times that standardized magnitude raised to the effort exponent. Initiating automated budget transfers charges a shared banking-session setup of 0.45 once across the `budget` domain (`auto_paydown_usd` and `savings_transfer_usd`). The signed square root of each variable effort gives its warped coordinate $`z_j`$. The sum of squared coordinates plus active setups recovers total effort. For `APP-0486` the joint budget session costs 2.908 versus 3.358 for two separate sessions; on `APP-0559` sharing the setup lowers effort from 3.763 to 3.313, fitting inside the 3.5 budget.
 
-The ensemble learns nonnegative weights summing to one using out-of-fold binary log loss. The fitted risk uses those weights. For dispersion, CAPRE averages each learned weight with an equal share and calculates the weighted SD of learner predictions about their blended center. With the factual mean above 0.45, a candidate passes the model test when its mean risk plus 0.5 times its dispersion is at most 0.45. A larger penalty makes the test stricter for a fixed candidate. This spread measures sensitivity to the chosen library and has no confidence level. King and Zeng explain why counterfactual predictions away from the data admit greater model dependence; see [King and Zeng (2006)](https://doi.org/10.1093/pan/mpj004) and [van der Laan, Polley and Hubbard (2007)](https://doi.org/10.2202/1544-6115.1309).
+The ensemble learns nonnegative weights summing to one using out-of-fold binary log loss. The fitted default risk score uses those weights. For dispersion, CAPRE averages each learned weight with an equal share and calculates the weighted SD of learner predictions about their blended center. With the factual score above 0.18, a candidate passes the model test when its mean score plus 0.5 times its dispersion is at most 0.18. A larger penalty makes the test stricter for a fixed candidate. This spread measures sensitivity to the chosen library and has no confidence level. King and Zeng explain why counterfactual predictions away from the data admit greater model dependence; see [King and Zeng (2006)](https://doi.org/10.1093/pan/mpj004) and [van der Laan, Polley and Hubbard (2007)](https://doi.org/10.2202/1544-6115.1309).
 
 Kish effective sample size is `sum(w)^2 / sum(w^2)` for Gaussian kernel weights on regularized Mahalanobis distance from the candidate to the training profiles. Concentration on one applicant gives ESS near one. Uniform weights across all 480 training applicants give ESS 480. A common rescaling cancels, so a large value alone cannot establish proximity or unconfoundedness. Compare profiles within the same feature set and kernel settings. The default lab reports ESS without applying a minimum.
 
-R uses a main-effects logistic model, ridge interactions, a spline model and a quantile smoother. Python uses penalized interactions, an additive spline model, boosted trees (24 iterations) and a random forest (16 trees) for classroom speed. The implementations also use different covariance regularization and kernel bandwidth conventions. Compare actions, denominators and the shared truth. Numerical scores and ESS can differ by language or package version.
+R uses a main-effects logistic model, ridge interactions, a spline model and a quantile smoother. Python uses penalized interactions, an additive spline model, boosted trees (36 iterations) and a regularized random forest (24 trees) for classroom speed. The implementations also use different covariance regularization and kernel bandwidth conventions. Compare actions, denominators and the shared truth. Numerical scores and ESS can differ by language or package version.
 
 ## Read the results
 
 The output directory contains the following four files. Supplying a different directory keeps a previous run available.
 
 - `summary.csv` gives the number of flags, model flips, initial scores at or below cutoff, searches with no proposal, plans with a proxy edit, infeasible plans and budget-valid oracle recourse. Median disagreement and ESS summarize returned proposals. An empty median means the mode returned none.
-- `plans.csv` has one row per flagged applicant and mode (24 rows). It records the actual action targets as JSON, status, fitted risks, search cost, spread and ESS. After reveal it adds factual and replayed oracle risks, reference cost, and audit indicators. A locked or forbidden edit has infinite true cost and a missing replay risk. A search with no action leaves post-action values empty.
-- `fixed-plans.csv` has one row per applicant and prescribed plan (12 rows). It compares the flat eight-feature prediction for `proxy_cut` and the propagated six-feature prediction for `budget_bundle` with the corresponding key. The `model_flip` column tests the score crossing. Check `estimated_cost` separately for these prescribed plans.
+- `plans.csv` has one row per flagged applicant and mode (24 rows). It records the actual action targets as JSON, status, fitted default risk scores, search cost, spread and ESS. After reveal it adds factual and replayed oracle risks, reference cost, and audit indicators. A locked or forbidden edit has infinite true cost and a missing replay risk. A search with no action leaves post-action values empty.
+- `fixed-plans.csv` has one row per applicant and prescribed plan (12 rows). It compares the flat eight-feature prediction for `proxy_cut` and the propagated six-feature prediction for `budget_bundle` with the corresponding key. The `model_flip` column tests the 0.18 score crossing. Check `estimated_cost` separately for these prescribed plans.
 - `comparison.png` plots classifier flips and budget-valid oracle recourse by mode using all six flags. The R version uses base graphics.
 
 ### Match the action before grading it
 
 The key contains `applicant_id`, `oracle_risk_factual`, `oracle_risk_proxy_cut`, `oracle_risk_budget_bundle`, and `oracle_true_cost_budget_bundle`. These are conditional default probabilities for that synthetic applicant and the reference effort for its prescribed bundle. The observed zero or one in `loan_default` is a single outcome realization.
 
-The proxy cut subtracts 5 hard inquiries and 3 overdraft alerts, with a floor of zero. The budget bundle raises automated paydown to at least 325 USD and monthly reserve transfers to at least 275 USD. These values stay fixed across languages. The key is joined by ID only after prediction and search. For an optimized action, the audit takes that applicant's factual oracle log odds and adds the structural log-odds change for the action actually selected. Fixed balance disturbances and latent distress cancel in this difference. It prices this action at the reference rates.
+The proxy cut subtracts 7 overdraft alerts and 7 hard inquiries, with a floor of zero. The budget bundle raises automated paydown to at least 300 USD and monthly reserve transfers to at least 250 USD. These values stay fixed across languages. The key is joined by ID only after prediction and search. For an optimized action, the audit takes that applicant's factual oracle log odds and adds the structural log-odds change for the action actually selected. Fixed balance disturbances and latent distress cancel in this difference. It prices this action at the reference rates.
 
-A successful oracle crossing requires factual risk above 0.45, post-action risk at or below 0.45, and true cost at most 3.5. The prescribed budget bundle passes for four of the six flagged files (`APP-0486`, `APP-0517`, `APP-0522` and `APP-0584`). It lowers `APP-0556` and `APP-0559` below 0.10 at costs of 4.286 and 3.730, exceeding the 3.5-unit budget. Under optimized search, `causal_priced` achieves budget-valid oracle recourse on three of six files in both R and Python, whereas `flat_priced` achieves zero.
+A successful oracle crossing requires factual risk above 0.18, post-action risk at or below 0.18, and true cost at most 3.5. The prescribed budget bundle passes for four of the six flagged files (`APP-0486`, `APP-0517`, `APP-0559` and `APP-0584`). It lowers `APP-0556` and `APP-0589` below 0.06 at costs of 3.860 and 3.691, exceeding the 3.5-unit budget. Under optimized search, `causal_priced` achieves budget-valid oracle recourse on three of six files in both R and Python, whereas `flat_priced` achieves zero.
 
 ### Paired sensitivity exercises
 
 Both exercise functions accept the same five arguments. They return the summary, optimized plan detail, and prescribed contrast detail under `summary`, `plans`, and `fixed`.
 
 - `seed` selects the synthetic cohort, the folds and the random stream used for prices. The default with `gamma_u=1` uses the two supplied CSVs.
-- `proxy_cost` changes each inquiry and alert slope used during search. The reference audit retains 0.08; try 2.40 to see cost-only flips shrink as steep inquiry cuts exhaust the budget.
-- `gamma_u` scales how strongly latent distress influences upstream cash-flow choices and underwriting balances. A different value regenerates the cohort and its matching key in memory. At zero, distress still drives inquiries, alerts and default, while `APP-0556` leaves the flagged set and `APP-0589` enters.
+- `proxy_cost` changes each overdraft-alert and inquiry slope used during search. The reference audit retains 0.08; try 1.60 to see recording-count edits disappear from cost-only search.
+- `gamma_u` scales how strongly latent distress influences upstream cash-flow choices and underwriting balances. A different value regenerates the cohort and its matching key in memory. At zero, distress still drives overdraft alerts, inquiries and default, leaving `APP-0584` and `APP-0589` as the two flagged test files.
 - `price_noise_sd` multiplies each mutable slope or setup by its own log-normal factor with log-scale SD as specified. Hold the seed fixed to compare ratings using the same shocks. The reference budget uses unperturbed prices.
 - `lambda_md` controls the margin for disagreement. Its default is 0.5. Try 0 and 1 on the same candidates.
 
 ## File map
 
 - `index.html` is the classroom page of the CAPRE primer. Its material links also work in the extracted kit. The primer, shared site stylesheet and download navigation belong to the hosted site.
-- `study-guide.tex` and `study-guide.pdf` are the editable six-page educator guide and its printable version. `references.bib` supplies the four readings.
+- `study-guide.tex` and `study-guide.pdf` are the editable six-page educator guide and its printable version. `references.bib` supplies the five readings.
 - `slides.tex` and `slides.pdf` are the editable 13-frame Beamer deck and its projection copy. Timings and discussion prompts appear in the source as speaker notes.
 - `figures/proxy-paths.drawio` is the editable teaching graph. `figures/proxy-paths.pdf` is its vector export, included by both TeX files. Open the source in diagrams.net to move boxes, edit labels or reconnect arrows.
 - `data/workshop-design.json` specifies the graph, directional prices, structural coefficients, case flag, cutoffs and fixed action targets. `data/credit-underwriting-cohort.csv` and `data/oracle-answer-key.csv` hold the observations and the matched key described above.
