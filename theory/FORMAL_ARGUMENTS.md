@@ -45,7 +45,7 @@ Excluding $`\mathcal{D}_G`$ eliminates pure non-ancestor shortcuts ($`0\%`$ edit
 
 Consequently, point identification of interventional recourse requires (i) invertible additive exogenous noise on continuous mediators for abduction, (ii) no unmeasured confounding along $`S \to M \to Y`$ given observed pre-intervention ancestors, and (iii) positivity at propagated counterfactual states. When $`\mathrm{Anc}_G^{\mathrm{conf}}(Y) \cap S \neq \emptyset`$, `capre` flags `confounded_ancestors` explicitly and interprets propagated risk drops as working-DAG sensitivity projections rather than point-identified causal effects.
 
-## 3. Effort-Isometric Surface Warping and Complementary DiCE Diversity
+## 3. Effort-Isometric Surface Warping and Portfolio Diversity
 
 ### Proposition 2 (Effort-Isometric Coordinate Warp and Euclidean Ball Duality)
 Fix a baseline patient $`x`$ and a shared clinical workflow domain $`d`$ with initiation cost $`\kappa_d \ge 0`$ (where co-delivered levers $`j \in S_d \subseteq \mathrm{Anc}_G(Y)`$ carry $`\kappa_j = 0`$ beyond $`\kappa_d`$). Define the directional elastic coordinate homeomorphism $`\Psi_x : \mathbb{R}^{|S_d|} \to \mathbb{R}^{|S_d|}`$ componentwise on finite-cost orthants by
@@ -63,7 +63,7 @@ mapping forbidden directions ($`c_j^\pm = +\infty`$) to $`\pm\infty`$ and non-an
 
    so the anisotropic convex budget $`C(x \to x'_{S_d}) \le B`$ is equivalent to the punctured Euclidean ball $`0 < \|z\|_2^2 \le B - \kappa_d`$.
 2. **Causal Risk Pullback:** Pulling the ancestor risk surface back through the abducted structural equations $`\tilde{R}_x(z) = \hat{f}_{\mathrm{Anc}}\bigl(\hat{\mathcal{M}}_G(\mathrm{do}(X_{S_d} = \Psi_x^{-1}(z)); \hat{u})_{\mathrm{Anc}}\bigr)`$ contracts elastic levers (small $`c_j^\pm`$) toward the origin so unit radial steps carry steeper directional risk reductions $`\|\nabla_z \tilde{R}_x\|`$, while stretching stiff levers (large $`c_j^\pm`$) outward.
-3. **Geometric Complementarity with `DiCE` Diversity:** Without causal ancestor gating and effort warping, any Euclidean diversity objective over unwarped coordinates $`(X, D)`$ treats non-causal surveillance axes and high-effort clinical axes symmetrically. Evaluated instead on the effort-isometric causal chord $`\{z : 0 < \|z\|_2^2 \le B - \kappa_d,\; \tilde{R}_x(z) \le \tau^*\}`$, `DiCE` determinantal diversity ($`\det K_Z`$, where $`K_{Z,ab} = (1 + \|z^{(a)} - z^{(b)}\|_2^2)^{-1}`$) selects approximately equi-effort, mechanistically distinct care bundles around the minimum-disutility projection $`z^\star`$.
+3. **Geometric Complementarity with Portfolio Diversity:** Without causal ancestor gating and effort warping, any Euclidean diversity objective over unwarped coordinates $`(X, D)`$ treats non-causal surveillance axes and high-effort clinical axes symmetrically. Evaluated instead on the effort-isometric causal chord $`\{z : 0 < \|z\|_2^2 \le B - \kappa_d,\; \tilde{R}_x(z) \le \tau^*\}`$, a determinantal diversity objective ($`\det K_Z`$, where $`K_{Z,ab} = (1 + \|z^{(a)} - z^{(b)}\|_2^2)^{-1}`$; Mothilal, Sharma and Tan, 2020) selects approximately equi-effort, mechanistically distinct care bundles around the minimum-disutility projection $`z^\star`$. The `capre` packages do not implement a determinantal term: they return the cheapest passing plan from each effort domain and lever set.
 
 ## 4. Interventional Causal Shapley Gating and Abduct-Act-Predict Search
 

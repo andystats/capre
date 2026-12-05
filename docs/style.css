@@ -962,7 +962,14 @@ math {
   margin-block-start: 14px !important;
 }
 
-/* Chapter 03: Interactive Spring-Lattice DiCE & Isochrone Surface */
+.table-footnote {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--muted);
+  margin-block-start: 14px;
+}
+
+/* Chapter 03: Interactive Spring-Lattice Feature & Isochrone Surface */
 .elastic-workbench {
   max-inline-size: 980px;
   margin: 36px auto 40px;

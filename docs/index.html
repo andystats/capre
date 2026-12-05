@@ -16,8 +16,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=IBM+Plex+Mono:wght@400;600&family=Libre+Caslon+Display&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=043">
-  <link rel="stylesheet" href="./intro.css?v=043">
+  <link rel="stylesheet" href="./style.css?v=044">
+  <link rel="stylesheet" href="./intro.css?v=044">
   <style>.hud-bar::after{inset-inline-start:calc(17.25% / .36)}@media (min-width:721px){.intro-hud{inline-size:268px}}</style>
 </head>
 <body>
@@ -81,10 +81,13 @@
         <p class="eyebrow">Part 00 · The intuition</p>
         <h2 id="part0-title">One mile on a flat map can hide a cliff.</h2>
         <p>
-          CAPRE grew directly out of Diverse Counterfactual Explanations (DiCE; Mothilal, Sharma &amp; Tan, 2020) together with microeconomic cost theory. DiCE introduced the core insight of offering decision-makers a diverse menu of counterfactual paths into a safer region, and it already supports feature ranges, actionability locks and per-feature weights.
+          CAPRE builds on counterfactual explanations that offer a short menu of ways into a safer region (Mothilal, Sharma &amp; Tan, 2020) and on microeconomic cost theory.
         </p>
         <p>
-          Bringing that idea to credit underwriting calls for two additions: explicit <em>causal constraints</em> (separating upstream cash-flow levers from bureau and app recording counts, while letting paydown, reserve transfers and extra work hours flow through revolving utilization and liquid reserve) and <em>effort elasticity</em> (shared household budget setup costs and steeper effort for demanding overtime commitments). To a climber at the base of Llanberis Pass, heading straight up the vertical wall (<strong>R<sub>2</sub></strong>) or traversing into an overhang (<strong>R<sub>1</sub></strong>) looks short on a flat map; redrawing coordinates onto an equal-effort scale highlights walkable gullies such as <strong>R<sub>3</sub></strong> where DiCE's portfolio diversity can shine.
+          Bringing that idea to observational records calls for two additions: explicit <em>causal constraints</em> (separating upstream cash-flow levers from bureau and app recording counts, while letting paydown, reserve transfers and extra work hours flow through revolving utilization and liquid reserve) and <em>effort elasticity</em> (shared household budget setup costs and steeper effort for demanding overtime commitments). To a climber at the base of Llanberis Pass, heading straight up the vertical wall (<strong>R<sub>2</sub></strong>) or traversing into an overhang (<strong>R<sub>1</sub></strong>) looks short on a flat map; redrawing coordinates onto an equal-effort scale highlights walkable gullies such as <strong>R<sub>3</sub></strong>.
+        </p>
+        <p class="method-link">
+          <a href="./teardown.html">See the four parts taken apart →</a>
         </p>
       </div>
 
@@ -216,8 +219,8 @@
                 </thead>
                 <tbody>
                   <tr>
-                    <th scope="row">Unpriced search</th>
-                    <td>Smallest standardized changes across all model inputs.</td>
+                    <th scope="row">Plain search</th>
+                    <td>Smallest standardized changes across all model inputs (no graph, no prices).</td>
                     <td>Rewrites revolving utilization or liquid reserve directly without funding the underlying cash flow.</td>
                   </tr>
                   <tr>
@@ -242,7 +245,7 @@
             <div class="counterfactual-controls">
               <div class="mode-buttons" role="group" aria-label="Explanation rule">
                 <button type="button" data-ward-mode="observed" aria-pressed="true">Observed records</button>
-                <button type="button" data-ward-mode="flat_unpriced" aria-pressed="false">Unpriced search</button>
+                <button type="button" data-ward-mode="flat_unpriced" aria-pressed="false">Plain search</button>
                 <button type="button" data-ward-mode="flat_priced" aria-pressed="false">Cost-only</button>
                 <button type="button" data-ward-mode="flat_locked_priced" aria-pressed="false">Mediators fixed</button>
                 <button type="button" data-ward-mode="causal_priced" aria-pressed="false">CAPRE</button>
@@ -491,7 +494,7 @@
         <div id="elastic-sr-live" class="sr-only" aria-live="polite"></div>
 
         <figcaption id="elastic-caption">
-          On an unwarped feature map, routes <strong>P, P+R, H and S</strong> all sit 1.00 unit from <strong>x</strong> (budgeted here at 3.20 effort units on this normalized two-lever slice, compared with 5.00 across all eight file variables). Drag <strong>x'</strong> or press arrow keys to compare automated budget paydown against stiffer overtime hours, uncheck mediator propagation to watch indirect balance-sheet relief into <strong>Y'</strong> disappear, and stretch into the equal-effort isochrone where DiCE-style diversity spreads options across walkable repayment plans while excluding non-causal route <strong>S</strong>.
+          On an unwarped feature map, routes <strong>P, P+R, H and S</strong> all sit 1.00 unit from <strong>x</strong> (budgeted here at 3.20 effort units on this normalized two-lever slice, compared with 5.00 across all eight file variables). Drag <strong>x'</strong> or press arrow keys to compare automated budget paydown against stiffer overtime hours, uncheck mediator propagation to watch indirect balance-sheet relief into <strong>Y'</strong> disappear, and stretch into the equal-effort isochrone, where plans of similar effort sit at similar distance while non-causal route <strong>S</strong> is excluded.
         </figcaption>
       </figure>
 
@@ -623,6 +626,7 @@
         <a href="./classroom/slides.pdf">Draft teaching slides (PDF) ↗</a>
         <a href="./vignettes/index.html">R &amp; Python LaTeX package vignettes (PDF) ↗</a>
         <a href="./tour/index.html">R package guided tour ↗</a>
+        <a href="./teardown.html">The four parts taken apart ↗</a>
       </p>
 
       <details id="package-code-preview">
@@ -748,8 +752,8 @@ theorem elasticBall_iff_cost
       <div class="detail-body">
         <ol class="source-list">
           <li>
-            <a href="https://doi.org/10.1145/3351095.3372850">Mothilal, Sharma &amp; Tan · Explaining Machine Learning Classifiers through Diverse Counterfactual Explanations (DiCE)</a>
-            <span>FAT* 2020. Direct inspiration for CAPRE: diverse counterfactual portfolios, feature-level bounds and proximity weights.</span>
+            <a href="https://doi.org/10.1145/3351095.3372850">Mothilal, Sharma &amp; Tan · Explaining Machine Learning Classifiers through Diverse Counterfactual Explanations</a>
+            <span>FAT* 2020. Counterfactual explanations as a diverse menu of options.</span>
           </li>
           <li>
             <a href="https://doi.org/10.1145/3442188.3445899">Karimi, Schölkopf &amp; Valera · Algorithmic Recourse: from Counterfactual Explanations to Interventions</a>
@@ -801,7 +805,7 @@ theorem elasticBall_iff_cost
     <p>AI assistance: OpenAI Codex, Anthropic Claude and Google Gemini. The authors are responsible for the scientific content. <a href="https://github.com/andystats/capre/blob/main/python/LICENSE">MIT license</a>.</p>
   </footer>
 
-  <script src="./intro.js?v=043" defer></script>
-  <script type="module" src="./app.mjs?v=043"></script>
+  <script src="./intro.js?v=044" defer></script>
+  <script type="module" src="./app.mjs?v=044"></script>
 </body>
 </html>

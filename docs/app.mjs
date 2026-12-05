@@ -2,7 +2,7 @@
 // CAPRE Minimalist Primer:
 //   Part 01 (<details>): Six-Application Credit Thought Experiment (highlighting File 04)
 //   Part 02: Collision-Free Two-Pathway Credit & Loan Default Causal Diagram
-//   Part 03: Unified Dynamic Spring-Lattice DiCE & Isochrone Lab
+//   Part 03: Unified Dynamic Spring-Lattice Feature & Isochrone Lab
 // ============================================================================
 
 import { FALLBACK_COHORT } from "./fallback_cohort.mjs";
@@ -441,7 +441,7 @@ function buildAxisGrid(minVal, maxVal, count) {
   return pts;
 }
 
-// Part 03: Unified Interactive Spring-Lattice DiCE & Isochrone Lab
+// Part 03: Unified Interactive Spring-Lattice Feature & Isochrone Lab
 function initElasticSheet() {
   const svg = document.getElementById("svg-elastic-sheet");
   const stiffSlider = document.getElementById("sl-sheet-stiff");
@@ -680,10 +680,10 @@ function initElasticSheet() {
   vLines.forEach((p) => stageG.appendChild(p));
 
   const budgetFillPath = svgEl("path", { fill: "rgba(8, 126, 139, 0.08)", stroke: "#075d65", "stroke-width": "1.65" });
-  const diceCirclePath = svgEl("path", { fill: "none", stroke: "#656c68", "stroke-width": "1.25", "stroke-dasharray": "5,4" });
+  const unitCirclePath = svgEl("path", { fill: "none", stroke: "#656c68", "stroke-width": "1.25", "stroke-dasharray": "5,4" });
   const causalBoundaryPath = svgEl("path", { fill: "none", stroke: "#1f7a46", "stroke-width": "2.4" });
   stageG.appendChild(budgetFillPath);
-  stageG.appendChild(diceCirclePath);
+  stageG.appendChild(unitCirclePath);
   stageG.appendChild(causalBoundaryPath);
 
   const haloAttrs = {
@@ -903,13 +903,13 @@ function initElasticSheet() {
         ? `Equal-effort isochrone (B = ${budget.toFixed(2)})`
         : `Monthly effort limit (B = ${budget.toFixed(2)})`;
 
-    // 5. DiCE 1.00-unit ruler circle
-    const dicePts = [];
+    // 5. 1.00-unit ruler circle
+    const unitPts = [];
     for (let deg = -105; deg <= 110; deg += 3) {
       const rad = (deg * Math.PI) / 180;
-      dicePts.push([Math.cos(rad), Math.sin(rad)]);
+      unitPts.push([Math.cos(rad), Math.sin(rad)]);
     }
-    diceCirclePath.setAttribute("d", polyPath(dicePts));
+    unitCirclePath.setAttribute("d", polyPath(unitPts));
     const rulerTagPt = sheetPoint(Math.cos(-0.62), Math.sin(-0.62));
     rulerRingLabel.setAttribute("x", Math.min(620, rulerTagPt.x + 10).toFixed(1));
     rulerRingLabel.setAttribute("y", rulerTagPt.y.toFixed(1));

@@ -102,6 +102,7 @@ def main() -> None:
             REPO / "theory" / "FORMAL_ARGUMENTS.md",
             REPO / "theory" / "lean4" / "README.md",
             REPO / "docs" / "index.html",
+            REPO / "docs" / "teardown.html",
             REPO / "docs" / "vignettes" / "index.html",
             REPO / "docs" / "classroom" / "index.html",
             REPO / "docs" / "classroom" / "README.md",
@@ -163,13 +164,14 @@ def main() -> None:
                         issues.append((str(nb_path.relative_to(REPO)), f"banned({pat}): {m.group(0)}"))
 
     # Check JS syntax of docs/app.mjs and docs/intro.js, plus HTML link targets
-    for js_rel in [("docs", "app.mjs"), ("docs", "intro.js")]:
+    for js_rel in [("docs", "app.mjs"), ("docs", "intro.js"), ("docs", "teardown.js")]:
         js_file = REPO.joinpath(*js_rel)
         if js_file.exists():
             js_res = subprocess.run(["node", "--check", str(js_file)], capture_output=True, text=True)
             if js_res.returncode != 0:
                 issues.append(("/".join(js_rel), f"js_syntax_error: {js_res.stderr.strip()}"))
     check_local_html_links(REPO / "docs" / "index.html", issues)
+    check_local_html_links(REPO / "docs" / "teardown.html", issues)
     check_local_html_links(REPO / "docs" / "vignettes" / "index.html", issues)
     check_local_html_links(REPO / "docs" / "classroom" / "index.html", issues)
     for tour_html in sorted((REPO / "docs" / "tour").glob("*.html")):

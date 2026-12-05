@@ -25,7 +25,7 @@
 \maketitle
 
 \begin{abstract}
-Counterfactual explanation methods such as Diverse Counterfactual Explanations (\texttt{DiCE}; \citealp{mothilal2020dice}) and actionable linear recourse \citep{ustun2019actionable} inspired \texttt{capre} by translating an adverse default risk score into a diverse menu of candidate feature changes subject to user-defined bounds and proximity weights. Extending counterfactual search to cash-flow credit underwriting requires two structural additions: (i) explicit \emph{causal graph constraints} that exclude non-causal bureau inquiry and banking-app overdraft alert counts while propagating upstream cash-flow actions through endogenous balance-sheet mediators, and (ii) \emph{borrower effort elasticity} that prices shared household budget setup costs and rising marginal effort. This vignette presents the mathematical formulation and R interface of \texttt{capre} on a synthetic two-pathway credit-default cohort, demonstrating diagnostic-proxy exclusion, Abduct-Act-Predict mediation, effort-isometric coordinate warping, and net recourse benefit evaluation.
+Counterfactual explanation and recourse methods \citep{mothilal2020dice,ustun2019actionable} inspired \texttt{capre} by translating an adverse default risk score into a short menu of candidate feature changes subject to user-defined bounds and proximity weights. Extending counterfactual search to cash-flow credit underwriting requires two structural additions: (i) explicit \emph{causal graph constraints} that exclude non-causal bureau inquiry and banking-app overdraft alert counts while propagating upstream cash-flow actions through endogenous balance-sheet mediators, and (ii) \emph{borrower effort elasticity} that prices shared household budget setup costs and rising marginal effort. This vignette presents the mathematical formulation and R interface of \texttt{capre} on a synthetic two-pathway credit-default cohort, demonstrating diagnostic-proxy exclusion, Abduct-Act-Predict mediation, effort-isometric coordinate warping, and net recourse benefit evaluation.
 \end{abstract}
 
 <<setup, include=FALSE>>=
@@ -158,7 +158,7 @@ Within an active household domain $d$ (such as co-configuring automated monthly 
   \quad\Longrightarrow\quad
   \kappa_d + \|z\|_2^2 \;=\; C(x \to x'_S) \;\le\; B
 \end{equation}
-converts anisotropic convex effort budgets into symmetric Euclidean balls of radius $\sqrt{B - \kappa_d}$, matching analytical time-distance \emph{isochrone} cartography \citep{tobler1993hiking} so \texttt{DiCE}-style angular diversity spreads candidates across comparable-effort repayment bundles (Figure~\ref{fig:warp}).
+converts anisotropic convex effort budgets into symmetric Euclidean balls of radius $\sqrt{B - \kappa_d}$, matching analytical time-distance \emph{isochrone} cartography \citep{tobler1993hiking} so plans of comparable effort sit at comparable distance while \texttt{capre\_explain()} selects candidates across distinct effort domains and lever sets (Figure~\ref{fig:warp}).
 
 <<warp-verify>>=
 units <- vapply(train[d$feature_columns], sd, numeric(1))
