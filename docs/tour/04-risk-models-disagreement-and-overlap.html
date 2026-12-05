@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CAPRE package tour, Part 4: risk models, disagreement and overlap</title>
+  <meta name="description" content="Fitting capre_superlearner in pure base R, measuring counterfactual model disagreement across learners, wrapping custom predictors, and checking covariate overlap with Kish effective sample size.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=IBM+Plex+Mono:wght@400;600&family=Libre+Caslon+Display&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="./tour.css">
+</head>
+<body class="tour">
+  <header class="site-header">
+    <div class="brand-stack">
+      <a class="wordmark" href="../index.html">CAP<span class="trajectory-accent">RE</span></a>
+      <span class="edition">Package tour · R</span>
+    </div>
+    <a class="header-link" href="./index.html">← All tour parts</a>
+  </header>
+
+  <main>
+    <section class="reading section tour-opening">
+      <p class="eyebrow">Package tour · Part 4 of 6</p>
+      <h1>Risk models, <em>disagreement</em> and overlap.</h1>
+      <p class="tour-lead">
+        A single parametric risk model looks equally confident inside the training cloud and far outside it. This part fits a cross-validated ensemble, measures how strongly diverse learners disagree at candidate counterfactuals, and scores local data support via effective sample size.
+      </p>
+      <p class="tour-covers">
+        Covers <code>capre_superlearner</code>, <code>capre_predict_superlearner</code>, <code>capre_as_predictor</code> and <code>capre_overlap_ess</code>.
+      </p>
+    </section>
+
+    <section class="reading section" id="superlearner">
+      <h2>Stacking four distinct learners in base R.</h2>
+      <p>
+        <code>capre_superlearner()</code> fits a self-contained five-fold stratified ensemble using only base R and <code>splines</code>, so every recourse diagnostic works out of the box without external C++ or Fortran toolchains. Four functional forms compete on standardized, median-imputed features:
+      </p>
+      <dl class="tour-terms">
+        <dt><code>glm_main</code></dt>
+        <dd>Main-effects logistic regression, falling back automatically to L2-penalized BFGS optimization if unpenalized IRLS hits quasi-separation.</dd>
+        <dt><code>ridge_interactions</code></dt>
+        <dd>L2-penalized logistic regression over all main effects and pairwise product interactions.</dd>
+        <dt><code>spline_glm</code></dt>
+        <dd>Additive natural cubic spline logistic model (<code>splines::ns</code>) capturing smooth nonlinear dose-response curves.</dd>
+        <dt><code>quantile_smoother</code></dt>
+        <dd>Nonparametric Gaussian kernel smoother over quartile-binned feature profiles, regularized toward the marginal event rate in sparse cells.</dd>
+      </dl>
+      <p>
+        Out-of-fold probability predictions are combined by minimizing binary log-loss over the probability simplex, and <code>oof_youden_threshold</code> records the out-of-fold risk cutoff that maximizes sensitivity plus specificity minus one (Youden's <math><mi>J</mi></math>).
+      </p>
+      <p>
+        In a causal recourse study we fit the risk model on <code>d$ancestor_columns</code> (excluding non-ancestor recording counts so surveillance proxies cannot distort risk gradients), and we also fit an all-feature model here to benchmark flat recourse in <a href="./05-searching-for-recourse.html">Part 5</a>.
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>library(capre)
+d &lt;- capre_credit_demo_data()
+train &lt;- d$df[1:750, ]
+
+sl_anc  &lt;- capre_superlearner(train, d$ancestor_columns, &quot;loan_default&quot;, cv_folds = 5, seed = 42)
+sl_full &lt;- capre_superlearner(train, d$feature_columns, &quot;loan_default&quot;, cv_folds = 5, seed = 42)
+
+round(sl_anc$weights, 4)
+round(c(oof_log_loss = sl_anc$oof_log_loss,
+        youden_threshold = sl_anc$oof_youden_threshold), 4)
+
+round(sl_full$weights, 4)
+round(c(oof_log_loss = sl_full$oof_log_loss,
+        youden_threshold = sl_full$oof_youden_threshold), 4)</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">          glm_main ridge_interactions         spline_glm  quantile_smoother
+            0.4693             0.5307             0.0000             0.0000
+    oof_log_loss youden_threshold
+          0.3092           0.2393
+          glm_main ridge_interactions         spline_glm  quantile_smoother
+            0.7409             0.2383             0.0000             0.0208
+    oof_log_loss youden_threshold
+          0.3122           0.3007</pre>
+</div>
+
+      <p>
+        Notice that <code>sl_anc</code> achieves a slightly better out-of-fold log-loss (<code>0.3092</code>) than <code>sl_full</code> (<code>0.3122</code>), splitting its simplex stacking mass between <code>glm_main</code> (<code>0.4693</code>) and <code>ridge_interactions</code> (<code>0.5307</code>). Even when a learner receives zero simplex stacking mass, all four learners remain active inside the fitted object to audit counterfactual model dependence.
+      </p>
+    </section>
+
+    <section class="reading section" id="disagreement">
+      <h2>Measuring counterfactual model disagreement.</h2>
+      <p>
+        King and Zeng (2006) showed that counterfactual claims become fragile when distinct models that fit the observed data comparably well diverge at the query point <math><msup><mi>x</mi><mo>′</mo></msup></math>. If dispersion were measured purely with the simplex weights <math><mi>w</mi></math>, any ensemble that concentrated on a single learner would report zero disagreement everywhere.
+      </p>
+      <p>
+        <code>capre_predict_superlearner()</code> avoids that degeneracy by blending the simplex weights 50/50 with uniform weights across the <math><mrow><mi>M</mi><mo>=</mo><mn>4</mn></mrow></math> learners:
+      </p>
+<figure class="equation-card">
+  <div class="math-scroll" tabindex="0" role="region" aria-label="Model disagreement equation">
+<math display="block"><mrow><msub><mi>w</mi><mrow><mtext mathvariant="normal">disp</mtext><mo>,</mo><mi>m</mi></mrow></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><msub><mi>w</mi><mi>m</mi></msub><mo>+</mo><mfrac><mn>1</mn><mrow><mn>2</mn><mi>M</mi></mrow></mfrac><mo>,</mo><mspace width="1.8em"></mspace><msub><mi>μ</mi><mtext mathvariant="normal">disp</mtext></msub><mrow><mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>′</mo></msup><mo form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><munderover><mo>∑</mo><mrow><mi>m</mi><mo>=</mo><mn>1</mn></mrow><mi>M</mi></munderover><msub><mi>w</mi><mrow><mtext mathvariant="normal">disp</mtext><mo>,</mo><mi>m</mi></mrow></msub><mspace width="0.167em"></mspace><msub><mi>f</mi><mi>m</mi></msub><mrow><mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>′</mo></msup><mo form="postfix" stretchy="false">)</mo></mrow></mrow></math>
+<math display="block"><mrow><msub><mi>σ</mi><mtext mathvariant="normal">MD</mtext></msub><mrow><mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>′</mo></msup><mo form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><msqrt><mrow><munderover><mo>∑</mo><mrow><mi>m</mi><mo>=</mo><mn>1</mn></mrow><mi>M</mi></munderover><msub><mi>w</mi><mrow><mtext mathvariant="normal">disp</mtext><mo>,</mo><mi>m</mi></mrow></msub><mspace width="0.167em"></mspace><msup><mrow><mo form="prefix" stretchy="false">{</mo><msub><mi>f</mi><mi>m</mi></msub><mrow><mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>′</mo></msup><mo form="postfix" stretchy="false">)</mo></mrow><mo>−</mo><msub><mi>μ</mi><mtext mathvariant="normal">disp</mtext></msub><mrow><mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>′</mo></msup><mo form="postfix" stretchy="false">)</mo></mrow><mo form="postfix" stretchy="false">}</mo></mrow><mn>2</mn></msup></mrow></msqrt></mrow></math>
+  </div>
+  <figcaption class="equation-caption"><strong>Inter-learner dispersion.</strong> Centering around <math><mrow><msub><mi>μ</mi><mtext mathvariant="normal">disp</mtext></msub><mrow><mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>′</mo></msup><mo form="postfix" stretchy="false">)</mo></mrow></mrow></math> makes <math><mrow><msub><mi>σ</mi><mtext mathvariant="normal">MD</mtext></msub><mrow><mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>′</mo></msup><mo form="postfix" stretchy="false">)</mo></mrow></mrow></math> a proper weighted standard deviation bounded above by <math><mrow><mfrac><mn>1</mn><mn>2</mn></mfrac><mrow><mo form="prefix" stretchy="false">(</mo><msub><mo>max</mo><mi>m</mi></msub><msub><mi>f</mi><mi>m</mi></msub><mo>−</mo><msub><mo>min</mo><mi>m</mi></msub><msub><mi>f</mi><mi>m</mi></msub><mo form="postfix" stretchy="false">)</mo></mrow></mrow></math> via Popoviciu's inequality, while guaranteeing every base family at least <math><mrow><mn>1</mn><mi>/</mi><mrow><mo form="prefix" stretchy="false">(</mo><mn>2</mn><mi>M</mi><mo form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>0.125</mn></mrow></math> audit share.</figcaption>
+</figure>
+
+      <p>
+        Compare <code>capre_predict_superlearner()</code> across three rows: applicant 764's factual profile, a realistic propagated budget plan (<code>auto_paydown_usd = 450, savings_transfer_usd = 175</code>), and an off-manifold profile that pairs zero inquiries and zero overdraft alerts with <code>88%</code> card utilization and <code>0.2</code> months of cushion.
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>app &lt;- d$df[764, d$feature_columns]
+scm_spline &lt;- capre_fit_scm(d$dag, train, &quot;loan_default&quot;, method = &quot;spline&quot;)
+
+cf_realistic &lt;- as.data.frame(capre_intervene(
+  scm_spline, app, c(auto_paydown_usd = 450, savings_transfer_usd = 175)
+))
+cf_offmanifold &lt;- app
+cf_offmanifold$hard_inquiries_12m &lt;- 0
+cf_offmanifold$overdraft_alerts_12m &lt;- 0
+cf_offmanifold$revolving_util_pct &lt;- 88
+cf_offmanifold$cushion_months &lt;- 0.2
+
+query_3 &lt;- rbind(
+  factual     = app,
+  realistic   = cf_realistic[names(app)],
+  offmanifold = cf_offmanifold
+)
+ps_full &lt;- capre_predict_superlearner(sl_full, query_3)
+round(cbind(
+  mean_risk    = ps_full$mean_risk,
+  disagreement = ps_full$model_disagreement,
+  min_risk     = ps_full$min_risk,
+  max_risk     = ps_full$max_risk
+), 4)
+round(ps_full$per_learner, 4)</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">            mean_risk disagreement min_risk max_risk
+factual        0.3988       0.0444   0.3140   0.4198
+realistic      0.2578       0.0720   0.1425   0.3493
+offmanifold    0.9590       0.2122   0.3482   0.9881
+            glm_main ridge_interactions spline_glm quantile_smoother
+factual       0.4198             0.3328     0.3140            0.4086
+realistic     0.2267             0.3466     0.1425            0.3493
+offmanifold   0.9668             0.9881     0.8425            0.3482</pre>
+</div>
+
+      <p>
+        At the factual row, all four learners sit between <code>0.314</code> and <code>0.420</code> (<code>disagreement = 0.0444</code>). On the synthetic off-manifold combination (zero bureau/app alerts alongside severe card utilization), parametric logit extrapolations push predicted default past <code>0.96</code> while the local <code>quantile_smoother</code> stays near <code>0.348</code>, sending <code>disagreement</code> up nearly fivefold to <code>0.2122</code>.
+      </p>
+    </section>
+
+    <section class="reading section" id="custom">
+      <h2>Wrapping your own risk model.</h2>
+      <p>
+        You are never locked into the built-in learner library. <code>capre_as_predictor()</code> converts any of three inputs into the uniform <code>function(newdata) -&gt; numeric</code> probability interface used by <code>capre_causal_shap_local()</code> and <code>capre_explain()</code>:
+      </p>
+      <ul class="tour-list">
+        <li>Any R function taking a <code>data.frame</code> and returning a numeric vector of probabilities in <code>[0, 1]</code> (wrapping <code>glm</code>, <code>mgcv::gam</code>, <code>ranger</code>, <code>xgboost</code> or an institutional scorecard).</li>
+        <li>A <code>capre_superlearner</code> object (returning its stacked <code>mean_risk</code>).</li>
+        <li>A fitted <code>SuperLearner::SuperLearner</code> object when the optional CRAN <code>SuperLearner</code> package is installed (subsetting <code>obj$varNames</code> and extracting <code>onlySL = TRUE</code> predictions automatically).</li>
+      </ul>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>glm_anc &lt;- glm(
+  loan_default ~ .,
+  data = train[c(d$ancestor_columns, &quot;loan_default&quot;)],
+  family = binomial()
+)
+pred_glm &lt;- capre_as_predictor(
+  function(newdata) predict(glm_anc, newdata = newdata, type = &quot;response&quot;)
+)
+pred_sl &lt;- capre_as_predictor(sl_anc)
+
+round(rbind(
+  glm_risk = pred_glm(query_3),
+  sl_risk  = pred_sl(query_3)
+), 4)</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">         factual realistic offmanifold
+glm_risk  0.3989    0.2513      0.9914
+sl_risk   0.3835    0.3603      0.9913</pre>
+</div>
+
+      <div class="tour-note">
+        <strong>Supplying custom disagreement with custom predictors</strong>
+        When you pass a custom prediction function to <code>capre_explain()</code> instead of a <code>capre_superlearner</code> object, you can still gate on epistemic uncertainty by passing a companion <code>dispersion_fn(newdata)</code> (for example, bootstrap standard errors or Bayesian posterior SDs across scorecard draws).
+      </div>
+    </section>
+
+    <section class="reading section" id="overlap">
+      <h2>Checking training support with Kish effective sample size.</h2>
+      <p>
+        Even when learners agree, a candidate counterfactual can lie in an empty corner of feature space where almost no historical borrowers were observed. <code>capre_overlap_ess()</code> quantifies local cohort density without fitting a separate generative model by whitening the training covariance (with diagonal stabilizer <code>ridge = 0.01</code>) and computing Kish's effective sample size under a Mahalanobis Gaussian kernel:
+      </p>
+<figure class="equation-card">
+  <div class="math-scroll" tabindex="0" role="region" aria-label="Mahalanobis Kish effective sample size equation">
+<math display="block"><mrow><msub><mi>w</mi><mi>i</mi></msub><mrow><mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>′</mo></msup><mo form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mo>exp</mo><mspace width="-0.167em"></mspace><mrow><mo form="prefix" stretchy="false">{</mo><mo>−</mo><mfrac><mn>1</mn><mrow><mn>2</mn><msup><mi>h</mi><mn>2</mn></msup></mrow></mfrac><msup><mrow><mo form="prefix" stretchy="false">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><msup><mi>x</mi><mo>′</mo></msup><mo form="postfix" stretchy="false">)</mo></mrow><mo>⊤</mo></msup><msup><mrow><mo form="prefix" stretchy="false">(</mo><mover><mi>Σ</mi><mo stretchy="false">^</mo></mover><mo>+</mo><mi>λ</mi><mi>I</mi><mo form="postfix" stretchy="false">)</mo></mrow><mrow><mo>−</mo><mn>1</mn></mrow></msup><mrow><mo form="prefix" stretchy="false">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><msup><mi>x</mi><mo>′</mo></msup><mo form="postfix" stretchy="false">)</mo></mrow><mo form="postfix" stretchy="false">}</mo></mrow><mo>,</mo><mspace width="1.6em"></mspace><mtext mathvariant="normal">ESS</mtext><mrow><mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>′</mo></msup><mo form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mfrac><msup><mrow><mo form="prefix" stretchy="false">{</mo><msubsup><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></msubsup><msub><mi>w</mi><mi>i</mi></msub><mrow><mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>′</mo></msup><mo form="postfix" stretchy="false">)</mo></mrow><mo form="postfix" stretchy="false">}</mo></mrow><mn>2</mn></msup><mrow><msubsup><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></msubsup><msub><mi>w</mi><mi>i</mi></msub><msup><mrow><mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>′</mo></msup><mo form="postfix" stretchy="false">)</mo></mrow><mn>2</mn></msup></mrow></mfrac></mrow></math>
+  </div>
+  <figcaption class="equation-caption"><strong>Local effective sample size.</strong> <math><mrow><mtext mathvariant="normal">ESS</mtext><mrow><mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>′</mo></msup><mo form="postfix" stretchy="false">)</mo></mrow></mrow></math> ranges from <code>1</code> (a far-out point supported only by its single nearest neighbor) up to <code>n</code> (uniform weights across all training rows), controlled by <code>bandwidth_scale</code> <math><mi>h</mi></math> (default <code>1.0</code>).</figcaption>
+</figure>
+
+      <p>
+        Evaluate <code>capre_overlap_ess()</code> both across all eight columns (showing how off-manifold alert suppression breaks the joint correlation between utilization and alerts) and across the six causal ancestors (contrasting a realistic budget adjustment with pushing all three levers to their outer bounds simultaneously).
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>cf_extreme &lt;- as.data.frame(capre_intervene(
+  scm_spline, app,
+  c(auto_paydown_usd = 600, savings_transfer_usd = 500, extra_work_hours = 16)
+))
+
+ess_full &lt;- capre_overlap_ess(train, d$feature_columns, query_3)
+ess_anc  &lt;- capre_overlap_ess(train, d$ancestor_columns, rbind(
+  factual   = app[d$ancestor_columns],
+  realistic = cf_realistic[d$ancestor_columns],
+  extreme   = cf_extreme[d$ancestor_columns]
+))
+
+round(c(ess_full_factual     = ess_full[1],
+        ess_full_realistic   = ess_full[2],
+        ess_full_offmanifold = ess_full[3]), 1)
+round(c(ess_anc_factual   = ess_anc[1],
+        ess_anc_realistic = ess_anc[2],
+        ess_anc_extreme   = ess_anc[3]), 1)</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">    ess_full_factual   ess_full_realistic ess_full_offmanifold
+               111.6                 48.9                  4.9
+  ess_anc_factual ess_anc_realistic   ess_anc_extreme
+            141.7              75.1               2.5</pre>
+</div>
+
+      <p>
+        Applicant 764's factual ancestor profile sits inside a dense neighborhood of roughly <code>142</code> effective training borrowers, and the realistic propagated transfer plan retains strong empirical support (<code>ESS = 75.1</code>). Pushing paydown to <code>$600</code>, savings to <code>$500</code> and extra work to <code>16</code> hours all at once collapses ancestor support to <code>2.5</code> borrowers, and pairing <code>88%</code> utilization with zero inquiries and zero overdraft alerts drops eight-feature support to <code>4.9</code>. In <a href="./05-searching-for-recourse.html">Part 5</a>, <code>min_overlap_ess</code> turns this diagnostic into a hard admissibility floor.
+      </p>
+    </section>
+
+    <section class="reading section" id="try">
+      <h2>Try it.</h2>
+      <ol class="tour-list">
+        <li>Run <code>capre_predict_superlearner(sl_full, d$df[751:800, d$feature_columns])</code> and check the largest ratio of <code>model_disagreement</code> to <code>0.5 * (max_risk - min_risk)</code> across all 50 holdout applicants. Does it stay at or below <code>1</code>?</li>
+        <li>Evaluate <code>capre_overlap_ess(train, d$ancestor_columns, app, bandwidth_scale = bw)</code> at <code>bw = 0.5</code>, <code>1.0</code> and <code>2.0</code>. How does <code>bandwidth_scale</code> change the neighborhood width?</li>
+        <li>Why do we fit <code>sl_anc</code> on <code>d$ancestor_columns</code> for causal recourse instead of passing <code>sl_full</code> with <code>hard_inquiries_12m</code> and <code>overdraft_alerts_12m</code> held constant at applicant 764's observed counts?</li>
+      </ol>
+      <details>
+        <summary>Answers</summary>
+        <div class="detail-body">
+          <p>
+            <strong>1.</strong> Yes: the maximum ratio across rows <code>751:800</code> is <code>0.8654</code>, strictly below <code>1.0</code>. Because <code>model_disagreement</code> is a proper weighted standard deviation around its own weighted mean, Popoviciu's bound <math><mrow><msub><mi>σ</mi><mtext mathvariant="normal">MD</mtext></msub><mo>≤</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mrow><mo form="prefix" stretchy="false">(</mo><mo>max</mo><mo>−</mo><mo>min</mo><mo form="postfix" stretchy="false">)</mo></mrow></mrow></math> holds at every query point.
+          </p>
+          <p>
+            <strong>2.</strong> Smaller bandwidths narrow the Gaussian kernel to immediate neighbors (<code>ESS = 12.0</code> at <code>bw = 0.5</code>), the default <code>bw = 1.0</code> spans roughly one Mahalanobis unit (<code>ESS = 141.7</code>), and <code>bw = 2.0</code> averages broadly across the sample (<code>ESS = 545.7</code> out of 750 rows).
+          </p>
+          <p>
+            <strong>3.</strong> Conditioning on downstream proxies of latent <code>U_distress</code> (<code>hard_inquiries_12m = 7, overdraft_alerts_12m = 7</code>) partially conditions on <code>U_distress</code> itself, attenuating the apparent slopes of upstream ancestors and holding a high-alert applicant's predicted score artificially elevated even after real balance-sheet improvements. Fitting <code>sl_anc</code> on observed ancestors avoids conditioning on non-ancestor collider/proxy channels.
+          </p>
+        </div>
+      </details>
+      <p class="tour-pager">
+        <a href="./03-structural-equations-and-propagation.html">← Part 3: structural equations and propagation</a>
+        <a href="./05-searching-for-recourse.html">Next: Part 5, searching for recourse →</a>
+      </p>
+    </section>
+  </main>
+
+  <footer class="site-footer reading-wide">
+    <p>CAPRE package tour. Output shown was produced with capre 0.3.0.9000 on R 4.6.1. Synthetic data throughout.</p>
+    <p><a href="https://github.com/andystats/capre">GitHub repository</a> · <a href="https://github.com/andystats/capre/blob/main/LICENSE">MIT license</a>.</p>
+  </footer>
+</body>
+</html>

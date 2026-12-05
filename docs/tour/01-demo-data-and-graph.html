@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>CAPRE package tour, Part 1: the demo cohort and its causal graph</title>
-  <meta name="description" content="Where the capre demo cohort comes from, the equations and coefficients that generate it, its causal graph, and how to read and build graphs with the capre R package.">
+  <meta name="description" content="Where the capre credit-default demo cohort comes from, the equations and coefficients that generate it, its causal graph, and how to read, build, and plot graphs with the capre R package.">
   <meta name="theme-color" content="#ffffff">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -26,67 +26,72 @@
       <p class="eyebrow">Package tour · Part 1 of 6</p>
       <h1>The demo cohort and its <em>causal graph</em>.</h1>
       <p class="tour-lead">
-        Every example in the capre documentation starts from one built-in data set. This part explains where that data comes from, why its causal graph is known exactly, and how to read and build graphs with the package.
+        Every example in this tour starts from one built-in credit-underwriting data set. This part explains where that data comes from, why its causal graph is known exactly, and how to read, build and plot graphs with the package.
       </p>
       <p class="tour-covers">
-        Covers <code>capre_icu_demo_data</code>, <code>capre_dag_from_dagitty</code>, <code>capre_dag_from_tiers</code>, <code>capre_dag_spec</code>, <code>capre_parents</code>, <code>capre_children</code>, <code>capre_ancestors</code>, <code>capre_descendants</code>, <code>capre_non_ancestors</code>, <code>capre_confounded_ancestors</code>, <code>capre_topological_order</code>, <code>capre_dag_layout</code>, <code>capre_to_dagitty</code> and <code>plot.capre_dag_spec</code> (<code>capre_plot_dag</code>).
+        Covers <code>capre_credit_demo_data</code>, <code>capre_dag_from_dagitty</code>, <code>capre_dag_from_tiers</code>, <code>capre_dag_spec</code>, <code>capre_require_node</code>, <code>capre_parents</code>, <code>capre_children</code>, <code>capre_ancestors</code>, <code>capre_descendants</code>, <code>capre_non_ancestors</code>, <code>capre_confounded_ancestors</code>, <code>capre_topological_order</code>, <code>capre_dag_layout</code>, <code>capre_to_dagitty</code> and <code>plot.capre_dag_spec</code> (<code>capre_plot_dag</code>).
       </p>
     </section>
 
     <section class="reading section" id="cohort">
       <h2>A cohort with a known answer.</h2>
       <p>
-        <code>capre_icu_demo_data()</code> returns a simulated intensive care cohort. No patient records are involved. The function draws every value from a short list of equations, given in full below. So the causal graph is not an assumption here. It is the recipe.
+        <code>capre_credit_demo_data()</code> returns a simulated cohort of consumer and small-business credit applicants (<code>capre_icu_demo_data()</code> is also included in the package for clinical examples). No real bureau files are involved. The function draws every column from a short list of equations, given in full below. So the causal graph is not an assumption here. It is the recipe.
       </p>
       <p>
-        That matters for testing. With real records, nobody can see what would have happened to a patient under a different action. Here the true effect of any action can be worked out, so you can check whether a method recommends changes that would help.
+        That matters when testing recourse methods. With observational loan records, nobody can observe what would have happened to a declined borrower under a different cash-flow plan. Here the true effect of any action can be worked out directly, so you can check whether a recourse search recommends changes that genuinely lower default risk.
       </p>
 <div class="code-pair">
 <pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>library(capre)
-d &lt;- capre_icu_demo_data()
+d &lt;- capre_credit_demo_data()
 names(d)
 dim(d$df)
 head(d$df, 4)
-mean(d$df$hapri)</code></pre>
+mean(d$df$loan_default)</code></pre>
 <pre class="code-output" tabindex="0" role="region" aria-label="Printed output">[1] &quot;df&quot;               &quot;dag&quot;              &quot;price_table&quot;
 [4] &quot;feature_columns&quot;  &quot;ancestor_columns&quot; &quot;outcome&quot;
 [1] 800   9
-  braden_mobility turning_q2h_pct enteral_nutrition_pct  bmi serum_albumin
-1               3              87                    24 31.8         2.259
-2               4              52                    79 32.0         3.309
-3               3              64                    82 29.2         3.291
-4               2              53                    67 26.9         3.199
-  tissue_tolerance lab_count_48h lactate_draws_48h hapri
-1           0.5062            20                 5     1
-2           1.1112            12                 2     0
-3           0.7185             9                 2     0
-4          -0.2730            15                 6     1
-[1] 0.3362</pre>
+  auto_paydown_usd savings_transfer_usd extra_work_hours
+1              256                  143                8
+2              260                  324                2
+3              204                  220                4
+4              158                  122                2
+  credit_history_years revolving_util_pct cushion_months hard_inquiries_12m
+1                  1.0              53.84          2.722                  9
+2                 10.5              33.92          4.697                  6
+3                 11.3              52.29          3.248                  4
+4                  8.1              69.09          1.473                  8
+  overdraft_alerts_12m loan_default
+1                   14            0
+2                    5            0
+3                    2            0
+4                    7            0
+[1] 0.3162</pre>
 </div>
 
       <p>
-        Each row is one simulated stay. The outcome <code>hapri</code> is a hospital-acquired pressure injury, and about a third of stays have one. Besides the data frame, the list carries the graph, a price table (the subject of Part 2) and the column names that later functions ask for.
+        Each row is one simulated applicant. The binary outcome <code>loan_default</code> records 12-month serious delinquency or default, and just under a third of applicants experience one. Besides the data frame, the returned list carries the causal graph, an action price table (the subject of <a href="./02-pricing-the-levers.html">Part 2</a>) and the column vectors that downstream functions expect.
       </p>
       <p>
-        The function has three arguments. <code>n</code> is the number of stays. <code>seed</code> fixes the random draws, and the default of 42 gives the cohort shown on this page. <code>gamma_u</code> sets how strongly unmeasured severity acts on injury, which is used further down.
+        The generator takes three arguments. <code>n</code> sets the cohort size (default <code>800</code>). <code>seed</code> fixes the random draws, and the default of <code>42</code> produces the cohort shown throughout this tour. <code>gamma_u</code> scales how strongly unreported distress acts directly on default.
       </p>
       <div class="tour-note">
-        <strong>Not MIMIC, not Credence</strong>
-        The repository also holds benchmarks built on MIMIC-IV and on Credence. Those are separate Python scripts under <a href="https://github.com/andystats/capre/tree/main/examples"><code>examples/</code></a>. This function does not use them.
+        <strong>Matched across R and Python</strong>
+        <code>capre_credit_demo_data()</code> in R and <code>make_credit_default_demo()</code> in Python share the exact same structural equations, causal graph and price table (<a href="./06-r-and-python-side-by-side.html">Part 6</a>). Separate benchmark scripts for Credence and MIMIC-IV live under <a href="https://github.com/andystats/capre/tree/main/examples"><code>examples/</code></a>.
       </div>
     </section>
 
     <section class="reading section" id="recipe">
       <h2>The recipe.</h2>
       <p>
-        One unmeasured variable is drawn first: illness severity, written <math><mi>U</mi></math>. It is standard normal, it shapes much of what follows, and it is left out of the returned data. That is what makes it a hidden common cause.
+        One unmeasured variable is drawn first: unreported cash-flow fragility, written <math><mi>U</mi></math> (<code>U_distress</code>). It is standard normal, it shapes several downstream balances and bureau counts, and it is omitted from <code>d$df</code>. That omission makes it a latent common cause.
       </p>
       <p>
-        Four features are then drawn independently of severity and of each other. Each is rounded and held inside a range.
+        Four upstream features are drawn independently of <math><mi>U</mi></math> and of each other, rounded and clipped to realistic ranges.
       </p>
-      <div class="method-comparison tour-table">
+      <div class="method-comparison tour-table" tabindex="0" role="region" aria-labelledby="upstream-features-caption">
         <table>
-          <caption>Features drawn independently of severity</caption>
+          <caption id="upstream-features-caption">Upstream features drawn independently of latent distress</caption>
           <thead>
             <tr>
               <th scope="col">Feature</th>
@@ -96,250 +101,257 @@ mean(d$df$hapri)</code></pre>
             </tr>
           </thead>
           <tbody>
-            <tr><th scope="row"><code>braden_mobility</code></th><td>Braden mobility score</td><td class="num">2.5, 0.9</td><td>Whole number, 1 to 4</td></tr>
-            <tr><th scope="row"><code>turning_q2h_pct</code></th><td>Share of two-hour turns done</td><td class="num">63, 18</td><td>Whole number, 0 to 100</td></tr>
-            <tr><th scope="row"><code>enteral_nutrition_pct</code></th><td>Share of nutrition target met</td><td class="num">65, 20</td><td>Whole number, 0 to 100</td></tr>
-            <tr><th scope="row"><code>bmi</code></th><td>Body mass index</td><td class="num">28, 5.5</td><td>One decimal, 16 to 55</td></tr>
+            <tr><th scope="row"><code>auto_paydown_usd</code></th><td>Automated monthly card principal paydown ($)</td><td class="num">180, 110</td><td>Whole dollar, 0 to 600</td></tr>
+            <tr><th scope="row"><code>savings_transfer_usd</code></th><td>Automated monthly emergency-reserve transfer ($)</td><td class="num">140, 95</td><td>Whole dollar, 0 to 500</td></tr>
+            <tr><th scope="row"><code>extra_work_hours</code></th><td>Verified additional weekly work hours</td><td class="num">3.5, 3.2</td><td>Whole hour, 0 to 16</td></tr>
+            <tr><th scope="row"><code>credit_history_years</code></th><td>Age of oldest credit line (years)</td><td class="num">7.5, 4.5</td><td>One decimal, 1 to 30</td></tr>
           </tbody>
         </table>
       </div>
       <p>
-        Two physiological states sit in the middle. Nutrition raises albumin. Mobility, turning and albumin raise tissue tolerance. Severity lowers both.
+        Two underwriting balances sit in the middle. Monthly card paydown and extra work hours lower revolving utilization. Savings transfers and extra work hours build up the liquid emergency cushion, while high utilization drains it. Latent distress worsens both mediators.
       </p>
 <figure class="equation-card">
   <div class="math-scroll" tabindex="0" role="region" aria-label="Mediator equations">
-<math display="block"><mrow><mtext mathvariant="normal">albumin</mtext><mo>=</mo><mn>3.2</mn><mo>+</mo><mn>0.015</mn><mspace width="0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">nutrition</mtext><mo>−</mo><mn>65</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow><mo>−</mo><mn>0.21</mn><mspace width="0.167em"></mspace><mi>U</mi><mo>+</mo><msub><mi>ε</mi><mi>A</mi></msub></mrow></math>
-<math display="block"><mrow><mtext mathvariant="normal">tolerance</mtext><mo>=</mo><mn>0.52</mn><mspace width="0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">mobility</mtext><mo>−</mo><mn>2.5</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow><mo>+</mo><mn>0.48</mn><mspace width="0.167em"></mspace><mo>tanh</mo><mo stretchy="false" form="prefix">{</mo><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">turning</mtext><mo>−</mo><mn>60</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow><mi>/</mi><mn>18</mn><mo stretchy="false" form="postfix">}</mo></mrow></math>
-<math display="block"><mrow><mrow></mrow><mo>+</mo><mn>0.35</mn><mspace width="0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">albumin</mtext><mo>−</mo><mn>3.2</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow><mo>−</mo><mn>0.25</mn><mspace width="0.167em"></mspace><mi>U</mi><mo>+</mo><msub><mi>ε</mi><mi>T</mi></msub></mrow></math>
-<math display="block"><mrow><msub><mi>ε</mi><mi>A</mi></msub><mo>∼</mo><mi>N</mi><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mn>0</mn><mo>,</mo><mspace width="0.167em"></mspace><msup><mn>0.27</mn><mn>2</mn></msup><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>ε</mi><mi>T</mi></msub><mo>∼</mo><mi>N</mi><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mn>0</mn><mo>,</mo><mspace width="0.167em"></mspace><msup><mn>0.38</mn><mn>2</mn></msup><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow></mrow></math>
+<math display="block"><mrow><mtext mathvariant="normal">util</mtext><mo>=</mo><mn>54</mn><mo>−</mo><mn>20</mn><mspace width="0.167em"></mspace><mo>tanh</mo><mo stretchy="false" form="prefix">{</mo><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">paydown</mtext><mo>−</mo><mn>180</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow><mi>/</mi><mn>145</mn><mo stretchy="false" form="postfix">}</mo><mo>−</mo><mn>1.35</mn><mspace width="0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">hours</mtext><mo>−</mo><mn>3.5</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow><mo>+</mo><mn>12</mn><mspace width="0.167em"></mspace><mi>U</mi><mo>+</mo><msub><mi>ε</mi><mi>U</mi></msub></mrow></math>
+<math display="block"><mrow><mtext mathvariant="normal">cushion</mtext><mo>=</mo><mn>2.2</mn><mo>+</mo><mn>0.0080</mn><mspace width="0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">savings</mtext><mo>−</mo><mn>140</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow><mo>+</mo><mn>0.15</mn><mspace width="0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">hours</mtext><mo>−</mo><mn>3.5</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow></mrow></math>
+<math display="block"><mrow><mrow></mrow><mo>−</mo><mn>0.026</mn><mspace width="0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">util</mtext><mo>−</mo><mn>54</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow><mo>−</mo><mn>0.55</mn><mspace width="0.167em"></mspace><mi>U</mi><mo>+</mo><msub><mi>ε</mi><mi>C</mi></msub></mrow></math>
+<math display="block"><mrow><msub><mi>ε</mi><mi>U</mi></msub><mo>∼</mo><mi>N</mi><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mn>0</mn><mo>,</mo><mspace width="0.167em"></mspace><msup><mn>6.5</mn><mn>2</mn></msup><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>ε</mi><mi>C</mi></msub><mo>∼</mo><mi>N</mi><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mn>0</mn><mo>,</mo><mspace width="0.167em"></mspace><msup><mn>0.45</mn><mn>2</mn></msup><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow></mrow></math>
   </div>
-  <figcaption class="equation-caption"><strong>Mediators.</strong> Serum albumin and tissue tolerance. The turning term uses a hyperbolic tangent, so the benefit of extra turns levels off once adherence is high. Each equation adds its own normal error, with the standard deviations shown.</figcaption>
+  <figcaption class="equation-caption"><strong>Mediators.</strong> <code>revolving_util_pct</code> (clipped to 2 to 99%) and <code>cushion_months</code> (clipped to 0 to 12 months). The paydown term enters through a hyperbolic tangent, so extra principal reductions show diminishing utilization drops once monthly paydown is already high.</figcaption>
 </figure>
 
       <p>
-        Two surveillance counts record how often blood was drawn. They depend on severity and on nothing else.
+        Two surveillance counts record credit-bureau rate shopping and banking-app low-balance notifications over the prior 12 months. Both depend on <math><mi>U</mi></math> and on nothing else.
       </p>
 <figure class="equation-card">
   <div class="math-scroll" tabindex="0" role="region" aria-label="Surveillance count equations">
-<math display="block"><mrow><mtext mathvariant="normal">labs</mtext><mo>∼</mo><mtext mathvariant="normal">Poisson</mtext><mspace width="-0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><msup><mi>e</mi><mrow><mspace width="0.167em"></mspace><mn>2.45</mn><mo>+</mo><mn>0.50</mn><mspace width="0.167em"></mspace><mi>U</mi></mrow></msup><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow><mo>,</mo><mspace width="2.0em"></mspace><mtext mathvariant="normal">lactates</mtext><mo>∼</mo><mtext mathvariant="normal">Poisson</mtext><mspace width="-0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><msup><mi>e</mi><mrow><mspace width="0.167em"></mspace><mn>0.85</mn><mo>+</mo><mn>0.60</mn><mspace width="0.167em"></mspace><mi>U</mi></mrow></msup><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow></mrow></math>
+<math display="block"><mrow><mtext mathvariant="normal">inquiries</mtext><mo>∼</mo><mtext mathvariant="normal">Poisson</mtext><mspace width="-0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><msup><mi>e</mi><mrow><mspace width="0.167em"></mspace><mn>1.60</mn><mo>+</mo><mn>0.62</mn><mspace width="0.167em"></mspace><mi>U</mi></mrow></msup><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow><mo>,</mo><mspace width="2.0em"></mspace><mtext mathvariant="normal">alerts</mtext><mo>∼</mo><mtext mathvariant="normal">Poisson</mtext><mspace width="-0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><msup><mi>e</mi><mrow><mspace width="0.167em"></mspace><mn>1.35</mn><mo>+</mo><mn>0.68</mn><mspace width="0.167em"></mspace><mi>U</mi></mrow></msup><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow></mrow></math>
   </div>
-  <figcaption class="equation-caption"><strong>Surveillance counts.</strong> <code>lab_count_48h</code> and <code>lactate_draws_48h</code> are Poisson counts. A sicker patient gets more draws.</figcaption>
+  <figcaption class="equation-caption"><strong>Bureau and app counts.</strong> <code>hard_inquiries_12m</code> and <code>overdraft_alerts_12m</code> are Poisson counts driven by cash-flow distress.</figcaption>
 </figure>
 
       <p>
-        Last comes the outcome, a yes or no draw whose log odds are
+        Last comes the binary default outcome, drawn with log odds
       </p>
 <figure class="equation-card">
   <div class="math-scroll" tabindex="0" role="region" aria-label="Outcome equation">
-<math display="block"><mrow><mtext mathvariant="normal">logit</mtext><mspace width="0.167em"></mspace><mo>Pr</mo><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">hapri</mtext><mo>=</mo><mn>1</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow><mo>=</mo><mrow><mo>−</mo><mn>0.85</mn></mrow><mo>+</mo><msub><mi>γ</mi><mi>U</mi></msub><mspace width="0.167em"></mspace><mi>U</mi><mo>+</mo><mn>0.055</mn><mspace width="0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">bmi</mtext><mo>−</mo><mn>28</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow></mrow></math>
-<math display="block"><mrow><mrow></mrow><mo>−</mo><mn>1.25</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">tolerance</mtext><mo>−</mo><mn>0.85</mn><mspace width="0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">albumin</mtext><mo>−</mo><mn>3.2</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow></mrow></math>
+<math display="block"><mrow><mtext mathvariant="normal">logit</mtext><mspace width="0.167em"></mspace><mo>Pr</mo><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">loan_default</mtext><mo>=</mo><mn>1</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow><mo>=</mo><mrow><mo>−</mo><mn>1.38</mn></mrow><mo>+</mo><mn>1.25</mn><mspace width="0.167em"></mspace><msub><mi>γ</mi><mi>U</mi></msub><mspace width="0.167em"></mspace><mi>U</mi><mo>−</mo><mn>0.065</mn><mspace width="0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">history</mtext><mo>−</mo><mn>7.5</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow></mrow></math>
+<math display="block"><mrow><mrow></mrow><mo>−</mo><mn>0.0026</mn><mspace width="0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">paydown</mtext><mo>−</mo><mn>180</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow><mo>+</mo><mn>0.052</mn><mspace width="0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">util</mtext><mo>−</mo><mn>54</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow><mo>−</mo><mn>0.85</mn><mspace width="0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">cushion</mtext><mo>−</mo><mn>2.2</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow></mrow></math>
   </div>
-  <figcaption class="equation-caption"><strong>Outcome.</strong> Higher tissue tolerance and higher albumin lower the risk of injury. Higher body mass index raises it. Severity raises it directly, with weight <math><msub><mi>γ</mi><mi>U</mi></msub></math> set by the <code>gamma_u</code> argument (default 1).</figcaption>
+  <figcaption class="equation-caption"><strong>Outcome.</strong> Lower revolving utilization, a larger liquid cushion, longer credit history and higher automated principal paydown reduce the log odds of default. Latent distress raises log odds directly by <math><mrow><mn>1.25</mn><mspace width="0.167em"></mspace><msub><mi>γ</mi><mi>U</mi></msub></mrow></math>, controlled by <code>gamma_u</code> (default <code>1</code>).</figcaption>
 </figure>
 
       <p>
-        Notice what is missing. The two counts appear on the left of their own equations and nowhere on the right of any other. Nothing in the recipe lets a blood draw change a patient's risk.
+        Notice what never enters the outcome equation. <code>hard_inquiries_12m</code> and <code>overdraft_alerts_12m</code> appear on the left of their own equations and nowhere on the right of any other. Muting banking-app notifications or pausing rate-shopping inquiries cannot change an applicant's ability to repay.
       </p>
-      <div class="tour-note">
-        <strong>R and Python differ here</strong>
-        This page describes the R function. The Python function <code>make_icu_hapri_demo()</code> uses a different set of equations, so the two packages do not return the same cohort.
-      </div>
     </section>
 
     <section class="section tour-wide" id="graph">
       <div class="reading">
         <h2>The graph.</h2>
         <p>
-          Draw one arrow for every term in the recipe and you get the graph stored in <code>d$dag</code>. The label on each arrow is the coefficient from the matching equation.
+          Draw one directed arrow for every right-hand-side term in the recipe and you obtain the 14-edge causal graph stored in <code>d$dag</code>. Each arrow below carries its true structural coefficient.
         </p>
       </div>
       <figure class="notebook-figure">
         <div class="figure-scroll">
-<svg viewBox="0 0 920 448" role="img" aria-labelledby="dag-title dag-desc">
-<title id="dag-title">Causal graph that generates the demo cohort</title>
-<desc id="dag-desc">Mobility and turning point to tissue tolerance. Nutrition points to serum albumin. Albumin points to tissue tolerance and to injury. Tissue tolerance and body mass index point to injury. Unmeasured severity points to both mediators, to injury and to the two surveillance counts. The counts have no arrow leaving them.</desc>
+<svg viewBox="0 0 940 458" role="img" aria-labelledby="dag-title dag-desc">
+<title id="dag-title">Causal graph that generates the credit-default demo cohort</title>
+<desc id="dag-desc">Automated paydown points to revolving utilization and to loan default. Extra work hours point to revolving utilization and to cushion months. Savings transfers and revolving utilization point to cushion months. Revolving utilization, cushion months and credit history years point to loan default. Unmeasured distress points to both mediators, to loan default, and to hard inquiries and overdraft alerts, which have no outgoing arrows.</desc>
 <defs>
   <marker id="tip-solid" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0.8 L9.5 5 L0 9.2 z" fill="#075d65"/></marker>
   <marker id="tip-latent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0.8 L9.5 5 L0 9.2 z" fill="#7f8682"/></marker>
 </defs>
-<path d="M210 164 L353 188" fill="none" stroke="#075d65" stroke-width="1.8" marker-end="url(#tip-solid)"/>
-<path d="M210 228 L353 204" fill="none" stroke="#075d65" stroke-width="1.8" marker-end="url(#tip-solid)"/>
-<path d="M210 340 L353 340" fill="none" stroke="#075d65" stroke-width="1.8" marker-end="url(#tip-solid)"/>
-<path d="M440 319 L440 219" fill="none" stroke="#075d65" stroke-width="1.8" marker-end="url(#tip-solid)"/>
-<path d="M526 206 L724 260" fill="none" stroke="#075d65" stroke-width="1.8" marker-end="url(#tip-solid)"/>
-<path d="M526 330 L724 278" fill="none" stroke="#075d65" stroke-width="1.8" marker-end="url(#tip-solid)"/>
-<path d="M800 383 L800 291" fill="none" stroke="#075d65" stroke-width="1.8" marker-end="url(#tip-solid)"/>
-<path d="M440 71 L440 174" fill="none" stroke="#7f8682" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#tip-latent)"/>
-<path d="M488 71 C580 140 590 280 513 318" fill="none" stroke="#7f8682" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#tip-latent)"/>
-<path d="M515 62 L741 246" fill="none" stroke="#7f8682" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#tip-latent)"/>
-<path d="M515 46 L709 40" fill="none" stroke="#7f8682" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#tip-latent)"/>
-<path d="M515 56 L709 100" fill="none" stroke="#7f8682" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#tip-latent)"/>
-<text x="282" y="165" text-anchor="middle" fill="#075d65" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">+0.52</text>
-<text x="282" y="236" text-anchor="middle" fill="#075d65" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">+0.48 tanh</text>
-<text x="282" y="332" text-anchor="middle" fill="#075d65" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">+0.015</text>
-<text x="448" y="273" text-anchor="start" fill="#075d65" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">+0.35</text>
-<text x="662" y="233" text-anchor="middle" fill="#075d65" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">−1.25</text>
-<text x="640" y="322" text-anchor="middle" fill="#075d65" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">−0.85</text>
-<text x="808" y="341" text-anchor="start" fill="#075d65" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">+0.055</text>
-<text x="448" y="127" text-anchor="start" fill="#656c68" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">−0.25</text>
-<text x="603" y="176" text-anchor="middle" fill="#656c68" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">−0.21</text>
-<text x="668" y="172" text-anchor="start" fill="#656c68" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">+gamma_u</text>
-<text x="612" y="33" text-anchor="middle" fill="#656c68" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">+0.50</text>
-<text x="604" y="99" text-anchor="middle" fill="#656c68" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">+0.60</text>
-<rect x="20" y="137" width="190" height="42" rx="3" fill="#ffffff" stroke="#075d65" stroke-width="1.6"/>
-<text x="115" y="162.5" text-anchor="middle" fill="#242a29" font-family="var(--mono), monospace" font-size="12.5" font-weight="600">braden_mobility</text>
-<rect x="20" y="213" width="190" height="42" rx="3" fill="#ffffff" stroke="#075d65" stroke-width="1.6"/>
-<text x="115" y="238.5" text-anchor="middle" fill="#242a29" font-family="var(--mono), monospace" font-size="12.5" font-weight="600">turning_q2h_pct</text>
-<rect x="20" y="319" width="190" height="42" rx="3" fill="#ffffff" stroke="#075d65" stroke-width="1.6"/>
-<text x="115" y="344.5" text-anchor="middle" fill="#242a29" font-family="var(--mono), monospace" font-size="12.5" font-weight="600">enteral_nutrition_pct</text>
-<rect x="354" y="175" width="172" height="42" rx="3" fill="#ffffff" stroke="#17365d" stroke-width="1.6"/>
-<text x="440" y="200.5" text-anchor="middle" fill="#242a29" font-family="var(--mono), monospace" font-size="12.5" font-weight="600">tissue_tolerance</text>
-<rect x="354" y="319" width="172" height="42" rx="3" fill="#ffffff" stroke="#17365d" stroke-width="1.6"/>
-<text x="440" y="344.5" text-anchor="middle" fill="#242a29" font-family="var(--mono), monospace" font-size="12.5" font-weight="600">serum_albumin</text>
-<rect x="725" y="247" width="150" height="42" rx="3" fill="#242a29" stroke="#242a29" stroke-width="1.6"/>
-<text x="800" y="272.5" text-anchor="middle" fill="#ffffff" font-family="var(--mono), monospace" font-size="12.5" font-weight="600">hapri</text>
-<rect x="725" y="383" width="150" height="42" rx="3" fill="#ffffff" stroke="#656c68" stroke-width="1.6"/>
-<text x="800" y="408.5" text-anchor="middle" fill="#242a29" font-family="var(--mono), monospace" font-size="12.5" font-weight="600">bmi</text>
-<rect x="365" y="29" width="150" height="42" rx="21" fill="#ffffff" stroke="#7f8682" stroke-width="1.6" stroke-dasharray="6 5"/>
-<text x="440" y="54.5" text-anchor="middle" fill="#656c68" font-family="var(--mono), monospace" font-size="12.5" font-weight="600">U_severity</text>
-<rect x="710" y="19" width="180" height="42" rx="3" fill="#fbefe8" stroke="#a83a10" stroke-width="1.6"/>
-<text x="800" y="44.5" text-anchor="middle" fill="#a83a10" font-family="var(--mono), monospace" font-size="12.5" font-weight="600">lab_count_48h</text>
-<rect x="710" y="83" width="180" height="42" rx="3" fill="#fbefe8" stroke="#a83a10" stroke-width="1.6"/>
-<text x="800" y="108.5" text-anchor="middle" fill="#a83a10" font-family="var(--mono), monospace" font-size="12.5" font-weight="600">lactate_draws_48h</text>
-<text x="20" y="126" font-family="var(--sans), sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="#656c68">LEVERS</text>
-<text x="354" y="164" font-family="var(--sans), sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="#656c68">MEDIATORS</text>
-<text x="826" y="236" font-family="var(--sans), sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="#656c68">OUTCOME</text>
-<text x="725" y="440" font-family="var(--sans), sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="#656c68">BASELINE</text>
-<text x="365" y="18" font-family="var(--sans), sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="#656c68">UNMEASURED</text>
-<text x="710" y="142" font-family="var(--sans), sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="#656c68">SURVEILLANCE COUNTS</text>
+<path d="M214 162 L355 192" fill="none" stroke="#075d65" stroke-width="1.8" marker-end="url(#tip-solid)"/>
+<path d="M214 143 C430 112 615 170 735 255" fill="none" stroke="#075d65" stroke-width="1.6" marker-end="url(#tip-solid)"/>
+<path d="M214 238 L355 207" fill="none" stroke="#075d65" stroke-width="1.8" marker-end="url(#tip-solid)"/>
+<path d="M214 256 L355 335" fill="none" stroke="#075d65" stroke-width="1.8" marker-end="url(#tip-solid)"/>
+<path d="M214 347 L355 347" fill="none" stroke="#075d65" stroke-width="1.8" marker-end="url(#tip-solid)"/>
+<path d="M448 220 L448 325" fill="none" stroke="#075d65" stroke-width="1.8" marker-end="url(#tip-solid)"/>
+<path d="M540 208 L735 260" fill="none" stroke="#075d65" stroke-width="1.8" marker-end="url(#tip-solid)"/>
+<path d="M540 338 L735 279" fill="none" stroke="#075d65" stroke-width="1.8" marker-end="url(#tip-solid)"/>
+<path d="M816 391 L816 291" fill="none" stroke="#075d65" stroke-width="1.8" marker-end="url(#tip-solid)"/>
+<path d="M448 71 L448 177" fill="none" stroke="#7f8682" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#tip-latent)"/>
+<path d="M498 71 C594 148 602 285 530 325" fill="none" stroke="#7f8682" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#tip-latent)"/>
+<path d="M523 62 L754 247" fill="none" stroke="#7f8682" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#tip-latent)"/>
+<path d="M523 46 L715 40" fill="none" stroke="#7f8682" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#tip-latent)"/>
+<path d="M523 56 L715 100" fill="none" stroke="#7f8682" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#tip-latent)"/>
+<text x="286" y="168" text-anchor="middle" fill="#075d65" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">−20 tanh</text>
+<text x="530" y="156" text-anchor="middle" fill="#075d65" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">−0.0026</text>
+<text x="286" y="216" text-anchor="middle" fill="#075d65" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">−1.35</text>
+<text x="292" y="290" text-anchor="middle" fill="#075d65" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">+0.15</text>
+<text x="286" y="340" text-anchor="middle" fill="#075d65" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">+0.0080</text>
+<text x="456" y="276" text-anchor="start" fill="#075d65" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">−0.026</text>
+<text x="646" y="230" text-anchor="middle" fill="#075d65" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">+0.052</text>
+<text x="646" y="321" text-anchor="middle" fill="#075d65" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">−0.85</text>
+<text x="824" y="346" text-anchor="start" fill="#075d65" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">−0.065</text>
+<text x="456" y="122" text-anchor="start" fill="#656c68" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">+12.0</text>
+<text x="588" y="200" text-anchor="start" fill="#656c68" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">−0.55</text>
+<text x="676" y="176" text-anchor="start" fill="#656c68" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">+1.25 gamma_u</text>
+<text x="620" y="34" text-anchor="middle" fill="#656c68" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">+0.62</text>
+<text x="614" y="96" text-anchor="middle" fill="#656c68" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">+0.68</text>
+<rect x="18" y="132" width="196" height="42" rx="3" fill="#ffffff" stroke="#075d65" stroke-width="1.6"/>
+<text x="116" y="157.5" text-anchor="middle" fill="#242a29" font-family="var(--mono), monospace" font-size="12" font-weight="600">auto_paydown_usd</text>
+<rect x="18" y="224" width="196" height="42" rx="3" fill="#ffffff" stroke="#075d65" stroke-width="1.6"/>
+<text x="116" y="249.5" text-anchor="middle" fill="#242a29" font-family="var(--mono), monospace" font-size="12" font-weight="600">extra_work_hours</text>
+<rect x="18" y="326" width="196" height="42" rx="3" fill="#ffffff" stroke="#075d65" stroke-width="1.6"/>
+<text x="116" y="351.5" text-anchor="middle" fill="#242a29" font-family="var(--mono), monospace" font-size="12" font-weight="600">savings_transfer_usd</text>
+<rect x="356" y="178" width="184" height="42" rx="3" fill="#ffffff" stroke="#17365d" stroke-width="1.6"/>
+<text x="448" y="203.5" text-anchor="middle" fill="#242a29" font-family="var(--mono), monospace" font-size="12" font-weight="600">revolving_util_pct</text>
+<rect x="356" y="326" width="184" height="42" rx="3" fill="#ffffff" stroke="#17365d" stroke-width="1.6"/>
+<text x="448" y="351.5" text-anchor="middle" fill="#242a29" font-family="var(--mono), monospace" font-size="12" font-weight="600">cushion_months</text>
+<rect x="736" y="248" width="160" height="42" rx="3" fill="#242a29" stroke="#242a29" stroke-width="1.6"/>
+<text x="816" y="273.5" text-anchor="middle" fill="#ffffff" font-family="var(--mono), monospace" font-size="12" font-weight="600">loan_default</text>
+<rect x="716" y="391" width="198" height="42" rx="3" fill="#ffffff" stroke="#656c68" stroke-width="1.6"/>
+<text x="815" y="416.5" text-anchor="middle" fill="#242a29" font-family="var(--mono), monospace" font-size="12" font-weight="600">credit_history_years</text>
+<rect x="373" y="29" width="150" height="42" rx="21" fill="#ffffff" stroke="#7f8682" stroke-width="1.6" stroke-dasharray="6 5"/>
+<text x="448" y="54.5" text-anchor="middle" fill="#656c68" font-family="var(--mono), monospace" font-size="12" font-weight="600">U_distress</text>
+<rect x="716" y="19" width="198" height="42" rx="3" fill="#fbefe8" stroke="#a83a10" stroke-width="1.6"/>
+<text x="815" y="44.5" text-anchor="middle" fill="#a83a10" font-family="var(--mono), monospace" font-size="12" font-weight="600">hard_inquiries_12m</text>
+<rect x="716" y="83" width="198" height="42" rx="3" fill="#fbefe8" stroke="#a83a10" stroke-width="1.6"/>
+<text x="815" y="108.5" text-anchor="middle" fill="#a83a10" font-family="var(--mono), monospace" font-size="12" font-weight="600">overdraft_alerts_12m</text>
+<text x="18" y="121" font-family="var(--sans), sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="#656c68">LEVERS</text>
+<text x="356" y="167" font-family="var(--sans), sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="#656c68">MEDIATORS</text>
+<text x="838" y="237" font-family="var(--sans), sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="#656c68">OUTCOME</text>
+<text x="716" y="448" font-family="var(--sans), sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="#656c68">BASELINE</text>
+<text x="373" y="18" font-family="var(--sans), sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="#656c68">UNMEASURED</text>
+<text x="716" y="142" font-family="var(--sans), sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="#656c68">RECORDING COUNTS</text>
 </svg>
         </div>
         <div class="dag-legend tour-figure-legend" aria-label="Arrow key">
           <span><i class="dag-line dag-line-solid"></i>Effect between measured variables</span>
-          <span><i class="dag-line dag-line-conf"></i>Effect of unmeasured severity</span>
+          <span><i class="dag-line dag-line-conf"></i>Effect of unmeasured distress</span>
         </div>
         <figcaption>
-          The causal graph that generates the demo cohort. Arrows into the two mediators are on the mediator's own scale, arrows into the counts are on the log of the expected count, and arrows into <code>hapri</code> are on the log odds scale.
+          The causal graph that generates the credit demo cohort. Arrows into the two mediators are on the mediator's natural scale, arrows into the bureau and app counts are on the log expected count scale, and arrows into <code>loan_default</code> are on the log odds scale.
         </figcaption>
       </figure>
       <div class="reading">
         <p>
-          The three levers on the left reach injury only through the mediators. Severity points into both mediators and into injury, so the mediators are confounded. And the two counts in the top right corner have arrows coming in but none going out.
+          <code>savings_transfer_usd</code> and <code>extra_work_hours</code> reach default strictly through the two underwriting mediators, while <code>auto_paydown_usd</code> lowers utilization and also carries a small direct arrow into default. Latent distress points into both mediators and into default, confounding the mediators, and the two recording counts in the upper right have arrows entering them and none leaving.
         </p>
       </div>
     </section>
 
     <section class="reading section" id="trap">
-      <h2>Why the lab counts are a trap.</h2>
+      <h2>Why the inquiry and alert counts are a trap.</h2>
       <p>
-        Sicker patients get more blood draws, and sicker patients get more injuries. So the lab count predicts injury well, even though it cannot cause it.
+        Financially stretched borrowers trigger more low-balance app alerts and shop harder for credit, and financially stretched borrowers default more often. Both counts predict default strongly even though neither can cause it.
       </p>
       <div class="method-comparison tour-table">
         <table>
-          <caption>Injury rate by number of lab draws in 48 hours (800 simulated stays)</caption>
+          <caption>Default rate by 12-month overdraft alert count (800 simulated applicants)</caption>
           <thead>
-            <tr><th scope="col">Lab draws</th><th scope="col" class="num">Stays</th><th scope="col" class="num">Injury rate</th></tr>
+            <tr><th scope="col">Overdraft alerts</th><th scope="col" class="num">Applicants</th><th scope="col" class="num">Default rate</th></tr>
           </thead>
           <tbody>
-            <tr><th scope="row">8 or fewer</th><td class="num">248</td><td class="num">16%</td></tr>
-            <tr><th scope="row">9 to 14</th><td class="num">279</td><td class="num">27%</td></tr>
-            <tr><th scope="row">15 or more</th><td class="num">273</td><td class="num">57%</td></tr>
+            <tr><th scope="row">2 or fewer</th><td class="num">273</td><td class="num">9%</td></tr>
+            <tr><th scope="row">3 to 5</th><td class="num">276</td><td class="num">28%</td></tr>
+            <tr><th scope="row">6 or more</th><td class="num">251</td><td class="num">61%</td></tr>
           </tbody>
         </table>
       </div>
       <p>
-        Adjusting for everything that was measured does not make the signal go away, because severity was not measured.
+        Conditioning on every measured balance and history column does not remove that association, because <code>U_distress</code> was never observed.
       </p>
 <div class="code-pair">
-<pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>fit &lt;- glm(hapri ~ ., data = d$df, family = binomial())
-round(coef(summary(fit))[&quot;lab_count_48h&quot;, ], 4)</code></pre>
-<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">  Estimate Std. Error    z value   Pr(&gt;|z|)
-    0.0752     0.0179     4.1940     0.0000</pre>
+<pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>fit &lt;- glm(loan_default ~ ., data = d$df, family = binomial())
+round(coef(summary(fit))[c(&quot;hard_inquiries_12m&quot;, &quot;overdraft_alerts_12m&quot;), ], 4)</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">                     Estimate Std. Error z value Pr(&gt;|z|)
+hard_inquiries_12m     0.0331     0.0390  0.8493   0.3957
+overdraft_alerts_12m   0.1153     0.0443  2.6005   0.0093</pre>
 </div>
 
       <p>
-        Taken at face value, this model says that five fewer draws would cut the odds of injury by about 31 percent. The true effect is zero. Cancelling blood draws changes the chart, not the patient.
+        Taken literally, this logistic model claims that muting five banking-app alerts would cut the odds of default by about 44 percent. The true causal effect is zero. Turning off app notifications changes the phone screen, not the household balance sheet.
       </p>
       <p>
-        You can confirm that severity is the source. Set <code>gamma_u = 0</code>, so that severity acts on injury only through the two measured mediators, and the coefficient vanishes.
+        You can verify that latent distress is the source. Set <code>gamma_u = 0</code>, so distress acts on default solely through the two measured underwriting mediators, and the spurious alert slope disappears.
       </p>
 <div class="code-pair">
-<pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>d0 &lt;- capre_icu_demo_data(gamma_u = 0)
-fit0 &lt;- glm(hapri ~ ., data = d0$df, family = binomial())
-round(coef(summary(fit0))[&quot;lab_count_48h&quot;, ], 4)</code></pre>
-<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">  Estimate Std. Error    z value   Pr(&gt;|z|)
-    0.0009     0.0167     0.0567     0.9548</pre>
+<pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>d0 &lt;- capre_credit_demo_data(gamma_u = 0)
+fit0 &lt;- glm(loan_default ~ ., data = d0$df, family = binomial())
+round(coef(summary(fit0))[c(&quot;hard_inquiries_12m&quot;, &quot;overdraft_alerts_12m&quot;), ], 4)</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">                     Estimate Std. Error z value Pr(&gt;|z|)
+hard_inquiries_12m    -0.0211     0.0339 -0.6246   0.5323
+overdraft_alerts_12m   0.0361     0.0369  0.9787   0.3277</pre>
 </div>
 
       <p>
-        This is the problem capre exists to solve. A search that follows only the prediction model will recommend fewer labs, because they are cheap and they move the score. The graph is what tells the search to leave them alone.
+        This is the failure mode CAPRE prevents. A recourse search guided purely by the risk score gravitates toward inquiry freezes and alert suppression because those counts are cheap to alter and move the predicted score. The causal graph tells the solver to exclude them before search begins.
       </p>
     </section>
 
     <section class="reading section" id="reading">
       <h2>Reading the graph.</h2>
       <p>
-        A handful of terms cover everything the package does with a graph.
+        Four graph concepts govern everything the package asks of a causal diagram.
       </p>
       <dl class="tour-terms">
         <dt>Parent and child</dt>
-        <dd>An arrow runs from a parent to its child. Tissue tolerance is a parent of injury.</dd>
+        <dd>An arrow runs from a parent to its child. <code>cushion_months</code> is a parent of <code>loan_default</code>.</dd>
         <dt>Ancestor and descendant</dt>
-        <dd>Follow arrows forward from one variable and everything you can reach is a descendant. Follow them backward and you collect its ancestors. Only an ancestor of the outcome can change the outcome.</dd>
+        <dd>Follow directed arrows forward from a node and everything reachable is a descendant. Follow arrows backward and you collect its ancestors. Only an ancestor of the outcome can causally alter the outcome.</dd>
         <dt>Non-ancestor</dt>
-        <dd>A variable with no forward path to the outcome. Changing it cannot change the outcome, however well it predicts it.</dd>
+        <dd>A node with no directed path to the outcome. Intervening on it leaves the outcome distribution unchanged, regardless of how strongly it correlates with risk.</dd>
         <dt>Latent</dt>
-        <dd>A variable in the graph that is missing from the data, such as severity.</dd>
+        <dd>A node present in the graph yet absent from the observed data table, such as <code>U_distress</code>.</dd>
       </dl>
 <div class="code-pair">
-<pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>capre_parents(d$dag, &quot;hapri&quot;)
-capre_ancestors(d$dag, &quot;hapri&quot;, observed_only = TRUE)
-capre_non_ancestors(d$dag, &quot;hapri&quot;)</code></pre>
-<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">[1] &quot;U_severity&quot;       &quot;bmi&quot;              &quot;serum_albumin&quot;
-[4] &quot;tissue_tolerance&quot;
-[1] &quot;bmi&quot;                   &quot;braden_mobility&quot;       &quot;enteral_nutrition_pct&quot;
-[4] &quot;serum_albumin&quot;         &quot;tissue_tolerance&quot;      &quot;turning_q2h_pct&quot;
-[1] &quot;lab_count_48h&quot;     &quot;lactate_draws_48h&quot;</pre>
+<pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>d$dag
+capre_parents(d$dag, &quot;loan_default&quot;)
+capre_ancestors(d$dag, &quot;loan_default&quot;, observed_only = TRUE)
+capre_non_ancestors(d$dag, &quot;loan_default&quot;)</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">capre_dag_spec: 10 nodes (1 latent: U_distress), 14 edges
+  Observed: auto_paydown_usd, credit_history_years, cushion_months, extra_work_hours, hard_inquiries_12m, loan_default, overdraft_alerts_12m, revolving_util_pct, savings_transfer_usd
+[1] &quot;U_distress&quot;           &quot;auto_paydown_usd&quot;     &quot;credit_history_years&quot;
+[4] &quot;cushion_months&quot;       &quot;revolving_util_pct&quot;
+[1] &quot;auto_paydown_usd&quot;     &quot;credit_history_years&quot; &quot;cushion_months&quot;
+[4] &quot;extra_work_hours&quot;     &quot;revolving_util_pct&quot;   &quot;savings_transfer_usd&quot;
+[1] &quot;hard_inquiries_12m&quot;   &quot;overdraft_alerts_12m&quot;</pre>
 </div>
 
       <p>
-        The last line is the gate. <code>capre_non_ancestors()</code> returns exactly the two counts, and the graph-aware search modes in Part 5 will not act on them. Set <code>observed_only = TRUE</code> to drop latent variables from any of these results.
+        The last call is the causal gate. <code>capre_non_ancestors()</code> isolates the two recording counts, and the graph-aware modes in <a href="./05-searching-for-recourse.html">Part 5</a> refuse to touch them. Pass <code>observed_only = TRUE</code> whenever you want latent variables omitted from a query, and use <code>capre_require_node(dag, node)</code> inside custom helpers to validate node names upfront.
       </p>
       <p>
-        Two more queries are useful when you trace an action through the graph. <code>capre_descendants()</code> lists what an action can move. <code>capre_topological_order()</code> lists the variables so that every parent comes before its children, which is the order used to update them.
+        Three companion queries trace how an upstream action travels forward: <code>capre_children()</code> lists immediate targets, <code>capre_descendants()</code> lists every reachable downstream node, and <code>capre_topological_order()</code> orders variables so every parent precedes its children.
       </p>
 <div class="code-pair">
-<pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>capre_descendants(d$dag, &quot;enteral_nutrition_pct&quot;)
+<pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>capre_children(d$dag, &quot;extra_work_hours&quot;)
+capre_descendants(d$dag, &quot;extra_work_hours&quot;)
 capre_topological_order(d$dag, observed_only = TRUE)</code></pre>
-<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">[1] &quot;hapri&quot;            &quot;serum_albumin&quot;    &quot;tissue_tolerance&quot;
-[1] &quot;bmi&quot;                   &quot;braden_mobility&quot;       &quot;enteral_nutrition_pct&quot;
-[4] &quot;lab_count_48h&quot;         &quot;lactate_draws_48h&quot;     &quot;serum_albumin&quot;
-[7] &quot;turning_q2h_pct&quot;       &quot;tissue_tolerance&quot;      &quot;hapri&quot;</pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">[1] &quot;cushion_months&quot;     &quot;revolving_util_pct&quot;
+[1] &quot;cushion_months&quot;     &quot;loan_default&quot;       &quot;revolving_util_pct&quot;
+[1] &quot;auto_paydown_usd&quot;     &quot;credit_history_years&quot; &quot;extra_work_hours&quot;
+[4] &quot;hard_inquiries_12m&quot;   &quot;overdraft_alerts_12m&quot; &quot;revolving_util_pct&quot;
+[7] &quot;savings_transfer_usd&quot; &quot;cushion_months&quot;       &quot;loan_default&quot;</pre>
 </div>
 
       <h3>Confounded ancestors.</h3>
       <p>
-        One query looks for trouble. <code>capre_confounded_ancestors()</code> flags a measured ancestor when an unmeasured variable affects both it and the outcome.
+        <code>capre_confounded_ancestors()</code> flags any measured outcome ancestor that shares a latent common cause with the outcome along a backdoor path.
       </p>
 <div class="code-pair">
-<pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>capre_confounded_ancestors(d$dag, &quot;hapri&quot;)</code></pre>
-<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">[1] &quot;serum_albumin&quot;    &quot;tissue_tolerance&quot;</pre>
+<pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>capre_confounded_ancestors(d$dag, &quot;loan_default&quot;)</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">[1] &quot;cushion_months&quot;     &quot;revolving_util_pct&quot;</pre>
 </div>
 
       <p>
-        Severity moves albumin and tissue tolerance, and it also moves injury. So a model fitted to these data will mix up the effect of the mediators with the effect of severity. The three levers are not flagged, because nothing unmeasured points at them.
+        <code>U_distress</code> pushes up revolving utilization, drains liquid cushion, and raises default risk directly. Observational regressions therefore blend the causal effect of those two mediators with unobserved distress. None of the three cash-flow levers is flagged because no latent node points into them.
       </p>
       <details>
         <summary>What the flag does not tell you</summary>
         <div class="detail-body">
           <p>
-            The rule is simple. An ancestor is flagged when a latent variable reaches it and also reaches the outcome by some route that does not pass through that ancestor.
+            The check is structural and conservative. An observed ancestor <code>X</code> is flagged whenever a latent variable reaches <code>X</code> and also reaches the outcome along some directed path that does not pass through <code>X</code>.
           </p>
           <p>
-            The rule does not ask whether another measured variable blocks the path. Take the graph <code>U -> A -> X -> Y</code> with <code>U -> Y</code>, where <code>U</code> is latent. Adjusting for the measured variable <code>A</code> is enough to recover the effect of <code>X</code>, yet both <code>A</code> and <code>X</code> are flagged.
+            It does not test whether conditioning on another measured covariate blocks the backdoor path. In <code>U -&gt; A -&gt; X -&gt; Y</code> with <code>U -&gt; Y</code> and latent <code>U</code>, adjusting for observed <code>A</code> identifies the effect of <code>X</code>, yet both <code>A</code> and <code>X</code> are reported.
           </p>
           <p>
-            So read the flag as "look closely here" and not as "this effect cannot be estimated."
+            Treat the output as an audit warning rather than a proof of non-identifiability.
           </p>
         </div>
       </details>
@@ -348,103 +360,105 @@ capre_topological_order(d$dag, observed_only = TRUE)</code></pre>
     <section class="reading section" id="building">
       <h2>Building a graph for your own data.</h2>
       <p>
-        There are three ways in. Choose by how much you know.
+        Three constructors build a <code>capre_dag_spec</code> object, depending on how much domain structure you have mapped out.
       </p>
       <h3>From DAGitty text.</h3>
       <p>
-        If you have drawn your graph at <a href="https://www.dagitty.net/">dagitty.net</a>, paste its model code into <code>capre_dag_from_dagitty()</code>. This rebuilds the demo graph. Arrows can be chained, and <code>[latent]</code> marks an unmeasured variable.
+        If you sketch graphs at <a href="https://www.dagitty.net/">dagitty.net</a>, pass the model string straight to <code>capre_dag_from_dagitty()</code>. Directed chains such as <code>a -&gt; b -&gt; c</code> expand automatically, and <code>[latent]</code> marks unmeasured nodes.
       </p>
 <div class="code-pair">
 <pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>g &lt;- capre_dag_from_dagitty(&quot;dag {
-  U_severity [latent]
-  U_severity -&gt; lab_count_48h
-  U_severity -&gt; lactate_draws_48h
-  U_severity -&gt; serum_albumin
-  U_severity -&gt; tissue_tolerance
-  U_severity -&gt; hapri
-  braden_mobility -&gt; tissue_tolerance
-  turning_q2h_pct -&gt; tissue_tolerance
-  enteral_nutrition_pct -&gt; serum_albumin -&gt; tissue_tolerance -&gt; hapri
-  serum_albumin -&gt; hapri
-  bmi -&gt; hapri
+  U_distress [latent]
+  U_distress -&gt; hard_inquiries_12m
+  U_distress -&gt; overdraft_alerts_12m
+  U_distress -&gt; revolving_util_pct
+  U_distress -&gt; cushion_months
+  U_distress -&gt; loan_default
+  auto_paydown_usd -&gt; revolving_util_pct -&gt; cushion_months -&gt; loan_default
+  auto_paydown_usd -&gt; loan_default
+  extra_work_hours -&gt; revolving_util_pct
+  extra_work_hours -&gt; cushion_months
+  savings_transfer_usd -&gt; cushion_months
+  revolving_util_pct -&gt; loan_default
+  credit_history_years -&gt; loan_default
 }&quot;)
 nrow(g$edges)
-capre_non_ancestors(g, &quot;hapri&quot;)</code></pre>
-<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">[1] 12
-[1] &quot;lab_count_48h&quot;     &quot;lactate_draws_48h&quot;</pre>
+capre_non_ancestors(g, &quot;loan_default&quot;)</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">[1] 14
+[1] &quot;hard_inquiries_12m&quot;   &quot;overdraft_alerts_12m&quot;</pre>
 </div>
 
       <p>
-        A two-headed arrow is shorthand for a hidden common cause. The parser adds a latent parent for the pair.
+        A bidirected arrow <code>&lt;-&gt;</code> is shorthand for omitted common-cause confounding: the parser synthesizes a dedicated latent parent for the pair.
       </p>
 <div class="code-pair">
 <pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>g2 &lt;- capre_dag_from_dagitty(&quot;dag {
-  nutrition -&gt; albumin -&gt; injury
-  albumin &lt;-&gt; injury
+  savings -&gt; cushion -&gt; default
+  cushion &lt;-&gt; default
 }&quot;)
 g2$latent_nodes
-capre_confounded_ancestors(g2, &quot;injury&quot;)</code></pre>
-<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">[1] &quot;_U_albumin_injury&quot;
-[1] &quot;albumin&quot;</pre>
+capre_confounded_ancestors(g2, &quot;default&quot;)</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">[1] &quot;_U_cushion_default&quot;
+[1] &quot;cushion&quot;</pre>
 </div>
 
       <p>
-        Write one statement per line, or separate statements with semicolons. Grouped braces such as <code>{a b} -> c</code> and undirected edges are not supported.
+        Put one statement per line or separate statements with semicolons. Grouped braces such as <code>{a b} -&gt; c</code> and undirected <code>--</code> edges are rejected with an informative error.
       </p>
       <div class="tour-note is-caution">
         <strong>Check the edge count in version 0.3.0</strong>
-        In version 0.3.0 the parser skips a line it cannot read, such as <code>a => b</code>, without a message, and it does not accept quoted names such as <code>"serum albumin"</code>. After parsing, compare <code>nrow(g$edges)</code> with the number of arrows you wrote. Later versions stop with an error on an unreadable line and accept quoted names.
+        In CRAN version <code>0.3.0</code>, the parser skipped malformed lines such as <code>a =&gt; b</code> silently and did not accept quoted names. Version <code>0.3.0.9000</code> stops immediately on malformed arrows and supports quoted identifiers; checking <code>nrow(g$edges)</code> remains a quick sanity habit.
       </div>
       <h3>From tiers, when you know only part of the picture.</h3>
       <p>
-        Nobody knows every arrow among dozens of clinical variables. <code>capre_dag_from_tiers()</code> asks for much less. At the minimum, name the outcome and the variables you are sure are only records of illness. Everything else is treated as a possible cause.
+        In practice, nobody knows every internal arrow across dozens of bureau attributes. <code>capre_dag_from_tiers()</code> asks only for coarse role groups. At minimum, name the outcome and the variables known to be pure downstream records (<code>sinks</code>); all remaining features stay conservative candidate causes.
       </p>
 <div class="code-pair">
 <pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>g_sinks &lt;- capre_dag_from_tiers(
-  &quot;hapri&quot;,
-  sinks = c(&quot;lab_count_48h&quot;, &quot;lactate_draws_48h&quot;),
+  &quot;loan_default&quot;,
+  sinks = c(&quot;hard_inquiries_12m&quot;, &quot;overdraft_alerts_12m&quot;),
   features = d$feature_columns
 )
-capre_non_ancestors(g_sinks, &quot;hapri&quot;)</code></pre>
-<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">[1] &quot;lab_count_48h&quot;     &quot;lactate_draws_48h&quot;</pre>
+capre_non_ancestors(g_sinks, &quot;loan_default&quot;)</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">[1] &quot;hard_inquiries_12m&quot;   &quot;overdraft_alerts_12m&quot;</pre>
 </div>
 
       <p>
-        That one piece of knowledge already closes the gate on the counts. If you know more, sort the remaining variables into baseline covariates, levers and mediators. You do not need to say how the mediators affect each other.
+        That single exclusion already locks out the inquiry and alert traps. When you also distinguish baseline history, applicant levers and endogenous underwriting mediators, pass them as tiers without having to specify internal mediator-to-mediator wiring.
       </p>
 <div class="code-pair">
 <pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>g_tiers &lt;- capre_dag_from_tiers(
-  &quot;hapri&quot;,
-  sinks = c(&quot;lab_count_48h&quot;, &quot;lactate_draws_48h&quot;),
-  baseline = &quot;bmi&quot;,
-  levers = c(&quot;braden_mobility&quot;, &quot;turning_q2h_pct&quot;, &quot;enteral_nutrition_pct&quot;),
-  mediators = c(&quot;serum_albumin&quot;, &quot;tissue_tolerance&quot;),
+  &quot;loan_default&quot;,
+  sinks = c(&quot;hard_inquiries_12m&quot;, &quot;overdraft_alerts_12m&quot;),
+  baseline = &quot;credit_history_years&quot;,
+  levers = c(&quot;auto_paydown_usd&quot;, &quot;savings_transfer_usd&quot;, &quot;extra_work_hours&quot;),
+  mediators = c(&quot;revolving_util_pct&quot;, &quot;cushion_months&quot;),
   latent_severity = TRUE
 )
-capre_confounded_ancestors(g_tiers, &quot;hapri&quot;)</code></pre>
-<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">[1] &quot;braden_mobility&quot;       &quot;enteral_nutrition_pct&quot; &quot;serum_albumin&quot;
-[4] &quot;tissue_tolerance&quot;      &quot;turning_q2h_pct&quot;</pre>
+capre_confounded_ancestors(g_tiers, &quot;loan_default&quot;)</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">[1] &quot;auto_paydown_usd&quot;     &quot;cushion_months&quot;       &quot;extra_work_hours&quot;
+[4] &quot;revolving_util_pct&quot;   &quot;savings_transfer_usd&quot;</pre>
 </div>
 
       <p>
-        Setting <code>latent_severity = TRUE</code> adds a hidden severity variable that points at every lever, mediator and sink and at the outcome. That is the cautious choice for real records, where sicker patients are often treated differently. It is also why all three levers are flagged here, when the true demo graph leaves them unconfounded.
+        Setting <code>latent_severity = TRUE</code> attaches a latent common cause to every lever, mediator, sink and outcome. That is the conservative default in observational underwriting data, where borrowers already under stress often adjust work hours or transfers differently, which is why all five non-baseline ancestors are flagged above.
       </p>
       <h3>From a table of edges.</h3>
       <p>
-        <code>capre_dag_spec()</code> takes a data frame with one row per arrow, in columns named <code>from</code> and <code>to</code>. Use it when the graph comes from a spreadsheet or from other software.
+        <code>capre_dag_spec()</code> accepts any two-column data frame with <code>from</code> and <code>to</code> character columns, convenient when reading edge lists from CSV governance tables.
       </p>
 <div class="code-pair">
 <pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>edges &lt;- data.frame(
-  from = c(&quot;turning&quot;, &quot;tolerance&quot;, &quot;severity&quot;, &quot;severity&quot;),
-  to   = c(&quot;tolerance&quot;, &quot;injury&quot;, &quot;labs&quot;, &quot;injury&quot;)
+  from = c(&quot;paydown&quot;, &quot;util&quot;, &quot;distress&quot;, &quot;distress&quot;),
+  to   = c(&quot;util&quot;, &quot;default&quot;, &quot;inquiries&quot;, &quot;default&quot;)
 )
-g_edges &lt;- capre_dag_spec(edges, latent_nodes = &quot;severity&quot;)
-capre_non_ancestors(g_edges, &quot;injury&quot;)</code></pre>
-<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">[1] &quot;labs&quot;</pre>
+g_edges &lt;- capre_dag_spec(edges, latent_nodes = &quot;distress&quot;)
+capre_non_ancestors(g_edges, &quot;default&quot;)</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">[1] &quot;inquiries&quot;</pre>
 </div>
 
       <p>
-        All three constructors refuse a graph with a cycle or with an arrow from a variable to itself.
+        All three constructors verify acyclicity immediately and reject self-loops or directed cycles.
       </p>
     </section>
 
@@ -452,39 +466,44 @@ capre_non_ancestors(g_edges, &quot;injury&quot;)</code></pre>
       <div class="reading">
         <h2>Plotting the graph.</h2>
         <p>
-          Once you have a graph, you can inspect how the package classifies every variable and draw the diagram straight from R. <code>capre_dag_layout()</code> combines the graph queries above with an optional price table (Part 2) to assign each node a causal role and left-to-right coordinates.
+          Once a graph is constructed, <code>capre_dag_layout()</code> combines the structural queries above with an optional price table (<a href="./02-pricing-the-levers.html">Part 2</a>) to classify each variable's role and compute layered left-to-right coordinates.
         </p>
 <div class="code-pair">
-<pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>lay &lt;- capre_dag_layout(d$dag, outcome = &quot;hapri&quot;, price_table = d$price_table)
+<pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>lay &lt;- capre_dag_layout(d$dag, outcome = &quot;loan_default&quot;, price_table = d$price_table)
 lay[, c(&quot;node&quot;, &quot;role&quot;, &quot;confounded&quot;)]</code></pre>
-<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">                  node     role confounded
-1           U_severity   latent      FALSE
-2                  bmi baseline      FALSE
-3      braden_mobility    lever      FALSE
-4 enteral_nutrition_pct    lever      FALSE
-5                hapri  outcome      FALSE
-6        lab_count_48h     sink      FALSE
-7    lactate_draws_48h     sink      FALSE
-8        serum_albumin mediator       TRUE
-9     tissue_tolerance mediator       TRUE
-10     turning_q2h_pct    lever      FALSE</pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">                   node     role confounded
+1            U_distress   latent      FALSE
+2      auto_paydown_usd    lever      FALSE
+3  credit_history_years baseline      FALSE
+4        cushion_months mediator       TRUE
+5      extra_work_hours    lever      FALSE
+6    hard_inquiries_12m     sink      FALSE
+7          loan_default  outcome      FALSE
+8  overdraft_alerts_12m     sink      FALSE
+9    revolving_util_pct mediator       TRUE
+10 savings_transfer_usd    lever      FALSE</pre>
 </div>
 
         <p>
-          Calling <code>plot()</code> (or <code>capre_plot_dag()</code>) draws that layout with <code>ggplot2</code> when installed and falls back to base <code>grid</code> otherwise. Supplying a fitted structural model from <code>capre_fit_scm()</code> (Part 3) labels the feature-to-mediator arrows with their estimated slopes, and <code>edge_labels</code> adds any custom or outcome-model labels.
+          Calling <code>plot()</code> (or <code>capre_plot_dag()</code>) renders that layout via <code>ggplot2</code> when available and falls back to base <code>grid</code> graphics otherwise. Passing a fitted structural model from <code>capre_fit_scm()</code> (<a href="./03-structural-equations-and-propagation.html">Part 3</a>) annotates feature-to-mediator edges with estimated slopes, and <code>edge_labels</code> overlays outcome-model or custom labels.
         </p>
 <div class="code-pair">
-<pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>scm &lt;- capre_fit_scm(d$dag, d$df, &quot;hapri&quot;)
-fit_y &lt;- glm(hapri ~ bmi + serum_albumin + tissue_tolerance,
-             data = d$df, family = binomial())
+<pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>scm &lt;- capre_fit_scm(d$dag, d$df, &quot;loan_default&quot;)
+fit_y &lt;- glm(
+  loan_default ~ credit_history_years + auto_paydown_usd +
+    revolving_util_pct + cushion_months,
+  data = d$df, family = binomial()
+)
 out_lbls &lt;- setNames(
-  sprintf(&quot;%+.2f&quot;, coef(fit_y)[c(&quot;bmi&quot;, &quot;serum_albumin&quot;, &quot;tissue_tolerance&quot;)]),
-  c(&quot;bmi-&gt;hapri&quot;, &quot;serum_albumin-&gt;hapri&quot;, &quot;tissue_tolerance-&gt;hapri&quot;)
+  sprintf(&quot;%+.2f&quot;, coef(fit_y)[c(&quot;credit_history_years&quot;, &quot;auto_paydown_usd&quot;,
+                                  &quot;revolving_util_pct&quot;, &quot;cushion_months&quot;)]),
+  c(&quot;credit_history_years-&gt;loan_default&quot;, &quot;auto_paydown_usd-&gt;loan_default&quot;,
+    &quot;revolving_util_pct-&gt;loan_default&quot;, &quot;cushion_months-&gt;loan_default&quot;)
 )
 
 plot(
   d$dag,
-  outcome     = &quot;hapri&quot;,
+  outcome     = &quot;loan_default&quot;,
   price_table = d$price_table,
   scm         = scm,
   edge_labels = out_lbls
@@ -494,40 +513,40 @@ plot(
 
       <figure class="notebook-figure">
         <div class="figure-scroll">
-          <img src="../assets/tour-plot-dag.svg" alt="ggplot2 diagram produced by plot(d$dag): three teal actionable levers on the left feed into two navy confounded mediators in the middle and the dark hapri outcome on the right, while dashed arrows from latent U_severity reach the mediators, outcome, and two terracotta excluded sink boxes in the upper right, with fitted slopes printed on the observed arrows." width="940" height="480" style="width:100%;height:auto;display:block;">
+          <img src="../assets/tour-plot-dag.svg" alt="ggplot2 diagram produced by plot(d$dag) on the credit cohort: three teal actionable levers on the left feed into two navy confounded underwriting mediators in the center and the dark loan_default outcome on the right, while dashed arrows from latent U_distress reach the mediators, outcome, and two terracotta excluded sink boxes in the upper right." width="900" height="460">
         </div>
         <figcaption>
-          Output of <code>plot(d$dag, ...)</code> on the 800-stay demo cohort. Compare the fitted mediator slopes (<code>+0.02</code>, <code>+0.52</code>, <code>+0.56</code>) and outcome log-odds coefficients (<code>-1.45</code>, <code>-1.44</code>, <code>+0.08</code>) with the true generating recipe at the top of this page: notice how unmeasured severity slightly inflates the apparent protective slopes of the two confounded mediators relative to <code>-0.85</code> and <code>-1.25</code>.
+          Output of <code>plot(d$dag, ...)</code> on the 800-applicant credit cohort. Compare the observational outcome log-odds slopes on <code>revolving_util_pct</code> (<code>+0.13</code>) and <code>cushion_months</code> (<code>-0.92</code>) with the true generating slopes (<code>+0.052</code> and <code>-0.85</code>): omitted <code>U_distress</code> inflates both apparent mediator slopes, and conditioning on the confounded mediators shifts the small per-dollar direct slope on <code>auto_paydown_usd</code> to <code>+0.00</code> (<code>+0.0027</code>).
         </figcaption>
       </figure>
 
       <div class="reading">
         <h3>Exporting to DAGitty and <code>ggdag</code>.</h3>
         <p>
-          If you build figures with <code>ggdag</code> or inspect adjustment sets in <code>dagitty</code>, <code>capre_to_dagitty()</code> runs the parser in reverse. It writes out a complete <code>dag { ... }</code> specification with <code>[latent]</code>, <code>[outcome]</code>, <code>[exposure]</code> and layered <code>pos="x,y"</code> coordinates attached, or returns a <code>dagitty</code> object directly when <code>as_dagitty = TRUE</code>.
+          To inspect adjustment sets in <code>dagitty</code> or customize figures in <code>ggdag</code>, <code>capre_to_dagitty()</code> serializes any <code>capre_dag_spec</code> back into a complete <code>dag { ... }</code> string with <code>[latent]</code>, <code>[outcome]</code>, <code>[exposure]</code> and layered <code>pos=&quot;x,y&quot;</code> coordinates, or returns a live <code>dagitty</code> object when <code>as_dagitty = TRUE</code>.
         </p>
 <div class="code-pair">
 <pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>g_small &lt;- capre_dag_from_dagitty(
-  &quot;dag { U [latent]; U -&gt; labs; turn -&gt; tol -&gt; hapri; U -&gt; tol; U -&gt; hapri }&quot;
+  &quot;dag { U [latent]; U -&gt; inquiries; paydown -&gt; util -&gt; default; U -&gt; util; U -&gt; default }&quot;
 )
-cat(capre_to_dagitty(g_small, outcome = &quot;hapri&quot;, exposure = &quot;turn&quot;))</code></pre>
+cat(capre_to_dagitty(g_small, outcome = &quot;default&quot;, exposure = &quot;paydown&quot;))</code></pre>
 <pre class="code-output" tabindex="0" role="region" aria-label="Printed output">dag {
   U [latent pos=&quot;3.780,1.950&quot;]
-  hapri [outcome pos=&quot;7.000,0.000&quot;]
-  labs [pos=&quot;7.000,1.755&quot;]
-  tol [pos=&quot;3.500,0.000&quot;]
-  turn [exposure pos=&quot;0.000,0.000&quot;]
-  U -&gt; labs
-  turn -&gt; tol
-  tol -&gt; hapri
-  U -&gt; tol
-  U -&gt; hapri
+  default [outcome pos=&quot;7.000,0.000&quot;]
+  inquiries [pos=&quot;7.000,1.755&quot;]
+  paydown [exposure pos=&quot;0.000,0.000&quot;]
+  util [pos=&quot;3.500,0.000&quot;]
+  U -&gt; inquiries
+  paydown -&gt; util
+  util -&gt; default
+  U -&gt; util
+  U -&gt; default
 }</pre>
 </div>
 
         <div class="tour-note">
           <strong>Added in version 0.4 (development)</strong>
-          <code>plot()</code>, <code>capre_plot_dag()</code>, <code>capre_dag_layout()</code> and <code>capre_to_dagitty()</code> are part of development version <code>0.3.0.9000</code> (scheduled for CRAN release <code>0.4.0</code>). Install from GitHub with <code>remotes::install_github("andystats/capre", subdir = "r")</code> to use them today.
+          <code>capre_credit_demo_data()</code>, <code>plot()</code>, <code>capre_plot_dag()</code>, <code>capre_dag_layout()</code> and <code>capre_to_dagitty()</code> ship in development version <code>0.3.0.9000</code> (scheduled for CRAN <code>0.4.0</code>).
         </div>
       </div>
     </section>
@@ -535,21 +554,21 @@ cat(capre_to_dagitty(g_small, outcome = &quot;hapri&quot;, exposure = &quot;turn
     <section class="reading section" id="try">
       <h2>Try it.</h2>
       <ol class="tour-list">
-        <li>Refit the logistic model on <code>capre_icu_demo_data(gamma_u = 2)</code>. What happens to the lab count coefficient, and did any feature value change?</li>
-        <li>Delete the line <code>U_severity -> hapri</code> from the DAGitty text above and ask for the confounded ancestors again. Are the two mediators still flagged?</li>
-        <li>Suppose someone insists that blood draws harm patients, and adds <code>lab_count_48h -> hapri</code> to the graph. What does <code>capre_non_ancestors()</code> return now?</li>
+        <li>Refit the logistic regression on <code>capre_credit_demo_data(gamma_u = 2)</code>. What happens to the <code>hard_inquiries_12m</code> and <code>overdraft_alerts_12m</code> coefficients, and do any of the eight feature columns change?</li>
+        <li>Delete the line <code>U_distress -&gt; loan_default</code> from the DAGitty specification above and run <code>capre_confounded_ancestors()</code> again. Are <code>revolving_util_pct</code> and <code>cushion_months</code> still flagged?</li>
+        <li>Suppose an analyst adds <code>hard_inquiries_12m -&gt; loan_default</code> to the graph on the theory that rate shopping directly triggers credit-line freezes. What does <code>capre_non_ancestors()</code> return now?</li>
       </ol>
       <details>
         <summary>Answers</summary>
         <div class="detail-body">
           <p>
-            <strong>1.</strong> The coefficient grows from 0.075 to 0.138. The stronger the direct effect of severity, the more the counts look like causes. The feature values are identical, because <code>gamma_u</code> enters only the outcome equation.
+            <strong>1.</strong> Both proxy slopes roughly double: <code>overdraft_alerts_12m</code> rises from <code>0.1153</code> to <code>0.2132</code> (<code>z = 4.41</code>) and <code>hard_inquiries_12m</code> rises from <code>0.0331</code> to <code>0.0884</code> (<code>p = 0.041</code>). All eight feature columns stay identical because <code>gamma_u</code> enters only the <code>loan_default</code> log-odds equation.
           </p>
           <p>
-            <strong>2.</strong> Yes, both. Severity still reaches injury through the other mediator. Albumin is confounded by the path through tissue tolerance, and tissue tolerance by the path through albumin.
+            <strong>2.</strong> Yes, both remain flagged. <code>U_distress</code> still reaches <code>loan_default</code> around each mediator via the other mediator: <code>revolving_util_pct</code> has the backdoor path <code>U_distress -&gt; cushion_months -&gt; loan_default</code>, and <code>cushion_months</code> has <code>U_distress -&gt; revolving_util_pct -&gt; loan_default</code>.
           </p>
           <p>
-            <strong>3.</strong> Only <code>lactate_draws_48h</code>. The lab count becomes an ancestor, so the gate opens and the search may act on it. The gate is only as good as the graph you give it.
+            <strong>3.</strong> Only <code>overdraft_alerts_12m</code>. Adding <code>hard_inquiries_12m -&gt; loan_default</code> makes inquiries an ancestor of default, opening the gate so recourse search can act on it. The ancestor gate enforces the causal assumptions you declare.
           </p>
         </div>
       </details>
@@ -561,7 +580,7 @@ cat(capre_to_dagitty(g_small, outcome = &quot;hapri&quot;, exposure = &quot;turn
   </main>
 
   <footer class="site-footer reading-wide">
-    <p>CAPRE package tour. Output shown was produced with capre 0.3.0.9000 on R 4.3.3. Synthetic data throughout.</p>
+    <p>CAPRE package tour. Output shown was produced with capre 0.3.0.9000 on R 4.6.1. Synthetic data throughout.</p>
     <p><a href="https://github.com/andystats/capre">GitHub repository</a> · <a href="https://github.com/andystats/capre/blob/main/LICENSE">MIT license</a>.</p>
   </footer>
 </body>

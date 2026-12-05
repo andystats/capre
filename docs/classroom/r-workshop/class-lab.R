@@ -4,15 +4,15 @@ lab_dir <- local({
   if (!length(paths)) paths <- sub("^--file=", "", grep("^--file=", commandArgs(), value = TRUE))
   dirname(normalizePath(tail(paths, 1L), mustWork = TRUE))
 })
-for (module in c("R/superlearner.R", "R/capre.R", "R/datasets.R", "design.R")) {
+for (module in c("R/superlearner.R", "R/capre.R", "R/datasets.R", "R/plot.R", "design.R")) {
   source(file.path(lab_dir, module), local = TRUE)
 }
 
 fit_workshop <- function(cohort, seed = design$seed) {
   fit <- split_cohort(cohort)
-  fit$full <- capre_superlearner(fit$train, features, "hapri", cv_folds = 3, seed = seed)
-  fit$ancestor <- capre_superlearner(fit$train, ancestors, "hapri", cv_folds = 3, seed = seed)
-  fit$scm <- capre_fit_scm(dag, fit$train, "hapri")
+  fit$full <- capre_superlearner(fit$train, features, "loan_default", cv_folds = 3, seed = seed)
+  fit$ancestor <- capre_superlearner(fit$train, ancestors, "loan_default", cv_folds = 3, seed = seed)
+  fit$scm <- capre_fit_scm(dag, fit$train, "loan_default")
   fit$scales <- vapply(fit$train[features], sd, numeric(1))
   fit
 }
@@ -24,7 +24,7 @@ predict_cases <- function(fit, proxy_cost = 0.08, price_noise_sd = 0, lambda_md 
   for (i in seq_len(nrow(fit$cases))) {
     row <- fit$cases[i, ]
     for (mode in modes) {
-      result <- capre_explain(row, fit$full, fit$train, features, "hapri", estimated, dag, fit$scm,
+      result <- capre_explain(row, fit$full, fit$train, features, "loan_default", estimated, dag, fit$scm,
                               causal_predict_fn = fit$ancestor, threshold = design$threshold,
                               budget = design$budget, mode = mode, total_cfs = 1L, max_bundle_size = 2L,
                               max_anchor_levers = 3L, lambda_md = lambda_md, seed = seed)
@@ -34,7 +34,7 @@ predict_cases <- function(fit, proxy_cost = 0.08, price_noise_sd = 0, lambda_md 
       value <- function(name) if (is.null(opt)) NA_real_ else opt[[name]]
       status <- if (below) "already_below" else if (is.null(opt)) "no_option" else "flip"
       plans[[length(plans) + 1L]] <- data.frame(
-        patient_id = row$patient_id, mode = mode, status = status, actions = actions,
+        applicant_id = row$applicant_id, mode = mode, status = status, actions = actions,
         model_before = result$risk_before, model_after = value("risk_after"), search_cost = value("total_cost"),
         model_disagreement = value("model_disagreement"), overlap_ess = value("overlap_ess"))
     }
@@ -56,7 +56,7 @@ predict_cases <- function(fit, proxy_cost = 0.08, price_noise_sd = 0, lambda_md 
       after <- scores$mean_risk[2]
       spread <- scores$model_disagreement[2]
       fixed[[length(fixed) + 1L]] <- data.frame(
-        patient_id = row$patient_id, plan = plan, predictor = predictor, model_before = before,
+        applicant_id = row$applicant_id, plan = plan, predictor = predictor, model_before = before,
         model_after = after, model_disagreement = spread,
         model_flip = before > design$threshold && after + lambda_md * spread <= design$threshold,
         estimated_cost = capre_total_cost(estimated, row, act, fit$scales))
@@ -66,7 +66,7 @@ predict_cases <- function(fit, proxy_cost = 0.08, price_noise_sd = 0, lambda_md 
 }
 
 audit_workshop <- function(fit, predictions, key) {
-  stopifnot(!anyDuplicated(key$patient_id), setequal(key$patient_id, fit$cases$patient_id))
+  stopifnot(!anyDuplicated(key$applicant_id), setequal(key$applicant_id, fit$cases$applicant_id))
   true_prices <- workshop_prices()
   plans <- predictions$plans
   fixed <- predictions$fixed
@@ -74,9 +74,9 @@ audit_workshop <- function(fit, predictions, key) {
     is.finite(after) & before > design$threshold & after <= design$threshold & cost <= design$budget
   }
   grades <- lapply(seq_len(nrow(plans)), function(i) {
-    row <- fit$cases[match(plans$patient_id[i], fit$cases$patient_id), ]
+    row <- fit$cases[match(plans$applicant_id[i], fit$cases$applicant_id), ]
     act <- jsonlite::fromJSON(plans$actions[i], simplifyVector = FALSE)
-    before <- key$oracle_risk_factual[match(row$patient_id, key$patient_id)]
+    before <- key$oracle_risk_factual[match(row$applicant_id, key$applicant_id)]
     cost <- if (length(act)) capre_total_cost(true_prices, row, act, fit$scales) else NA_real_
     after <- if (is.finite(cost)) oracle_after(row, act, before) else NA_real_
     data.frame(oracle_before = before, oracle_after = after, true_cost = cost,
@@ -84,19 +84,19 @@ audit_workshop <- function(fit, predictions, key) {
                oracle_recourse = check_recourse(before, after, cost))
   })
   plans <- cbind(plans, do.call(rbind, grades))
-  fixed <- cbind(fixed, key[match(fixed$patient_id, key$patient_id), setdiff(names(key), "patient_id")])
-  is_turn <- fixed$plan == "turn_bundle"
-  key_after <- ifelse(is_turn, fixed$oracle_risk_turn_bundle, fixed$oracle_risk_proxy_cut)
+  fixed <- cbind(fixed, key[match(fixed$applicant_id, key$applicant_id), setdiff(names(key), "applicant_id")])
+  is_bundle <- fixed$plan == "budget_bundle"
+  key_after <- ifelse(is_bundle, fixed$oracle_risk_budget_bundle, fixed$oracle_risk_proxy_cut)
   fixed$oracle_after <- vapply(seq_len(nrow(fixed)), function(i) {
-    row <- fit$cases[match(fixed$patient_id[i], fit$cases$patient_id), ]
+    row <- fit$cases[match(fixed$applicant_id[i], fit$cases$applicant_id), ]
     oracle_after(row, fixed_actions(row)[[fixed$plan[i]]], fixed$oracle_risk_factual[i])
   }, numeric(1))
   stopifnot(isTRUE(all.equal(fixed$oracle_after, key_after)))
   fixed$true_cost <- vapply(seq_len(nrow(fixed)), function(i) {
-    row <- fit$cases[match(fixed$patient_id[i], fit$cases$patient_id), ]
+    row <- fit$cases[match(fixed$applicant_id[i], fit$cases$applicant_id), ]
     capre_total_cost(true_prices, row, fixed_actions(row)[[fixed$plan[i]]], fit$scales)
   }, numeric(1))
-  stopifnot(isTRUE(all.equal(fixed$true_cost[is_turn], fixed$oracle_true_cost_turn_bundle[is_turn])))
+  stopifnot(isTRUE(all.equal(fixed$true_cost[is_bundle], fixed$oracle_true_cost_budget_bundle[is_bundle])))
   fixed$oracle_recourse <- check_recourse(fixed$oracle_risk_factual, fixed$oracle_after, fixed$true_cost)
   summary <- do.call(rbind, lapply(modes, function(mode) {
     x <- plans[plans$mode == mode, ]
@@ -127,7 +127,7 @@ save_results <- function(result, output_dir) {
                        space = c(0.12, 0.65), main = "Classifier flips and budget-valid oracle recourse")
   text(as.vector(counts) + 0.07, as.vector(positions), labels = as.vector(counts), adj = 0, cex = 0.8)
   axis(1, at = 0:max(tab$n_flagged))
-  mtext("Number of flagged stays", 1, line = 2.1)
+  mtext("Number of flagged applicants", 1, line = 2.1)
   par(mar = rep(0, 4))
   plot.new()
   legend("center", horiz = TRUE, bty = "n", fill = cols,
@@ -136,7 +136,7 @@ save_results <- function(result, output_dir) {
 }
 
 run_class_lab <- function(output_dir = "output") {
-  fit <- fit_workshop(read.csv(file.path(data_dir, "icu-ward-cohort.csv")))
+  fit <- fit_workshop(read.csv(file.path(data_dir, "credit-underwriting-cohort.csv")))
   predictions <- predict_cases(fit)
   key <- read.csv(file.path(data_dir, "oracle-answer-key.csv"))
   save_results(audit_workshop(fit, predictions, key), output_dir)

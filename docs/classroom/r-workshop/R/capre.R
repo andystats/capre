@@ -35,6 +35,28 @@ capre_dag_spec <- function(edges_df, nodes = NULL, latent_nodes = character(0)) 
   dag
 }
 
+print.capre_dag_spec <- function(x, ...) {
+  n_nodes <- length(x$nodes)
+  n_lat <- length(x$latent_nodes)
+  n_edges <- nrow(x$edges)
+  lat_str <- if (n_lat > 0L) {
+    sprintf(" (%d latent: %s)", n_lat, paste(x$latent_nodes, collapse = ", "))
+  } else {
+    ""
+  }
+  cat(sprintf("capre_dag_spec: %d %s%s, %d %s\n",
+              n_nodes, if (n_nodes == 1L) "node" else "nodes",
+              lat_str,
+              n_edges, if (n_edges == 1L) "edge" else "edges"))
+  if (n_nodes > 0L) {
+    obs <- setdiff(x$nodes, x$latent_nodes)
+    if (length(obs) > 0L) {
+      cat("  Observed:", paste(obs, collapse = ", "), "\n")
+    }
+  }
+  invisible(x)
+}
+
 capre_dag_from_dagitty <- function(text) {
   if (!is.character(text) || length(text) != 1L || is.na(text)) {
     stop("Supply a single non-missing character string to capre_dag_from_dagitty.")
@@ -47,6 +69,45 @@ capre_dag_from_dagitty <- function(text) {
   }
   body <- sub("^\\s*dag\\s*\\{", "", trimmed, ignore.case = TRUE, perl = TRUE)
   body <- sub("\\}\\s*$", "", body, perl = TRUE)
+
+  # Double-quoted node names may hold spaces and punctuation. Swap each one,
+  # outside attribute brackets, for a placeholder token until parsing is done.
+  q_prefix <- "__Q"
+  while (grepl(q_prefix, body, fixed = TRUE)) q_prefix <- paste0(q_prefix, "_")
+  q_hits <- gregexpr("\\[[^\\]]*\\]|\"[^\"]*\"", body, perl = TRUE)
+  q_found <- regmatches(body, q_hits)[[1L]]
+  is_quoted <- startsWith(q_found, "\"")
+  q_tokens <- sprintf("%s%d__", q_prefix, seq_len(sum(is_quoted)))
+  q_names <- trimws(substr(q_found[is_quoted], 2L, nchar(q_found[is_quoted]) - 1L))
+  q_found[is_quoted] <- q_tokens
+  q_found[!is_quoted] <- gsub("[;\n]", " ", q_found[!is_quoted], perl = TRUE)
+  regmatches(body, q_hits) <- list(q_found)
+  if (grepl("\"", gsub("\\[[^\\]]*\\]", "", body, perl = TRUE), fixed = TRUE)) {
+    stop("Unbalanced double quote in capre_dag_from_dagitty.")
+  }
+  show_line <- function(x) {
+    for (i in seq_along(q_tokens)) {
+      x <- gsub(q_tokens[[i]], paste0("\"", q_names[[i]], "\""), x, fixed = TRUE)
+    }
+    trimws(x)
+  }
+  arrow_glyphs <- c("\u2190", "\u2192", "\u2194")
+  node_name <- function(x, raw) {
+    hit <- match(x, q_tokens)
+    if (!is.na(hit)) {
+      if (!nzchar(q_names[[hit]])) stop("Empty quoted node name in DAGitty line: ", show_line(raw))
+      return(q_names[[hit]])
+    }
+    if (grepl(q_prefix, x, fixed = TRUE) ||
+        grepl("[<>=@'()|,:]", x, perl = TRUE) ||
+        grepl("^-|-$", x, perl = TRUE) ||
+        any(vapply(arrow_glyphs, grepl, logical(1), x = enc2utf8(x), fixed = TRUE, useBytes = TRUE))) {
+      stop("Unrecognized node name '", show_line(x), "' in DAGitty line: ", show_line(raw),
+           ". Check the arrow spelling, or wrap an unusual name in double quotes.")
+    }
+    x
+  }
+
   if (grepl("[\\{\\}]", body, perl = TRUE)) {
     stop("Grouped brace syntax '{a b} -> c' is not supported; expand edges explicitly.")
   }
@@ -61,33 +122,49 @@ capre_dag_from_dagitty <- function(text) {
     if (!nzchar(line) || grepl("^(#|//)", line, perl = TRUE)) next
     if (grepl("^bb\\s*=", line, ignore.case = TRUE, perl = TRUE)) next
 
-    lat_matches <- regmatches(
+    attr_hits <- regmatches(
       line,
-      gregexpr("([A-Za-z0-9_.-]+)\\s*\\[[^\\]]*\\blatent\\b[^\\]]*\\]", line, ignore.case = TRUE, perl = TRUE)
+      gregexpr("([^\\s\\[\\]]+)\\s*\\[[^\\]]*\\]", line, perl = TRUE)
     )[[1L]]
-    for (m in lat_matches) {
-      nm <- sub("\\s*\\[.*$", "", m, perl = TRUE)
-      latents <- unique(c(latents, nm))
+    for (m in attr_hits) {
+      attrs <- gsub("\"[^\"]*\"", " ", sub("^[^\\[]*\\[", "", m, perl = TRUE), perl = TRUE)
+      if (grepl("\\blatent\\b", attrs, ignore.case = TRUE, perl = TRUE)) {
+        latents <- unique(c(latents, node_name(sub("\\s*\\[.*$", "", m, perl = TRUE), raw)))
+      }
     }
 
     clean <- trimws(gsub("\\[[^\\]]*\\]", " ", line, perl = TRUE))
     if (!nzchar(clean)) next
     if (grepl("(?<!<)--(?!>)", clean, perl = TRUE)) {
-      stop("Undirected '--' edges are not supported in capre_dag_from_dagitty: ", raw)
+      stop("Undirected '--' edges are not supported in capre_dag_from_dagitty: ", show_line(raw))
     }
 
     op_hits <- gregexpr("(<->|->|<-)", clean, perl = TRUE)[[1L]]
     if (identical(as.integer(op_hits), -1L)) {
-      tok <- strsplit(clean, "\\s+", perl = TRUE)[[1L]][[1L]]
-      if (!grepl("=", tok, fixed = TRUE)) nodes <- unique(c(nodes, tok))
+      toks <- strsplit(clean, "\\s+", perl = TRUE)[[1L]]
+      if (length(toks) > 1L) {
+        stop("Unrecognized DAGitty statement: ", show_line(raw),
+             ". Write one node per line, or join nodes with '->', '<-' or '<->'.")
+      }
+      tok <- toks[[1L]]
+      if (grepl("=", tok, fixed = TRUE)) {
+        value <- sub("^[^=]*=", "", tok, perl = TRUE)
+        if (!grepl("^[A-Za-z][A-Za-z0-9_.]*=", tok, perl = TRUE) ||
+            !(value %in% q_tokens || grepl("^[A-Za-z0-9_.,+-]*$", value, perl = TRUE))) {
+          stop("Unrecognized DAGitty statement: ", show_line(raw))
+        }
+        next
+      }
+      nodes <- unique(c(nodes, node_name(tok, raw)))
       next
     }
 
     ops <- regmatches(clean, list(op_hits))[[1L]]
     operands <- trimws(regmatches(clean, list(op_hits), invert = TRUE)[[1L]])
     if (any(!nzchar(operands)) || any(grepl("\\s", operands, perl = TRUE))) {
-      stop("Malformed or ambiguous DAGitty edge line: ", raw)
+      stop("Malformed or ambiguous DAGitty edge line: ", show_line(raw))
     }
+    operands <- vapply(operands, node_name, character(1), raw = raw, USE.NAMES = FALSE)
     for (k in seq_along(ops)) {
       lhs <- operands[[k]]
       rhs <- operands[[k + 1L]]
@@ -332,20 +409,115 @@ capre_price_table <- function(lever_list, domain_setup_costs = list()) {
   if (anyDuplicated(feats)) stop("Duplicate feature specifications in capre_price_table.")
   if (length(domain_setup_costs) > 0L) {
     dc <- unlist(domain_setup_costs)
-    if (is.null(names(domain_setup_costs)) || any(!nzchar(names(domain_setup_costs))) ||
+    nms_dc <- names(domain_setup_costs)
+    if (is.null(nms_dc) || any(!nzchar(trimws(nms_dc))) || anyDuplicated(trimws(nms_dc)) ||
         anyNA(dc) || any(!is.finite(dc) | dc < 0)) {
-      stop("domain_setup_costs must be named, finite and non-negative.")
+      stop("domain_setup_costs must have unique non-empty names and finite non-negative values.")
     }
+    names(domain_setup_costs) <- trimws(nms_dc)
   }
   names(lever_list) <- feats
   attr(lever_list, "domain_setup_costs") <- domain_setup_costs
   structure(lever_list, class = "capre_price_table")
 }
 
+print.capre_lever_spec <- function(x, ...) {
+  status <- if (isTRUE(x$modifiable)) "modifiable" else "locked (modifiable = FALSE)"
+  cat(sprintf("capre_lever_spec: %s [domain: %s, %s]\n", x$feature, x$domain, status))
+  step_str <- if (is.null(x$step)) "quantile grid" else format(x$step, trim = TRUE)
+  cat(sprintf("  setup = %s, cost_up = %s, cost_down = %s, convexity = %s\n",
+              format(x$setup_cost, trim = TRUE),
+              format(x$cost_up, trim = TRUE),
+              format(x$cost_down, trim = TRUE),
+              format(x$convexity, trim = TRUE)))
+  cat(sprintf("  bounds = [%s, %s], step = %s\n",
+              format(x$bounds[[1L]], trim = TRUE),
+              format(x$bounds[[2L]], trim = TRUE),
+              step_str))
+  if (nzchar(x$rationale)) cat("  rationale:", x$rationale, "\n")
+  invisible(x)
+}
+
+as.data.frame.capre_price_table <- function(x, row.names = NULL, optional = FALSE, ...) {
+  if (!length(x)) {
+    return(data.frame(
+      feature = character(0), domain = character(0), modifiable = logical(0),
+      setup_cost = numeric(0), cost_up = numeric(0), cost_down = numeric(0),
+      convexity = numeric(0), lower = numeric(0), upper = numeric(0),
+      step = numeric(0), stringsAsFactors = FALSE
+    ))
+  }
+  dom_costs <- attr(x, "domain_setup_costs")
+  shared_doms <- if (is.null(dom_costs)) character(0) else names(dom_costs)
+  df <- data.frame(
+    feature    = vapply(x, `[[`, character(1), "feature"),
+    domain     = vapply(x, `[[`, character(1), "domain"),
+    modifiable = vapply(x, `[[`, logical(1), "modifiable"),
+    setup_cost = vapply(x, function(s) if (s$domain %in% shared_doms) 0 else s$setup_cost, numeric(1)),
+    cost_up    = vapply(x, `[[`, numeric(1), "cost_up"),
+    cost_down  = vapply(x, `[[`, numeric(1), "cost_down"),
+    convexity  = vapply(x, `[[`, numeric(1), "convexity"),
+    lower      = vapply(x, function(s) s$bounds[[1L]], numeric(1)),
+    upper      = vapply(x, function(s) s$bounds[[2L]], numeric(1)),
+    step       = vapply(x, function(s) if (is.null(s$step)) NA_real_ else s$step, numeric(1)),
+    row.names  = row.names,
+    stringsAsFactors = FALSE
+  )
+  df
+}
+
+print.capre_price_table <- function(x, ...) {
+  df <- as.data.frame.capre_price_table(x)
+  n_tot <- nrow(df)
+  n_mod <- sum(df$modifiable)
+  cat(sprintf("capre_price_table: %d %s (%d modifiable)\n",
+              n_tot, if (n_tot == 1L) "feature" else "features", n_mod))
+  dom_costs <- attr(x, "domain_setup_costs")
+  if (length(dom_costs) > 0L) {
+    pairs <- sprintf("%s = %s", names(dom_costs),
+                     vapply(dom_costs, format, character(1), trim = TRUE))
+    cat("Shared domain setup:", paste(pairs, collapse = ", "), "\n")
+  }
+  if (n_tot > 0L) {
+    mod <- df$modifiable
+    fmt_num <- function(v) ifelse(mod, format(v, trim = TRUE), "-")
+    disp <- data.frame(
+      feature = df$feature,
+      domain  = df$domain,
+      mod     = mod,
+      setup   = fmt_num(df$setup_cost),
+      up      = fmt_num(df$cost_up),
+      down    = fmt_num(df$cost_down),
+      conv    = fmt_num(df$convexity),
+      bounds  = ifelse(
+        mod,
+        sprintf("[%s,%s]", format(df$lower, trim = TRUE), format(df$upper, trim = TRUE)),
+        "-"
+      ),
+      step    = ifelse(!mod | is.na(df$step), "-", format(df$step, trim = TRUE)),
+      stringsAsFactors = FALSE
+    )
+    print(disp, row.names = FALSE, right = TRUE)
+  }
+  invisible(x)
+}
+
+.resolve_scale_unit <- function(scale_by, feat) {
+  if (is.null(scale_by) || !(feat %in% names(scale_by))) return(1)
+  raw_u <- as.numeric(scale_by[[feat]])
+  if (length(raw_u) != 1L || is.na(raw_u) || raw_u < 0 || is.infinite(raw_u)) {
+    stop(sprintf("scale_by for '%s' must be a finite non-negative scalar.", feat))
+  }
+  if (raw_u <= 1e-12) 1 else raw_u
+}
+
 capre_total_cost <- function(price_table, factual, actions, scale_by = NULL) {
   if (!inherits(price_table, "capre_price_table")) stop("Expected a capre_price_table object.")
-  if (length(actions) > 0L && (is.null(names(actions)) || any(!nzchar(names(actions))))) {
-    stop("actions must have non-empty feature names.")
+  if (length(actions) > 0L) {
+    act_nms <- names(actions)
+    if (is.null(act_nms) || any(!nzchar(act_nms)) || anyDuplicated(act_nms)) {
+      stop("actions must have unique non-empty feature names.")
+    }
   }
   total <- 0
   dom_costs <- attr(price_table, "domain_setup_costs")
@@ -358,8 +530,11 @@ capre_total_cost <- function(price_table, factual, actions, scale_by = NULL) {
     if (length(target) != 1L || length(orig) != 1L || is.na(target) || is.na(orig)) {
       stop(sprintf("Non-missing scalar factual and target values are required for '%s'.", feat))
     }
-    raw_u <- if (!is.null(scale_by) && feat %in% names(scale_by)) as.numeric(scale_by[[feat]]) else 1
-    unit <- if (!is.finite(raw_u) || raw_u <= 1e-12) 1 else raw_u
+    if (!is.finite(orig)) {
+      stop(sprintf("Factual value for '%s' must be finite.", feat))
+    }
+    unit <- .resolve_scale_unit(scale_by, feat)
+    if (!is.finite(target)) return(Inf)
     if (abs(target - orig) / unit <= 1e-7) next
     spec <- price_table[[feat]]
     if (is.null(spec) || !isTRUE(spec$modifiable)) return(Inf)
@@ -386,8 +561,19 @@ capre_total_cost <- function(price_table, factual, actions, scale_by = NULL) {
 capre_elastic_warp <- function(price_table, factual, candidate, scale_by = NULL, allowed_features = NULL) {
   if (!inherits(price_table, "capre_price_table")) stop("Expected a capre_price_table object.")
   nms <- names(factual)
-  if (length(factual) > 0L && (is.null(nms) || any(!nzchar(nms)))) {
-    stop("factual must have non-empty feature names.")
+  if (length(factual) > 0L && (is.null(nms) || any(!nzchar(nms)) || anyDuplicated(nms))) {
+    stop("factual must have unique non-empty feature names.")
+  }
+  if (length(candidate) > 0L) {
+    cand_nms <- names(candidate)
+    if (is.null(cand_nms) || any(!nzchar(cand_nms)) || anyDuplicated(cand_nms)) {
+      stop("candidate must have unique non-empty feature names.")
+    }
+    unknown <- setdiff(cand_nms, nms)
+    if (!is.null(allowed_features)) unknown <- intersect(unknown, allowed_features)
+    if (length(unknown) > 0L) {
+      stop(sprintf("Feature '%s' in candidate is missing from factual.", unknown[[1L]]))
+    }
   }
   out <- stats::setNames(numeric(length(nms)), nms)
   for (feat in nms) {
@@ -400,8 +586,14 @@ capre_elastic_warp <- function(price_table, factual, candidate, scale_by = NULL,
     if (length(orig) != 1L || length(targ) != 1L || is.na(orig) || is.na(targ)) {
       stop(sprintf("Non-missing scalar factual and candidate values are required for '%s'.", feat))
     }
-    raw_u <- if (!is.null(scale_by) && feat %in% names(scale_by)) as.numeric(scale_by[[feat]]) else 1
-    unit <- if (!is.finite(raw_u) || raw_u <= 1e-12) 1 else raw_u
+    if (!is.finite(orig)) {
+      stop(sprintf("Factual value for '%s' must be finite.", feat))
+    }
+    unit <- .resolve_scale_unit(scale_by, feat)
+    if (!is.finite(targ)) {
+      out[[feat]] <- if (targ >= orig) Inf else -Inf
+      next
+    }
     if (abs(targ - orig) / unit <= 1e-7) {
       out[[feat]] <- 0
       next

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>CAPRE package tour: the capre R package, one function family at a time</title>
-  <meta name="description" content="A guided, runnable tour of the capre R package. Each part explains one family of functions with real code and printed output on the built-in demo cohort.">
+  <meta name="description" content="A guided, runnable six-part tour of the capre R package on the built-in credit-underwriting cohort, with real code, printed output, and a side-by-side Python comparison.">
   <meta name="theme-color" content="#ffffff">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -26,17 +26,17 @@
       <p class="eyebrow">Package tour · R</p>
       <h1>The <em>capre</em> package, one function family at a time.</h1>
       <p class="tour-lead">
-        Each part of this tour takes one family of functions, explains the idea behind it in plain terms, and runs it on the built-in demo cohort with the printed output shown.
+        Each part of this tour takes one family of functions, explains the idea behind it in plain terms, and runs it on the built-in credit-default cohort with the printed output shown.
       </p>
       <p>
-        The <a href="../index.html">primer</a> tells the story of why causal recourse matters, and the <a href="../vignettes/index.html">vignettes</a> give two complete analyses. The tour sits between them. It moves slowly, covers every exported function, and points out the places where a result is easy to misread.
+        The <a href="../index.html">primer</a> tells the story of why causal recourse matters, and the <a href="../vignettes/index.html">vignettes</a> give complete typeset analyses. The tour sits between them. It moves step by step, covers every exported function, and points out the places where a result is easy to misread.
       </p>
     </section>
 
     <section class="reading section" id="install">
       <h2>Install the package.</h2>
       <p>
-        The package is written in pure R, so it needs no compiler. It is under review at CRAN. Until it is accepted, install it from GitHub.
+        The package is written in pure R, so it needs no compiler. Install the current development release from GitHub, or from CRAN once published.
       </p>
 <div class="code-pair">
 <pre class="code-block" tabindex="0" role="region" aria-label="Install capre"><code># From GitHub
@@ -48,7 +48,7 @@ install.packages(&quot;capre&quot;)</code></pre>
 </div>
 
       <p>
-        Then load it and open the index of help pages.
+        Load the package and open its help index.
       </p>
 <div class="code-pair">
 <pre class="code-block" tabindex="0" role="region" aria-label="Load capre"><code>library(capre)
@@ -56,18 +56,18 @@ help(package = &quot;capre&quot;)</code></pre>
 </div>
 
       <p>
-        The only required dependency outside base R is <code>jsonlite</code>. The <code>SuperLearner</code> and <code>ggplot2</code> packages are optional (used for ensemble stacking in Part 4 and graph plotting in <code>0.3.0.9000</code>; see the <a href="https://github.com/andystats/capre#roadmap">development roadmap</a>).
+        The only required dependency outside base R is <code>jsonlite</code>. The <code>SuperLearner</code>, <code>dagitty</code> and <code>ggplot2</code> packages are optional (used when wrapping external ensembles in <a href="./04-risk-models-disagreement-and-overlap.html">Part 4</a> or drawing layered graphs in <a href="./01-demo-data-and-graph.html#plotting">Part 1</a>).
       </p>
     </section>
 
     <section class="reading section" id="parts">
       <h2>The six parts.</h2>
       <p>
-        The parts follow the order of a real analysis: describe the causal structure, price the actions, fit the equations and the risk model, and search.
+        The parts follow the order of a real recourse study: describe the causal structure, price the candidate actions, fit the structural equations and the risk ensemble, search for a portfolio of plans, and compare the R and Python implementations.
       </p>
-      <div class="method-comparison tour-table">
+      <div class="method-comparison tour-table" tabindex="0" role="region" aria-labelledby="tour-contents-caption">
         <table>
-          <caption>Tour contents and status</caption>
+          <caption id="tour-contents-caption">Tour contents and status</caption>
           <thead>
             <tr>
               <th scope="col">Part</th>
@@ -80,7 +80,7 @@ help(package = &quot;capre&quot;)</code></pre>
             <tr>
               <th scope="row">Part 1</th>
               <td><a href="./01-demo-data-and-graph.html">The demo cohort and its causal graph</a></td>
-              <td><code>capre_icu_demo_data</code>, <code>capre_dag_from_dagitty</code>, <code>capre_dag_from_tiers</code>, <code>capre_dag_spec</code>, <code>plot</code> and the graph queries</td>
+              <td><code>capre_credit_demo_data</code>, <code>capre_dag_from_dagitty</code>, <code>capre_dag_from_tiers</code>, <code>capre_dag_spec</code>, <code>plot</code> and the graph queries</td>
               <td><span class="tour-status">Ready</span></td>
             </tr>
             <tr>
@@ -91,27 +91,27 @@ help(package = &quot;capre&quot;)</code></pre>
             </tr>
             <tr>
               <th scope="row">Part 3</th>
-              <td>Structural equations and propagation</td>
+              <td><a href="./03-structural-equations-and-propagation.html">Structural equations and propagation</a></td>
               <td><code>capre_fit_scm</code>, <code>capre_predict_node</code>, <code>capre_intervene</code>, <code>capre_causal_shap_local</code></td>
-              <td><span class="tour-status is-pending">In preparation</span></td>
+              <td><span class="tour-status">Ready</span></td>
             </tr>
             <tr>
               <th scope="row">Part 4</th>
-              <td>Risk models, disagreement and overlap</td>
+              <td><a href="./04-risk-models-disagreement-and-overlap.html">Risk models, disagreement and overlap</a></td>
               <td><code>capre_superlearner</code>, <code>capre_predict_superlearner</code>, <code>capre_as_predictor</code>, <code>capre_overlap_ess</code></td>
-              <td><span class="tour-status is-pending">In preparation</span></td>
+              <td><span class="tour-status">Ready</span></td>
             </tr>
             <tr>
               <th scope="row">Part 5</th>
-              <td>Searching for recourse</td>
+              <td><a href="./05-searching-for-recourse.html">Searching for recourse</a></td>
               <td><code>capre_explain</code>, <code>capre_to_json</code></td>
-              <td><span class="tour-status is-pending">In preparation</span></td>
+              <td><span class="tour-status">Ready</span></td>
             </tr>
             <tr>
               <th scope="row">Part 6</th>
-              <td>R and Python side by side</td>
-              <td>Where the two packages agree and where they differ</td>
-              <td><span class="tour-status is-pending">In preparation</span></td>
+              <td><a href="./06-r-and-python-side-by-side.html">R and Python side by side</a></td>
+              <td>Matched credit SCM, Rosetta API table, exact cost and ridge parity, and ensemble differences</td>
+              <td><span class="tour-status">Ready</span></td>
             </tr>
           </tbody>
         </table>
@@ -123,7 +123,7 @@ help(package = &quot;capre&quot;)</code></pre>
   </main>
 
   <footer class="site-footer reading-wide">
-    <p>CAPRE package tour. Output shown was produced with capre 0.3.0.9000 on R 4.3.3. Synthetic data throughout.</p>
+    <p>CAPRE package tour. Output shown was produced with capre 0.3.0.9000 on R 4.6.1. Synthetic data throughout.</p>
     <p><a href="https://github.com/andystats/capre">GitHub repository</a> · <a href="https://github.com/andystats/capre/blob/main/LICENSE">MIT license</a>.</p>
   </footer>
 </body>

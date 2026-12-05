@@ -1,4 +1,4 @@
-"""Shared classroom design, paired simulation, and the post-search oracle."""
+"""Shared classroom design, paired credit simulation, and the post-search oracle."""
 
 import json
 import math
@@ -15,9 +15,9 @@ DATA = Path(__file__).resolve().parents[1] / "data"
 DESIGN = json.loads((DATA / "workshop-design.json").read_text(encoding="utf-8"))
 SEED = DESIGN["seed"]
 FEATURES = list(DESIGN["levers"])
-PROXIES = ["lab_count_48h", "lactate_draws_48h"]
+PROXIES = ["hard_inquiries_12m", "overdraft_alerts_12m"]
 DAG = DAGSpec.from_dagitty(DESIGN["dag"])
-ANCESTORS = [f for f in FEATURES if f in DAG.ancestors("hapri", observed_only=True)]
+ANCESTORS = [f for f in FEATURES if f in DAG.ancestors("loan_default", observed_only=True)]
 MODES = ("flat_unpriced", "flat_priced", "flat_locked_priced", "causal_priced")
 
 
@@ -52,20 +52,21 @@ def prices(proxy_cost=0.08, price_noise_sd=0.0, seed=SEED):
             kwargs.update(cost_up=up * next(shocks), cost_down=down * next(shocks),
                           setup_cost=kwargs.get("setup_cost", 0.0) * next(shocks))
         specs.append(LeverSpec(name, **kwargs))
-    return PriceTable.from_list(specs, {"mobility": DESIGN["mobility_setup"] * next(shocks)})
+    return PriceTable.from_list(specs, {"budget": DESIGN["budget_setup"] * next(shocks)})
 
 
 def split_cohort(cohort):
-    ordered = cohort.sort_values("patient_id")
-    if len(ordered) != DESIGN["n_stays"] or not ordered.patient_id.is_unique:
-        raise ValueError("Expected 600 distinct classroom stays.")
+    ordered = cohort.sort_values("applicant_id")
+    if len(ordered) != DESIGN["n_applicants"] or not ordered.applicant_id.is_unique:
+        raise ValueError("Expected 600 distinct classroom applicants.")
     train, test = ordered.iloc[:DESIGN["n_train"]], ordered.iloc[DESIGN["n_train"]:]
     rule = DESIGN["flag"]
-    flagged = test.loc[(test.braden_mobility <= rule["max_mobility"]) &
-                       (test.turning_q2h_pct <= rule["max_turning"]) &
-                       (test.lab_count_48h >= rule["min_labs"])].head(DESIGN["n_flags"])
+    flagged = test.loc[(test.auto_paydown_usd <= rule["max_paydown"]) &
+                       (test.savings_transfer_usd <= rule["max_savings"]) &
+                       (test.extra_work_hours <= rule["max_hours"]) &
+                       (test.hard_inquiries_12m >= rule["min_inquiries"])].head(DESIGN["n_flags"])
     if flagged.empty:
-        raise ValueError("No test stay meets the classroom flag for this scenario.")
+        raise ValueError("No test applicant meets the classroom flag for this scenario.")
     return train, flagged
 
 
@@ -73,58 +74,59 @@ def fixed_actions(row):
     targets = DESIGN["fixed"]
     return {
         "proxy_cut": {f: max(0, row[f] - targets[k]) for f, k in
-                      zip(PROXIES, ("lab_cut", "lactate_cut"))},
-        "turn_bundle": {"braden_mobility": max(row["braden_mobility"], targets["mobility_goal"]),
-                        "turning_q2h_pct": max(row["turning_q2h_pct"], targets["turning_goal"])},
+                      zip(PROXIES, ("inquiry_cut", "alert_cut"))},
+        "budget_bundle": {"auto_paydown_usd": max(row["auto_paydown_usd"], targets["paydown_goal"]),
+                          "savings_transfer_usd": max(row["savings_transfer_usd"], targets["savings_goal"])},
     }
 
 
 def oracle_after(row, actions, factual_risk):
-    """Replay a feasible action on the simulator's log odds, holding this stay's shocks fixed."""
+    """Replay a feasible action on the simulator's log odds, holding this applicant's shocks fixed."""
     c = DESIGN["structural"]
     delta = {f: target - row[f] for f, target in actions.items()}
-    mobility = delta.get("braden_mobility", 0)
-    albumin = c["nutrition_albumin"] * delta.get("enteral_nutrition_pct", 0)
-    tissue = (c["mobility_tissue"] * mobility + c["turning_tissue"] * delta.get("turning_q2h_pct", 0)
-              + c["albumin_tissue"] * albumin)
-    shift = c["tissue_logit"] * tissue + c["mobility_logit"] * mobility
+    paydown = delta.get("auto_paydown_usd", 0)
+    savings = delta.get("savings_transfer_usd", 0)
+    hours = delta.get("extra_work_hours", 0)
+    util = c["paydown_util"] * paydown + c["hours_util"] * hours
+    cushion = c["savings_cushion"] * savings + c["hours_cushion"] * hours + c["util_cushion"] * util
+    shift = c["util_logit"] * util + c["cushion_logit"] * cushion + c["paydown_logit"] * paydown
     if shift == 0:
         return factual_risk
     return 1 / (1 + math.exp(-(math.log(factual_risk / (1 - factual_risk)) + shift)))
 
 
 def simulate(seed=SEED, gamma_u=1.0):
-    """Produce observations and a separate key. Severity exists only during generation."""
+    """Produce observations and a separate key. Latent distress exists only during generation."""
     if not math.isfinite(gamma_u) or gamma_u < 0:
         raise ValueError("gamma_u must be finite and nonnegative.")
-    n = DESIGN["n_stays"]
+    n = DESIGN["n_applicants"]
     streams = uniforms(seed, 10 * n).reshape(10, n)
-    u, e_bmi, e_mob, e_turn, e_food, e_alb, e_tis, e_lab, e_lac = map(normal_scores, streams[:9])
+    u, e_hist, e_pay, e_sav, e_hrs, e_util, e_cush, e_inq, e_alt = map(normal_scores, streams[:9])
     c = DESIGN["structural"]
-    bmi = np.round(np.clip(28.5 + 5.2 * e_bmi, 16.5, 52), 1)
-    mob = np.clip(np.rint(2.65 - 0.45 * gamma_u * u + 0.75 * e_mob), 1, 4).astype(int)
-    turn = np.clip(np.rint(65 - 8 * gamma_u * u + 16 * e_turn), 0, 100).astype(int)
-    food = np.clip(np.rint(64 - 7 * gamma_u * u + 16 * e_food), 0, 100).astype(int)
-    albumin = 3.25 + c["nutrition_albumin"] * (food - 65) - 0.20 * gamma_u * u + 0.25 * e_alb
-    tissue = (c["mobility_tissue"] * (mob - 2.5) + c["turning_tissue"] * (turn - 65)
-              + c["albumin_tissue"] * (albumin - 3.2) + c["bmi_tissue"] * (bmi - 28)
-              - 0.18 * gamma_u * u + 0.45 * e_tis)
-    labs = np.clip(np.rint(35 + 8 * u + 4 * e_lab), 0, 120).astype(int)
-    lactates = np.clip(np.rint(5 + 2 * u + 1.4 * e_lac), 0, 24).astype(int)
-    eta = (-0.95 + c["tissue_logit"] * tissue + c["mobility_logit"] * (mob - 2.5)
-           + c["bmi_logit"] * (bmi - 28) + 1.25 * u)
+    history = np.round(np.clip(8.0 + 4.2 * e_hist, 1.0, 28.0), 1)
+    paydown = np.clip(25 * np.rint((260 - 42 * gamma_u * u + 130 * e_pay) / 25), 0, 600).astype(int)
+    savings = np.clip(25 * np.rint((215 - 35 * gamma_u * u + 110 * e_sav) / 25), 0, 500).astype(int)
+    hours = np.clip(np.rint(6.0 - 1.1 * gamma_u * u + 3.2 * e_hrs), 0, 16).astype(int)
+    util = (52.0 + c["paydown_util"] * (paydown - 260) + c["hours_util"] * (hours - 6.0)
+            + c["history_util"] * (history - 8.0) + 1.4 * gamma_u * u + 7.5 * e_util)
+    cushion = (4.45 + c["savings_cushion"] * (savings - 215) + c["hours_cushion"] * (hours - 6.0)
+               + c["util_cushion"] * (util - 52.0) - 0.10 * gamma_u * u + 0.42 * e_cush)
+    inquiries = np.clip(np.rint(6.5 + 3.6 * u + 0.9 * e_inq), 0, 30).astype(int)
+    alerts = np.clip(np.rint(5.0 + 3.0 * u + 0.8 * e_alt), 0, 24).astype(int)
+    eta = (-3.22 + c["util_logit"] * (util - 52.0) + c["cushion_logit"] * (cushion - 4.45)
+           + c["paydown_logit"] * (paydown - 260) + c["history_logit"] * (history - 8.0) + 1.35 * u)
     p = 1 / (1 + np.exp(-eta))
-    cohort = pd.DataFrame(dict(zip(FEATURES, (bmi, mob, turn, food, albumin, tissue, labs, lactates))))
-    cohort.insert(0, "patient_id", [f"ICU-{i:04d}" for i in range(1, n + 1)])
-    cohort["hapri"] = (streams[9] < p).astype(int)
+    cohort = pd.DataFrame(dict(zip(FEATURES, (history, paydown, savings, hours, util, cushion, inquiries, alerts))))
+    cohort.insert(0, "applicant_id", [f"APP-{i:04d}" for i in range(1, n + 1)])
+    cohort["loan_default"] = (streams[9] < p).astype(int)
     train, flagged = split_cohort(cohort)
     scales = train[FEATURES].std().to_dict()
     true_prices = prices()
     key = []
     for i, row in flagged.iterrows():
         actions = fixed_actions(row)
-        key.append(dict(patient_id=row.patient_id, oracle_risk_factual=p[i],
+        key.append(dict(applicant_id=row.applicant_id, oracle_risk_factual=p[i],
                         oracle_risk_proxy_cut=p[i],
-                        oracle_risk_turn_bundle=oracle_after(row, actions["turn_bundle"], p[i]),
-                        oracle_true_cost_turn_bundle=true_prices.total_cost(row, actions["turn_bundle"], scales)))
+                        oracle_risk_budget_bundle=oracle_after(row, actions["budget_bundle"], p[i]),
+                        oracle_true_cost_budget_bundle=true_prices.total_cost(row, actions["budget_bundle"], scales)))
     return cohort, pd.DataFrame(key)

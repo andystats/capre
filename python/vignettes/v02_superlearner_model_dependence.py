@@ -1,8 +1,8 @@
 """Vignette 02: Addressing Counterfactual Model Dependence with CapreSuperLearner.
 
 Demonstrates how DAG ancestor gating, spline SCM propagation, convex disutility bounds,
-and CapreSuperLearner inter-learner dispersion (`sigma_MD`) shrink Gary King's (2006)
-counterfactual model dependence.
+and CapreSuperLearner inter-learner dispersion (`sigma_MD`) shrink King and Zeng's (2006)
+counterfactual model dependence on credit-underwriting recourse.
 """
 
 from __future__ import annotations
@@ -20,12 +20,12 @@ from capre import (
     CapreSuperLearner,
     LinearStructuralModel,
     MahalanobisOverlapIndex,
-    make_icu_hapri_demo,
+    make_credit_default_demo,
 )
 
 
 def main() -> None:
-    demo = make_icu_hapri_demo(n=1200, gamma_u=1.0, seed=2026)
+    demo = make_credit_default_demo(n=1200, gamma_u=1.0, seed=2026)
     train_df = demo.df.iloc[:850].reset_index(drop=True)
     test_df = demo.df.iloc[850:].reset_index(drop=True)
 
@@ -38,7 +38,13 @@ def main() -> None:
     sl_anc = CapreSuperLearner(
         feature_columns=demo.ancestor_columns,
         cv_folds=5,
-        monotonic_cst={"braden_mobility": -1, "turning_q2h_pct": -1, "enteral_nutrition_pct": -1},
+        monotonic_cst={
+            "auto_paydown_usd": -1,
+            "savings_transfer_usd": -1,
+            "extra_work_hours": -1,
+            "revolving_util_pct": 1,
+            "cushion_months": -1,
+        },
         seed=2026,
     ).fit(train_df, train_df[demo.outcome])
 
@@ -56,8 +62,8 @@ def main() -> None:
         scm=scm_spline,
     )
 
-    # Compare model-dependence dispersion across 40 flagged test stays:
-    # (a) Unconstrained off-manifold proxy shortcut vs (b) CAPRE conservative SuperLearner plan
+    # Compare model-dependence dispersion across 40 flagged test applicants:
+    # (a) Unconstrained off-manifold shortcut vs (b) CAPRE conservative SuperLearner plan
     p_test = sl_anc.predict_risk(test_df)
     flagged = test_df.loc[p_test > tau + 0.12].iloc[:40].reset_index(drop=True)
     ov_anc = MahalanobisOverlapIndex(demo.ancestor_columns).fit(train_df)
@@ -72,7 +78,9 @@ def main() -> None:
         )
         if r_unp.options:
             st_df = pd.DataFrame([r_unp.options[0].propagated_state])
-            unpriced_md.append(float(sl_full.predict_with_dispersion(st_df[list(demo.feature_columns)]).model_disagreement[0]))
+            unpriced_md.append(
+                float(sl_full.predict_with_dispersion(st_df[list(demo.feature_columns)]).model_disagreement[0])
+            )
             unpriced_ess.append(float(ov_anc.ess_batch(st_df[list(demo.ancestor_columns)])[0]))
         if r_cap.options:
             capre_md.append(float(r_cap.options[0].model_disagreement))
@@ -85,23 +93,23 @@ def main() -> None:
 
     md = f"""# Vignette 2: Addressing Counterfactual Model Dependence with `CapreSuperLearner`
 
-King and Zeng (*Political Analysis* 2006) showed that functional forms with nearly identical in-distribution fit diverge sharply when queried at off-manifold counterfactuals. `capre` combines external structural constraints (`DAGSpec`, spline `LinearStructuralModel`, convex `PriceTable`) with cross-validated `CapreSuperLearner` dispersion (`sigma_MD`) and Mahalanobis Kish Effective Sample Size (`overlap_ess`).
+King and Zeng (*Political Analysis* 2006) showed that functional forms with nearly identical in-distribution fit diverge sharply when queried at off-manifold counterfactuals. `capre` combines external structural constraints (`DAGSpec`, spline `LinearStructuralModel`, convex `PriceTable`) with cross-validated `CapreSuperLearner` dispersion ($`\\sigma_{{\\mathrm{{MD}}}}`$) and Mahalanobis Kish Effective Sample Size (`overlap_ess`).
 
-## 1. Cross-Validated `CapreSuperLearner` Weights on Causal Ancestors
+## 1. Cross-Validated `CapreSuperLearner` Weights on Credit Ancestors
 
 | Candidate Learner | Simplex Weight | 5-Fold CV Log-Loss |
 | :--- | :---: | :---: |
 {weights_rows}
 | **SuperLearner Ensemble** | **1.000** | **{sl_anc.cv_logloss_['superlearner']:.4f}** |
 
-## 2. Empirical Reduction in Model Disagreement and Off-Support Extrapolation (`n = 40` Flagged Stays)
+## 2. Empirical Reduction in Model Disagreement and Off-Support Extrapolation (`n = 40` Flagged Applicants)
 
-| Counterfactual Regime | Returned Options | Mean Inter-Learner SD (`sigma_MD`) | Median 6-Ancestor Kish `ESS` |
+| Counterfactual Regime | Returned Options | Mean Inter-Learner SD ($`\\sigma_{{\\mathrm{{MD}}}}`$) | Median 6-Ancestor Kish `ESS` |
 | :--- | :---: | :---: | :---: |
 | Unstructured `flat_unpriced` (8 features, no DAG) | `{len(unpriced_md)}/{len(flagged)}` | {float(np.mean(unpriced_md)):.4f} | {float(np.median(unpriced_ess)):.1f} |
 | Conservative `CAPRE` (`lambda_md = 0.5`, spline SCM) | `{len(capre_md)}/{len(flagged)}` | {float(np.mean(capre_md)):.4f} | {float(np.median(capre_ess)):.1f} |
 
-Enforcing `r_after + lambda_md * sigma_MD <= tau*` alongside `min_overlap_ess = 10.0` rejects counterfactuals that rely on single-learner extrapolation outside historical ICU support.
+Enforcing $`\\hat{{p}}_{{\\mathrm{{SL}}}}(x') + \\lambda_{{\\mathrm{{MD}}}} \\sigma_{{\\mathrm{{MD}}}}(x') \\le \\tau^*`$ alongside `min_overlap_ess = 10.0` rejects counterfactuals that rely on single-learner extrapolation outside historical underwriting support.
 """
     out_path = HERE / "v02_superlearner_model_dependence.md"
     out_path.write_text(md, encoding="utf-8")

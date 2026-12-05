@@ -19,13 +19,13 @@
 
 \title{\textbf{Causal Price-Elastic Recourse in \texttt{capre}:\\Graph Gating, Mediator Propagation, and Warped Effort Surfaces}}
 \author{Andrew Wilson\\Package \texttt{capre} version \Sexpr{as.character(packageVersion("capre"))} (\url{https://andystats.github.io/capre/})}
-\date{November 2026}
+\date{December 2026}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Counterfactual explanation methods such as Diverse Counterfactual Explanations (\texttt{DiCE}; \citealp{mothilal2020dice}) inspired \texttt{capre} by translating an opaque risk prediction into a diverse menu of candidate feature changes, alongside support for user-defined bounds and proximity weights. Extending counterfactual search to clinical electronic health records requires two structural additions: (i) explicit \emph{causal graph constraints} that exclude non-causal surveillance counts while propagating upstream interventions through endogenous physiological mediators, and (ii) \emph{workflow effort elasticity} that prices shared team setup costs and rising marginal effort. This vignette walks through the mathematical formulation and R interface of \texttt{capre} on a synthetic two-pathway intensive care pressure-injury cohort, demonstrating diagnostic-proxy exclusion, Abduct-Act-Predict mediation, effort-isometric coordinate warping, and net clinical benefit evaluation.
+Counterfactual explanation methods such as Diverse Counterfactual Explanations (\texttt{DiCE}; \citealp{mothilal2020dice}) and actionable linear recourse \citep{ustun2019actionable} inspired \texttt{capre} by translating an adverse risk score into a diverse menu of candidate feature changes subject to user-defined bounds and proximity weights. Extending counterfactual search to consumer and small-business credit underwriting requires two structural additions: (i) explicit \emph{causal graph constraints} that exclude non-causal bureau and banking-app recording counts while propagating upstream cash-flow actions through endogenous balance-sheet mediators, and (ii) \emph{borrower effort elasticity} that prices shared household budget setup costs and rising marginal effort. This vignette presents the mathematical formulation and R interface of \texttt{capre} on a synthetic two-pathway credit-default cohort, demonstrating diagnostic-proxy exclusion, Abduct-Act-Predict mediation, effort-isometric coordinate warping, and net recourse benefit evaluation.
 \end{abstract}
 
 <<setup, include=FALSE>>=
@@ -40,19 +40,19 @@ old_opts <- options(digits = 4)
 
 \section{Motivation and Problem Formulation}
 
-Suppose an intensive care prediction model flags an admission at elevated risk of hospital-acquired pressure injury ($Y = 1$) when predicted risk crosses an operating threshold $\tau^*$. Clinical teams ask an interventional question: \emph{which bedside care orders within a single shift budget $B$ would lower this patient's injury risk?}
+Suppose an underwriting risk model flags a credit application at elevated probability of 12-month serious delinquency ($Y = 1$, \texttt{loan\_default}) when predicted risk crosses an adverse-action threshold $\tau^*$. Borrowers and credit counselors ask an interventional question: \emph{which concrete household cash-flow or earnings actions within a monthly effort budget $B$ would lower this applicant's true default risk below $\tau^*$?}
 
-Observational risk scores blend patient physiology with staff surveillance \citep{agniel2018}. Unstable admissions receive frequent blood draws and serial lactate checks; stable admissions receive few. On an unconstrained feature surface $\hat{f}(x)$, adding operational effort weights without a directed acyclic graph (DAG) induces a \emph{Diagnostic-Proxy Goodhart Trap}: reducing 48-hour laboratory draw counts is administratively inexpensive and lowers $\hat{f}(x')$, yet leaves interventional risk $P(Y^{\mathrm{do}(X_S = x'_S)} = 1 \mid x, u)$ unchanged \citep{karimi2021recourse}. Conversely, locking intermediate physiological states (such as tissue tolerance) against direct edits without structural equations prevents upstream nursing and nutritional interventions from expressing their mediated physiological benefit.
+Observational credit files blend underlying repayment capacity with downstream distress-recording artifacts \citep{miller2020strategic}. Applicants experiencing unreported cash-flow fragility trigger frequent credit-bureau rate-shopping inquiries and banking-app low-balance alerts; liquid applicants trigger few. On an unconstrained feature surface $\hat{f}(x)$, adding action-cost weights without a directed acyclic graph (DAG) induces a \emph{Diagnostic-Proxy Goodhart Trap}: suppressing 12-month inquiry or alert counts is administratively cheap and lowers $\hat{f}(x')$, yet leaves interventional default risk $P(Y^{\mathrm{do}(X_S = x'_S)} = 1 \mid x, u)$ unchanged \citep{karimi2021recourse}. Conversely, locking intermediate underwriting ratios (such as revolving card utilization and liquid emergency reserves) against direct edits without structural equations prevents upstream debt-paydown, savings, and earnings actions from expressing their mediated balance-sheet benefit.
 
-\section{Causal Ancestor Gating on the ICU Demo Cohort}
+\section{Causal Ancestor Gating on the Credit Underwriting Cohort}
 
-The built-in generator \texttt{capre\_icu\_demo\_data()} simulates $n = 800$ intensive care admissions governed by latent illness severity, modifiable nursing and nutritional ancestors (\texttt{braden\_mobility}, \texttt{turning\_q2h\_pct}, \texttt{enteral\_nutrition\_pct}), high-cost chronic \texttt{bmi}, two endogenous physiological mediators (\texttt{serum\_albumin}, \texttt{tissue\_tolerance}), and two non-causal surveillance counts (\texttt{lab\_count\_48h}, \texttt{lactate\_draws\_48h}) following pressure-injury conceptual models \citep{coleman2014}.
+The built-in generator \texttt{capre\_credit\_demo\_data()} simulates $n = 800$ credit applicants governed by latent cash-flow fragility (\texttt{U\_distress}), three modifiable upstream cash-flow and earnings levers (\texttt{auto\_paydown\_usd}, \texttt{savings\_transfer\_usd}, \texttt{extra\_work\_hours}), calendar-locked credit-file age (\texttt{credit\_history\_years}), two endogenous balance-sheet mediators (\texttt{revolving\_util\_pct}, \texttt{cushion\_months}), and two non-causal bureau and app recording counts (\texttt{hard\_inquiries\_12m}, \texttt{overdraft\_alerts\_12m}).
 
 <<cohort>>=
 library(capre)
-d <- capre_icu_demo_data()
+d <- capre_credit_demo_data()
 train <- d$df[seq_len(750), ]
-query <- d$df[756, d$feature_columns, drop = FALSE]
+query <- d$df[775, d$feature_columns, drop = FALSE]
 
 list(
   ancestors = d$ancestor_columns,
@@ -63,23 +63,23 @@ list(
 
 Given DAG $G = (V, E)$, \texttt{capre} restricts candidate action subsets $S \subseteq \mathrm{Anc}_G(Y) \setminus \{Y\}$ strictly to actionable causal ancestors of $Y$, excluding non-ancestors $\mathcal{D}_G = V \setminus (\mathrm{Anc}_G(Y) \cup \{Y\})$ from both direct perturbation and structural propagation.
 
-Importantly, \texttt{capre} does \emph{not} require knowing a complete pairwise DAG across all clinical covariates, avoiding any circularity between specifying structure and estimating intervention effects. When clinicians only know that blood-draw counts lie downstream of illness, or only know coarse role tiers (baseline $W$, modifiable care levers $A$, endogenous mediators $M$ with unknown internal $M \to M$ wiring, and recording sinks $D$), \texttt{capre\_dag\_from\_tiers()} constructs the corresponding conservative partial-knowledge graph; by Frisch-Waugh-Lovell orthogonal projection, linear Abduct-Act-Predict propagation of $\mathrm{do}(A = a')$ on the edge-free mediator tier recovers the exact same finite-sample counterfactual mediator state as any sequential cascade inside $M$:
+Importantly, \texttt{capre} does \emph{not} require knowing a complete pairwise DAG across all credit-bureau covariates, avoiding any circularity between specifying structure and estimating intervention effects. When underwriters only know that inquiry and alert tallies lie downstream of financial distress, or only know coarse role tiers (baseline $W$, modifiable cash-flow levers $A$, endogenous balance-sheet mediators $M$ with unknown internal $M \to M$ wiring, and recording sinks $D$), \texttt{capre\_dag\_from\_tiers()} constructs the corresponding conservative partial-knowledge graph; by Frisch-Waugh-Lovell orthogonal projection, linear Abduct-Act-Predict propagation of $\mathrm{do}(A = a')$ on the edge-free mediator tier recovers the exact same finite-sample counterfactual mediator state as any sequential cascade inside $M$:
 
 <<partial-tiers>>=
 dag_partial <- capre_dag_from_tiers(
-  outcome = "hapri",
-  sinks = c("lab_count_48h", "lactate_draws_48h"),
-  baseline = "bmi",
-  levers = c("braden_mobility", "turning_q2h_pct", "enteral_nutrition_pct"),
-  mediators = c("serum_albumin", "tissue_tolerance"),
+  outcome = "loan_default",
+  sinks = c("hard_inquiries_12m", "overdraft_alerts_12m"),
+  baseline = "credit_history_years",
+  levers = c("auto_paydown_usd", "savings_transfer_usd", "extra_work_hours"),
+  mediators = c("revolving_util_pct", "cushion_months"),
   latent_severity = TRUE
 )
-capre_non_ancestors(dag_partial, "hapri")
+capre_non_ancestors(dag_partial, "loan_default")
 @
 
-\section{Four-Mode Recourse Comparison on One Held-Out Stay}
+\section{Four-Mode Recourse Comparison on One Held-Out Applicant}
 
-To isolate the separate roles of effort pricing, causal ancestor gating, and mediator propagation, we fit a full-chart logistic predictor $\hat{f}_{\mathrm{full}}$ on all eight features and a surveillance-free predictor $\hat{f}_{\mathrm{Anc}}$ on the six observed causal ancestors, together with structural equations $\hat{\mathcal{M}}_G$ via \texttt{capre\_fit\_scm()}.
+To isolate the separate roles of effort pricing, causal ancestor gating, and mediator propagation, we fit a full-bureau logistic predictor $\hat{f}_{\mathrm{full}}$ on all eight features and a proxy-free predictor $\hat{f}_{\mathrm{Anc}}$ on the six observed causal ancestors, together with structural equations $\hat{\mathcal{M}}_G$ via \texttt{capre\_fit\_scm()}.
 
 <<four-modes>>=
 fit_risk <- function(columns) {
@@ -102,21 +102,22 @@ results <- lapply(setNames(modes, modes), function(m) {
 })
 @
 
-Table~\ref{tab:modes} summarizes the leading option returned by each solver regime at threshold $\tau^* = 0.40$ and shift budget $B = 5.0$.
+Table~\ref{tab:modes} summarizes the leading option returned by each solver regime at adverse-action threshold $\tau^* = 0.40$ and monthly effort budget $B = 5.0$.
 
 <<mode-table, echo=FALSE, results='asis'>>=
 fmt_tex <- function(x) gsub("_", "\\\\_", x)
 cat("\\begin{table}[ht]\n\\centering\n\\small\n")
-cat("\\caption{Four counterfactual search regimes evaluated on held-out ICU stay 756 ($\\tau^* = 0.40$, $B = 5.0$).}\n")
+cat("\\caption{Four counterfactual search regimes evaluated on held-out credit applicant 775 ($\\tau^* = 0.40$, $B = 5.0$).}\n")
 cat("\\label{tab:modes}\n\\vspace{4pt}\n")
-cat("\\begin{tabular}{llrrl}\n\\toprule\n")
+cat("\\begin{tabular}{llrrp{0.38\\textwidth}}\n\\toprule\n")
 cat("Solver mode & Risk surface & Risk before & Risk after & Selected action ($C$) \\\\\n\\midrule\n")
 for (m in modes) {
   r <- results[[m]]
-  surf <- if (m %in% c("causal_priced", "flat_locked_priced")) "Ancestor ($\\hat{f}_{\\mathrm{Anc}}$)" else "Full chart ($\\hat{f}_{\\mathrm{full}}$)"
+  surf <- if (m %in% c("causal_priced", "flat_locked_priced")) "Ancestor ($\\hat{f}_{\\mathrm{Anc}}$)" else "Full file ($\\hat{f}_{\\mathrm{full}}$)"
   if (length(r$options) > 0) {
     opt <- r$options[[1]]
-    act <- paste(sprintf("\\texttt{%s}=%.2f", fmt_tex(names(opt$actions)), unlist(opt$actions)), collapse = ", ")
+    vals <- sub("\\.00$", "", sprintf("%.2f", unlist(opt$actions)))
+    act <- paste(sprintf("\\texttt{%s}=%s", fmt_tex(names(opt$actions)), vals), collapse = ", ")
     cat(sprintf("\\texttt{%s} & %s & %.3f & %.3f & %s (%.2f) \\\\\n",
                 fmt_tex(m), surf, r$risk_before, opt$risk_after, act, opt$total_cost))
   } else {
@@ -127,17 +128,17 @@ for (m in modes) {
 cat("\\bottomrule\n\\end{tabular}\n\\end{table}\n")
 @
 
-Unconstrained \texttt{flat\_unpriced} directly overwrites endogenous \texttt{tissue\_tolerance}. Enforcing clinical locks and effort weights without a DAG (\texttt{flat\_priced}) steers optimization into inexpensive laboratory-count edits. Applying the ancestor gate while holding mediators fixed (\texttt{flat\_locked\_priced}) eliminates recording shortcuts yet starves upstream care of its indirect effect. Full \texttt{causal\_priced} (\texttt{CAPRE}) updates mediators structurally and identifies a budget-feasible nutritional intervention.
+Unconstrained \texttt{flat\_unpriced} directly overwrites endogenous \texttt{revolving\_util\_pct}. Enforcing underwriting locks and effort weights without a DAG (\texttt{flat\_priced}) steers optimization into inexpensive inquiry-count and alert-count edits. Applying the ancestor gate while holding mediators fixed (\texttt{flat\_locked\_priced}) eliminates recording shortcuts yet starves upstream debt paydown of its indirect balance-sheet effect. Full \texttt{causal\_priced} (\texttt{CAPRE}) updates both mediators structurally and identifies a budget-feasible automated principal paydown plan.
 
 \section{Unit-Level Abduct-Act-Predict Propagation}
 
-For each endogenous mediator $M$ with parent set $\mathrm{Pa}(M)$, \texttt{capre\_intervene()} recovers the patient's baseline residual $\hat{u}_M = x_M - \hat{g}_M(x_{\mathrm{Pa}(M)})$ and evaluates candidate states in topological order via $x'_M = \hat{g}_M(x'_{\mathrm{Pa}(M)}) + \hat{u}_M$:
+For each endogenous mediator $M$ with parent set $\mathrm{Pa}(M)$, \texttt{capre\_intervene()} recovers the applicant's baseline residual $\hat{u}_M = x_M - \hat{g}_M(x_{\mathrm{Pa}(M)})$ and evaluates candidate states in topological order via $x'_M = \hat{g}_M(x'_{\mathrm{Pa}(M)}) + \hat{u}_M$:
 
 <<propagation>>=
 stopifnot(length(results$causal_priced$options) > 0L)
 best <- results$causal_priced$options[[1]]
 state <- capre_intervene(scm, query, best$actions)
-fields <- c("enteral_nutrition_pct", "serum_albumin", "tissue_tolerance")
+fields <- c("auto_paydown_usd", "revolving_util_pct", "cushion_months")
 data.frame(
   feature = fields,
   observed = round(unname(unlist(query[fields])), 3),
@@ -147,29 +148,29 @@ data.frame(
 
 \section{Microeconomic Disutility and Effort-Isometric Warping}
 
-To capture shared team initiation costs $\kappa_d \ge 0$ across workflow domains $I_d$ alongside standalone lever initiation costs $\kappa_j \ge 0$ (for $j \in S \setminus S_{\mathrm{shared}}$), directional marginal slopes $c_j^\pm > 0$, and convexity exponents $\gamma_j \ge 1$, \texttt{capre} prices candidate shift $x \to x'_S$ as
+To capture shared household workflow initiation costs $\kappa_d \ge 0$ across domains $I_d$ alongside standalone lever initiation costs $\kappa_j \ge 0$ (for $j \in S \setminus S_{\mathrm{shared}}$), directional marginal slopes $c_j^\pm > 0$, and convexity exponents $\gamma_j \ge 1$, \texttt{capre} prices candidate shift $x \to x'_S$ as
 \begin{equation}
   C(x \to x'_S) \;=\; \sum_{d:\, S \cap I_d \neq \emptyset} \kappa_d \;+\; \sum_{j \in S \setminus S_{\mathrm{shared}}} \kappa_j \;+\; \sum_{j \in S} c_j^{\pm} \left(\frac{|x'_j - x_j|}{\sigma_j}\right)^{\gamma_j}.
 \end{equation}
-Within an active workflow domain $d$, mapping each shift to warped coordinate
+Within an active household domain $d$ (such as co-configuring automated monthly paydown and reserve transfers under one shared \texttt{budget} setup cost $\kappa_{\mathrm{budget}} = 0.45$), mapping each shift to warped coordinate
 \begin{equation}
   z_j \;=\; \operatorname{sign}(x'_j - x_j)\sqrt{c_j^{\pm}\left(\frac{|x'_j - x_j|}{\sigma_j}\right)^{\gamma_j}}
   \quad\Longrightarrow\quad
   \kappa_d + \|z\|_2^2 \;=\; C(x \to x'_S) \;\le\; B
 \end{equation}
-converts anisotropic convex effort budgets into symmetric Euclidean balls of radius $\sqrt{B - \kappa_d}$, matching analytical time-distance \emph{isochrone} cartography \citep{tobler1993hiking} so \texttt{DiCE}-style angular diversity spreads candidates across comparable-effort care bundles (Figure~\ref{fig:warp}).
+converts anisotropic convex effort budgets into symmetric Euclidean balls of radius $\sqrt{B - \kappa_d}$, matching analytical time-distance \emph{isochrone} cartography \citep{tobler1993hiking} so \texttt{DiCE}-style angular diversity spreads candidates across comparable-effort repayment bundles (Figure~\ref{fig:warp}).
 
 <<warp-verify>>=
 units <- vapply(train[d$feature_columns], sd, numeric(1))
-patient_pair <- c(braden_mobility = 2, turning_q2h_pct = 55)
-target_pair <- c(braden_mobility = 3, turning_q2h_pct = 75)
-z <- capre_elastic_warp(d$price_table, patient_pair, target_pair, scale_by = units)
-price <- capre_total_cost(d$price_table, patient_pair, target_pair, scale_by = units)
-c(warped_sq_norm = sum(z^2), shared_turn_setup = 0.45, total_effort = price)
+applicant_pair <- c(auto_paydown_usd = 100, savings_transfer_usd = 75)
+target_pair <- c(auto_paydown_usd = 250, savings_transfer_usd = 200)
+z <- capre_elastic_warp(d$price_table, applicant_pair, target_pair, scale_by = units)
+price <- capre_total_cost(d$price_table, applicant_pair, target_pair, scale_by = units)
+c(warped_sq_norm = sum(z^2), shared_budget_setup = 0.45, total_effort = price)
 stopifnot(isTRUE(all.equal(sum(z^2) + 0.45, price)))
 @
 
-<<warp-plot, echo=FALSE, fig.cap="Unwarped standardized feature space (left) versus effort-isometric warped coordinates (right) for shared turn-team mobilization ($c_1 = 0.85, \\gamma_1 = 1.15$) and steeper nutrition titration ($c_2 = 3.40, \\gamma_2 = 1.55$, budget $B = 3.20$, setup $\\kappa = 0.45$).\\label{fig:warp}">>=
+<<warp-plot, echo=FALSE, fig.cap="Unwarped standardized feature space (left) versus effort-isometric warped coordinates (right) for automated savings transfers ($c_1 = 0.85, \\gamma_1 = 1.15$) and steeper overtime work hours ($c_2 = 3.40, \\gamma_2 = 1.55$, budget $B = 3.20$, setup $\\kappa = 0.45$).\\label{fig:warp}">>=
 old_par <- par(mfrow = c(1, 2), mar = c(4.0, 4.0, 2.4, 1.0), cex = 0.85)
 c1 <- 0.85; g1 <- 1.15; c2 <- 3.40; g2 <- 1.55; kap <- 0.45; B <- 3.20
 r_max <- sqrt(B - kap)
@@ -178,10 +179,10 @@ zu <- r_max * cos(th); zv <- r_max * sin(th)
 u_bud <- (zu^2 / c1)^(1 / g1); v_bud <- (zv^2 / c2)^(1 / g2)
 pts_u <- c(0.97, 0.80, 0.18); pts_v <- c(0.243, 0.60, 0.984)
 cols <- c("#075d65", "#1f7a46", "#a83a10")
-labs <- c("T (1.65)", "D+T (2.65)", "N (3.88)")
+labs <- c("S (1.65)", "S+H (2.65)", "H (3.88)")
 
 plot(u_bud, v_bud, type = "l", lwd = 2, col = "#075d65", xlim = c(0, 2.8), ylim = c(0, 1.25),
-     xlab = "Assisted turning shift (SD)", ylab = "Nutrition shift (SD)",
+     xlab = "Savings transfer shift (SD)", ylab = "Overtime hours shift (SD)",
      main = "(a) Feature space")
 lines(cos(th), sin(th), lty = 2, col = "gray45")
 arrows(0, 0, pts_u, pts_v, length = 0.07, lwd = 1.7, col = cols)
@@ -190,8 +191,8 @@ text(pts_u + c(0.08, 0.08, 0.08), pts_v + c(-0.02, 0.04, 0.04), labs, col = cols
 
 z_pts_u <- sqrt(c1 * pts_u^g1); z_pts_v <- sqrt(c2 * pts_v^g2)
 plot(zu, zv, type = "l", lwd = 2, col = "#075d65", xlim = c(0, 2.1), ylim = c(0, 2.1), asp = 1,
-     xlab = expression(paste("Warped turning ", z[1])),
-     ylab = expression(paste("Warped nutrition ", z[2])),
+     xlab = expression(paste("Warped savings ", z[1])),
+     ylab = expression(paste("Warped hours ", z[2])),
      main = "(b) Effort-isometric space")
 arrows(0, 0, z_pts_u, z_pts_v, length = 0.07, lwd = 1.7, col = cols)
 points(z_pts_u, z_pts_v, pch = 19, col = cols)
@@ -199,9 +200,9 @@ text(z_pts_u, z_pts_v + c(-0.05, 0.06, 0.07), labs, col = cols, pos = 4, cex = 0
 par(old_par)
 @
 
-\section{Cost-Effectiveness and Net Clinical Benefit}
+\section{Cost-Effectiveness and Net Recourse Benefit}
 
-For predicted risk drop $\Delta r = \hat{f}_{\mathrm{Anc}}(x) - \hat{f}_{\mathrm{Anc}}(x')$ and total effort $C$, each returned option includes the Incremental Cost-Effectiveness Ratio $\mathrm{ICER} = C / \Delta r$ (\texttt{best\$icer}), from which effort-unit Net Clinical Benefit $\mathrm{NCB}(W_Y) = W_Y\,\Delta r - C$ (matching Python's \texttt{opt.net\_benefit(W\_Y)}) follows at willingness-to-work threshold $W_Y$ effort units per prevented event:
+For predicted default-risk drop $\Delta r = \hat{f}_{\mathrm{Anc}}(x) - \hat{f}_{\mathrm{Anc}}(x')$ and total effort $C$, each returned option includes the Incremental Cost-Effectiveness Ratio $\mathrm{ICER} = C / \Delta r$ (\texttt{best\$icer}), from which effort-unit Net Benefit $\mathrm{NB}(W_Y) = W_Y\,\Delta r - C$ (matching Python's \texttt{opt.net\_benefit(W\_Y)}) follows at willingness-to-exert threshold $W_Y$ effort units per prevented default:
 
 <<benefit>>=
 W_Y <- 10
@@ -217,20 +218,15 @@ options(old_opts)
 @
 
 \begin{thebibliography}{9}
-\bibitem[Agniel et~al.(2018)]{agniel2018}
-Agniel, D., Kohane, I.~S., and Weber, G.~M. (2018).
-Biases in electronic health record data due to processes within the healthcare system: retrospective observational study.
-\emph{BMJ}, 361:k1479.
-
-\bibitem[Coleman et~al.(2014)]{coleman2014}
-Coleman, S., Nixon, J., Keen, J., Wilson, L., McGinnis, E., Dealey, C., Stubbs, N., Farrin, A., Dowding, D., Schols, J.~M., et~al. (2014).
-A new pressure ulcer conceptual framework.
-\emph{Journal of Advanced Nursing}, 70(10):2222--2234.
-
 \bibitem[Karimi et~al.(2021)]{karimi2021recourse}
 Karimi, A.-H., Sch{\"o}lkopf, B., and Valera, I. (2021).
 Algorithmic recourse: from counterfactual explanations to interventions.
 In \emph{Proceedings of the ACM Conference on Fairness, Accountability, and Transparency (FAccT)}, pages 353--362.
+
+\bibitem[Miller et~al.(2020)]{miller2020strategic}
+Miller, J., Milli, S., and Hardt, M. (2020).
+Strategic classification is causal modeling in disguise.
+In \emph{Proceedings of the 37th International Conference on Machine Learning (ICML)}, volume 119 of \emph{PMLR}, pages 6917--6926.
 
 \bibitem[Mothilal et~al.(2020)]{mothilal2020dice}
 Mothilal, R.~K., Sharma, A., and Tan, C. (2020).
@@ -241,6 +237,11 @@ In \emph{Proceedings of the Conference on Fairness, Accountability, and Transpar
 Tobler, W. (1993).
 Three presentations on geographical analysis and modeling: non-isotropic geographic modeling, speculations on the geometry of geography, and global spatial analysis.
 Technical Report 93-1, National Center for Geographic Information and Analysis.
+
+\bibitem[Ustun et~al.(2019)]{ustun2019actionable}
+Ustun, B., Spangher, A., and Liu, Y. (2019).
+Actionable recourse in linear classification.
+In \emph{Proceedings of the Conference on Fairness, Accountability, and Transparency (FAT*)}, pages 10--19.
 \end{thebibliography}
 
 \end{document}

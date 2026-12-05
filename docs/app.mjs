@@ -1,7 +1,7 @@
 // ============================================================================
 // CAPRE Minimalist Primer:
-//   Part 01 (<details>): Six-Patient Ward Thought Experiment (highlighting Bed 04)
-//   Part 02: Collision-Free Two-Pathway ICU Causal Diagram
+//   Part 01 (<details>): Six-Application Credit Thought Experiment (highlighting File 04)
+//   Part 02: Collision-Free Two-Pathway Credit & Loan Default Causal Diagram
 //   Part 03: Unified Dynamic Spring-Lattice DiCE & Isochrone Lab
 //   Part 04: King & Zeng Model-Agreement & Historical-Overlap Chart
 // ============================================================================
@@ -94,27 +94,34 @@ function initPrintSupport() {
 
 function formatActions(actions) {
   const entries = Object.entries(actions || {});
-  if (!entries.length) return "No feasible shift";
-  const labelMap = {
-    braden_mobility: "Mobility",
-    turning_q2h_pct: "Turn q2h",
-    enteral_nutrition_pct: "Nutrition",
-    bmi: "BMI",
-    serum_albumin: "Albumin",
-    tissue_tolerance: "Tissue tol.",
-    lab_count_48h: "Blood draws",
-    lactate_draws_48h: "Lactate checks"
+  if (!entries.length) return "No feasible plan";
+  const formatEntry = (k, rawVal) => {
+    const v = Number(rawVal);
+    switch (k) {
+      case "auto_paydown_usd":
+        return `Paydown \u2192 $${v.toFixed(0)}/mo`;
+      case "savings_transfer_usd":
+        return `Reserve \u2192 $${v.toFixed(0)}/mo`;
+      case "extra_work_hours":
+        return `Work hrs \u2192 ${v.toFixed(0)}h/wk`;
+      case "credit_history_years":
+        return `File age \u2192 ${v.toFixed(1)}y`;
+      case "revolving_util_pct":
+        return `Util \u2192 ${v.toFixed(1)}%`;
+      case "cushion_months":
+        return `Liquid res. \u2192 ${v.toFixed(2)}m`;
+      case "hard_inquiries_12m":
+        return `Inquiries \u2192 ${v.toFixed(0)}`;
+      case "overdraft_alerts_12m":
+        return `App alerts \u2192 ${v.toFixed(0)}`;
+      default:
+        return `${k} \u2192 ${v.toFixed(1)}`;
+    }
   };
-  return entries
-    .map(([k, v]) => {
-      const unit = k.endsWith("_pct") ? "%" : "";
-      const digits = k === "tissue_tolerance" || k === "serum_albumin" ? 2 : 0;
-      return `${labelMap[k] || k} \u2192 ${Number(v).toFixed(digits)}${unit}`;
-    })
-    .join(" · ");
+  return entries.map(([k, v]) => formatEntry(k, v)).join(" · ");
 }
 
-// Part 01 Disclosure: Six-Patient Thought Experiment Table
+// Part 01 Disclosure: Six-Application Underwriting Thought Experiment Table
 function initWardTable(data) {
   const tbody = document.getElementById("ward-tbody");
   const summaryEl = document.getElementById("ward-summary");
@@ -123,8 +130,8 @@ function initWardTable(data) {
   const buttons = Array.from(document.querySelectorAll("button[data-ward-mode]"));
   if (!tbody || !summaryEl) return;
 
-  const tau = Number(data.meta?.threshold_tau || 0.312);
-  const focusBed = data.model_dependence_rays?.focus_bed || "Bed 04 \u00b7 Cardiac";
+  const tau = Number(data.meta?.threshold_tau || 0.3562);
+  const focusBed = data.model_dependence_rays?.focus_bed || "File 04 \u00b7 Small-Business Loan";
   if (tauSpan) tauSpan.textContent = `${(tau * 100).toFixed(1)}%`;
 
   const rawMode = urlState.get("wmode");
@@ -153,17 +160,17 @@ function initWardTable(data) {
     const patients = data.ward_patients || [];
 
     for (const p of patients) {
-      const isElenaStay = p.bed_label === focusBed || p.id === "P4";
+      const isFocusStay = p.bed_label === focusBed || p.id === "F4";
       const tr = document.createElement("tr");
-      if (isElenaStay) tr.className = "is-focus-stay";
+      if (isFocusStay) tr.className = "is-focus-stay";
       const th = document.createElement("th");
       th.scope = "row";
-      th.textContent = isElenaStay ? "Bed 04 \u00b7 Elena" : p.bed_label;
+      th.textContent = isFocusStay ? "File 04 \u00b7 Maya" : p.bed_label;
       tr.appendChild(th);
 
       const f = p.factual;
       const tdBase = document.createElement("td");
-      tdBase.textContent = `Mob ${f.braden_mobility.toFixed(0)} · Turn ${f.turning_q2h_pct.toFixed(0)}% · Draws ${f.lab_count_48h.toFixed(0)}`;
+      tdBase.textContent = `Util ${f.revolving_util_pct.toFixed(0)}% · Res ${f.cushion_months.toFixed(1)}m · ${f.hard_inquiries_12m.toFixed(0)} inq / ${f.overdraft_alerts_12m.toFixed(0)} alerts`;
       tr.appendChild(tdBase);
 
       const tdEdit = document.createElement("td");
@@ -177,7 +184,7 @@ function initWardTable(data) {
         tdPred.innerHTML = `<span class="factual-val">${(p.model_risk_before * 100).toFixed(1)}%</span>`;
         tdCost.textContent = "0.00";
         tdOracle.innerHTML = showTruth ? `<span class="factual-val">${(p.oracle_risk_before * 100).toFixed(1)}%</span>` : "?";
-        tdFinding.textContent = "Flagged above alert";
+        tdFinding.textContent = "Flagged above cutoff";
       } else {
         const m = p.modes[currentMode];
         const preRisk = m?.model_risk_before ?? p.model_risk_before;
@@ -198,9 +205,9 @@ function initWardTable(data) {
           if (m.used_proxy) {
             tdFinding.innerHTML = `<span class="tag-trap">Recording shortcut</span>`;
           } else if (m.used_locked) {
-            tdFinding.innerHTML = `<span class="tag-trap">Rewrote physiology</span>`;
+            tdFinding.innerHTML = `<span class="tag-trap">Rewrote balance sheet</span>`;
           } else if (!showTruth) {
-            tdFinding.innerHTML = `<span class="tag-safe">Valid bedside levers</span>`;
+            tdFinding.innerHTML = `<span class="tag-safe">Valid cash-flow levers</span>`;
           } else if (m.oracle_risk_after <= tau) {
             tdFinding.innerHTML = `<span class="tag-safe">Lowered true risk &le; ${(tau * 100).toFixed(1)}%</span>`;
           } else if (m.oracle_risk_after < p.oracle_risk_before - 1e-4) {
@@ -216,8 +223,8 @@ function initWardTable(data) {
           tdOracle.textContent = showTruth ? `${(p.oracle_risk_before * 100).toFixed(1)}%` : "?";
           tdFinding.textContent =
             currentMode === "flat_locked_priced" && capreFlipped
-              ? "Missed mediated recovery"
-              : "Exceeds shift budget";
+              ? "Missed mediated relief"
+              : "Exceeds monthly budget";
         }
       }
 
@@ -228,11 +235,11 @@ function initWardTable(data) {
     const total = patients.length;
     const nInvalid = nProxy + nLocked;
     const notes = {
-      observed: `All ${total} stays sit above the ${(tau * 100).toFixed(1)}% alert threshold, including Elena's Bed 04. Choose a search rule above to inspect what it proposes.`,
-      flat_unpriced: `${nFlipped} of ${total} scores cleared the alert; ${nLocked} rewrote locked physiology and ${nProxy} altered recording counts.`,
-      flat_priced: `${nFlipped} of ${total} scores cleared the alert; ${nProxy} exploited blood-draw recording shortcuts (including Bed 04)${showTruth ? `, clearing the true causal threshold on ${nOracleHelped} of ${total} stays` : ""}.`,
-      flat_locked_priced: `${nFlipped} of ${total} scores cleared the alert (${nInvalid} invalid edits). Holding tissue tolerance fixed during search omits indirect nursing and nutritional recovery.`,
-      causal_priced: `${nFlipped} of ${total} scores cleared the alert with ${nInvalid} shortcuts${showTruth ? `, clearing the true causal threshold within budget on ${nOracleHelped} of ${total} stays` : " via turn-team and nutritional care"}.`
+      observed: `All ${total} flagged applications sit above the ${(tau * 100).toFixed(1)}% underwriting cutoff, including Maya's File 04. Choose a search rule above to inspect what it proposes.`,
+      flat_unpriced: `${nFlipped} of ${total} scores cleared the cutoff; ${nLocked} rewrote locked utilization or reserve balances directly and ${nProxy} altered inquiry or alert counts.`,
+      flat_priced: `${nFlipped} of ${total} scores cleared the cutoff; ${nProxy} exploited inquiry or banking-alert shortcuts (including File 04)${showTruth ? `, clearing the true default cutoff on ${nOracleHelped} of ${total} files` : ""}.`,
+      flat_locked_priced: `${nFlipped} of ${total} scores cleared the cutoff (${nInvalid} invalid edits). Holding utilization and liquid reserve fixed during search omits indirect balance-sheet relief.`,
+      causal_priced: `${nFlipped} of ${total} scores cleared the cutoff with ${nInvalid} shortcuts${showTruth ? `, clearing the true default cutoff within budget on ${nOracleHelped} of ${total} files (and lowering true risk on all ${total})` : " via principal paydown and reserve transfers"}.`
     };
     summaryEl.textContent = notes[currentMode] || "";
   };
@@ -265,33 +272,27 @@ function initInteractiveDAG() {
   const descEl = document.getElementById("node-inspector-desc");
   if (!svg || svg.childElementCount > 0) return;
 
-  const halfW = 68;
+  const halfW = 72;
   const halfH = 19;
   const nodes = [
-    { id: "u_sev", label: "Unmeasured severity", x: 84, y: 188, pill: "Unmeasured common cause", trap: false, kind: "latent", desc: "Unmeasured acute illness severity drives both physiological instability and how frequently clinicians order blood tests." },
-    { id: "mob", label: "Mobility & turning", x: 268, y: 92, pill: "Causal lever · Low effort", trap: false, kind: "lever", desc: "Assisted repositioning and two-hour turning share one team setup cost, reducing mechanical load and supporting tissue tolerance." },
-    { id: "nutr", label: "Enteral nutrition", x: 268, y: 156, pill: "Causal lever · Moderate effort", trap: false, kind: "lever", desc: "Targeted caloric and protein delivery acts through tissue tolerance across shifts without rewriting acute capillary leak." },
-    { id: "bmi", label: "Baseline BMI", x: 268, y: 226, pill: "Causal factor · Fixed on shift", trap: false, kind: "locked", desc: "Upstream cause of mechanical interface load, yet chronic body habitus cannot be altered within an intensive care shift." },
-    { id: "labs", label: "48h blood draws", x: 268, y: 296, pill: "Recording count · Non-causal", trap: true, kind: "proxy", desc: "Surveillance count triggered by illness severity. Inexpensive to suppress on paper, with zero directed causal path to pressure injury." },
-    { id: "tol", label: "Tissue tolerance", x: 456, y: 156, pill: "Causal mediator · Auto-updated", trap: false, kind: "mediator", desc: "Internal microvascular and tissue capacity. Locked against direct edits, updated automatically when upstream care changes." },
-    { id: "ext", label: "Recorded minima", x: 476, y: 296, pill: "Sampling artifact · Non-causal", trap: true, kind: "collider", desc: "Repeated blood draws push recorded 48-hour minima lower by sampling frequency without harming underlying tissue." },
-    { id: "hapri", label: "Pressure injury", x: 584, y: 118, pill: "Clinical outcome target", trap: false, kind: "outcome", desc: "Post-window injury risk evaluated on upstream causes after propagating bedside actions through the causal graph." }
+    { id: "u_dist", label: "Cash-flow fragility (U)", x: 88, y: 204, pill: "Unmeasured common cause", trap: false, kind: "latent", desc: "Latent household or business cash-flow strain raises revolving utilization, drains liquid reserves, triggers rate-shopping inquiries and low-balance alerts, and directly elevates default risk." },
+    { id: "budget", label: "Paydown & reserve", x: 276, y: 78, pill: "Causal lever · Shared setup", trap: false, kind: "lever", desc: "Automated monthly principal paydown and emergency-reserve transfers share one household budget setup cost, lowering revolving utilization and building liquid cushion." },
+    { id: "hours", label: "Extra work hours", x: 276, y: 144, pill: "Causal lever · Rising effort", trap: false, kind: "lever", desc: "Verified overtime or secondary shift hours lower utilization and add liquid cushion, with steeper convex effort as weekly hours climb." },
+    { id: "age", label: "Credit-file age", x: 276, y: 232, pill: "Causal factor · Calendar-locked", trap: false, kind: "locked", desc: "Age of the oldest credit line has a direct causal path to repayment stability, yet calendar history cannot be lengthened during underwriting review." },
+    { id: "proxy", label: "Inquiries & alerts", x: 276, y: 306, pill: "Recording count · Non-causal", trap: true, kind: "proxy", desc: "Twelve-month credit-bureau inquiries and banking-app low-balance alerts reflect cash-flow strain. Inexpensive to mute on paper, with zero causal path to loan default." },
+    { id: "med", label: "Utilization & reserve", x: 462, y: 134, pill: "Causal mediator · Auto-updated", trap: false, kind: "mediator", desc: "Revolving card utilization and liquid reserve months sit between upstream cash-flow actions and default. Locked against direct edits, updated automatically when paydown, transfers or work hours change." },
+    { id: "def", label: "12m loan default", x: 578, y: 212, pill: "Underwriting outcome target", trap: false, kind: "outcome", desc: "Twelve-month loan default risk evaluated on upstream causal ancestors after propagating borrower cash-flow plans through the mediator equations." }
   ];
 
   const edges = [
-    { u: "u_sev", v: "mob", type: "conf", ctrls: [[130, 92], [175, 92]] },
-    { u: "u_sev", v: "nutr", type: "conf", ctrls: null },
-    { u: "u_sev", v: "tol", type: "conf", ctrls: [[195, 194], [355, 194]] },
-    { u: "u_sev", v: "labs", type: "proxy", ctrls: [[130, 296], [175, 296]] },
-    { u: "u_sev", v: "ext", type: "conf", ctrls: [[84, 362], [370, 362]] },
-    { u: "u_sev", v: "hapri", type: "conf", ctrls: [[84, 10], [480, 10]] },
-    { u: "mob", v: "tol", type: "causal", ctrls: null },
-    { u: "mob", v: "hapri", type: "causal", ctrls: [[410, 74], [495, 86]] },
-    { u: "nutr", v: "tol", type: "causal", ctrls: null },
-    { u: "bmi", v: "tol", type: "causal", ctrls: null },
-    { u: "bmi", v: "hapri", type: "causal", ctrls: [[445, 232], [555, 208]] },
-    { u: "tol", v: "hapri", type: "causal", ctrls: null },
-    { u: "labs", v: "ext", type: "proxy", ctrls: null }
+    { u: "u_dist", v: "med", type: "conf", ctrls: [[210, 190], [345, 184]] },
+    { u: "u_dist", v: "def", type: "conf", ctrls: [[185, 268], [468, 268]] },
+    { u: "u_dist", v: "proxy", type: "proxy", ctrls: [[132, 298], [176, 306]] },
+    { u: "budget", v: "med", type: "causal", ctrls: null },
+    { u: "budget", v: "def", type: "causal", ctrls: [[430, 56], [545, 96]] },
+    { u: "hours", v: "med", type: "causal", ctrls: null },
+    { u: "med", v: "def", type: "causal", ctrls: null },
+    { u: "age", v: "def", type: "causal", ctrls: null }
   ];
 
   const defs = svgEl("defs");
@@ -475,7 +476,7 @@ function initElasticSheet() {
   if (urlState.has("bud")) clampSlider(budgetSlider, urlState.get("bud"));
   if (urlState.has("scm") && scmCheck) scmCheck.checked = urlState.get("scm") !== "0";
 
-  wireSlider(stiffSlider, document.getElementById("val-sheet-stiff"), (v) => v.toFixed(2), "nutrition stiffness");
+  wireSlider(stiffSlider, document.getElementById("val-sheet-stiff"), (v) => v.toFixed(2), "overtime stiffness");
   wireSlider(budgetSlider, document.getElementById("val-sheet-budget"), (v) => v.toFixed(2), "effort units");
 
   const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -486,12 +487,12 @@ function initElasticSheet() {
   const proxyEffort = 0.55;
   const needCausalDrop = 0.21;
 
-  // Four ICU candidate journeys for Bed 04, all at exact ruler distance 1.000 from x = (0, 0)
+  // Four credit-recourse candidate routes for File 04, all at exact ruler distance 1.000 from x = (0, 0)
   const CANDIDATES = [
-    { id: "T", u: 0.97, v: 0.243, title: "T · Turning-led care", color: "#075d65", labelDx: 12, labelDy: 15, anchor: "start" },
-    { id: "DT", u: 0.80, v: 0.60, title: "D+T · Diet + turning", color: "#1f7a46", labelDx: 12, labelDy: -9, anchor: "start" },
-    { id: "N", u: 0.18, v: 0.984, title: "N · Nutrition-heavy care", color: "#8a6d3b", labelDx: 12, labelDy: -8, anchor: "start" },
-    { id: "S", u: 0.00, v: -1.00, title: "S · Fewer blood draws", color: "#a83a10", labelDx: 14, labelDy: 4, anchor: "start" }
+    { id: "P", u: 0.97, v: 0.243, title: "P · Paydown-led plan", color: "#075d65", labelDx: 12, labelDy: 15, anchor: "start" },
+    { id: "PR", u: 0.80, v: 0.60, title: "P+R · Paydown + reserve", color: "#1f7a46", labelDx: 12, labelDy: -9, anchor: "start" },
+    { id: "H", u: 0.18, v: 0.984, title: "H · Overtime-heavy plan", color: "#8a6d3b", labelDx: 12, labelDy: -8, anchor: "start" },
+    { id: "S", u: 0.00, v: -1.00, title: "S · Fewer alerts & inquiries", color: "#a83a10", labelDx: 14, labelDy: 4, anchor: "start" }
   ];
 
   let warpAlpha = viewMode === "warped" ? 1.0 : 0.0;
@@ -508,7 +509,16 @@ function initElasticSheet() {
 
   let puckU = CANDIDATES[0].u;
   let puckV = CANDIDATES[0].v;
-  let initialPreset = "T";
+  let initialPreset = "P";
+  const rawPreset = urlState.get("preset");
+  if (rawPreset) {
+    const matchedPreset = CANDIDATES.find((c) => c.id === rawPreset);
+    if (matchedPreset) {
+      puckU = matchedPreset.u;
+      puckV = matchedPreset.v;
+      initialPreset = matchedPreset.id;
+    }
+  }
   if (urlState.has("pu") && urlState.has("pv")) {
     const rawPU = Number(urlState.get("pu"));
     const rawPV = Number(urlState.get("pv"));
@@ -569,8 +579,8 @@ function initElasticSheet() {
     return { x: baseX + pullX, y: baseY + pullY };
   };
 
-  // Causal drop coefficients: when mediator propagation is off, nutrition's mediated path (aV) vanishes
-  // and turning retains only its direct mechanical-offloading component (0.125 vs 0.180)
+  // Causal drop coefficients: when mediator propagation is off, overtime/reserve's mediated path (aV) vanishes
+  // and paydown retains only its direct principal-reduction component (0.125 vs 0.180)
   const causalWeights = (medAlpha) => ({
     aU: 0.125 + 0.055 * medAlpha,
     aV: 0.20 * medAlpha
@@ -587,7 +597,7 @@ function initElasticSheet() {
         isMirage: false,
         clearsCausal: false,
         withinBudget: true,
-        verdict: "At baseline stay x (flagged)"
+        verdict: "At baseline File 04 x (flagged)"
       };
     }
     const posU = Math.max(0, u);
@@ -604,17 +614,17 @@ function initElasticSheet() {
     const isMirage = v < 0 && obsMirageDrop >= needCausalDrop && !clearsCausal;
     const withinBudget = effort <= bud && !usesNonCausal;
 
-    let verdict = medAlpha < 0.5 && posV > 0.15 ? "Mediator fixed: nutrition path blocked" : "Still in flagged region Y";
+    let verdict = medAlpha < 0.5 && posV > 0.15 ? "Mediators fixed: indirect relief blocked" : "Still in flagged region Y";
     if (isMirage) {
       verdict = causalDrop < 0.005 ? "Score shortcut only (0.0 pp true safety)" : "Score crosses; true drop short of Y'";
     } else if (usesNonCausal) {
-      verdict = "Alters non-causal blood-draw count";
+      verdict = "Alters non-causal inquiry/alert count";
     } else if (clearsCausal && withinBudget) {
       verdict = "Walkable causal route into Y'";
     } else if (clearsCausal && !withinBudget) {
-      verdict = "Reaches Y', exceeds shift budget";
+      verdict = "Reaches Y', exceeds monthly budget";
     } else if (effort > bud) {
-      verdict = "Exceeds shift budget";
+      verdict = "Exceeds monthly budget";
     }
     return { ruler, effort, causalDrop, usesNonCausal, isMirage, clearsCausal, withinBudget, verdict };
   };
@@ -683,12 +693,12 @@ function initElasticSheet() {
     "stroke-linejoin": "round"
   };
   const safeLabel = svgEl("text", { "font-family": "Libre Caslon Display, serif", "font-size": "17", fill: "#1f7a46", ...haloAttrs }, "Safer causal region (Y')");
-  const mirageLabel = svgEl("text", { "font-family": "DM Sans, sans-serif", "font-size": "11.5", fill: "#a83a10", ...haloAttrs }, "Score-only shortcut zone (fewer blood draws)");
+  const mirageLabel = svgEl("text", { "font-family": "DM Sans, sans-serif", "font-size": "11.5", fill: "#a83a10", ...haloAttrs }, "Score-only shortcut zone (fewer alerts & inquiries)");
   const rulerRingLabel = svgEl("text", { "font-family": "DM Sans, sans-serif", "font-size": "11", fill: "#656c68", ...haloAttrs }, "1.0-unit feature circle");
-  const budgetRingLabel = svgEl("text", { "font-family": "DM Sans, sans-serif", "font-size": "11.5", "font-weight": "600", fill: "#075d65", ...haloAttrs }, "Shift-effort limit");
+  const budgetRingLabel = svgEl("text", { "font-family": "DM Sans, sans-serif", "font-size": "11.5", "font-weight": "600", fill: "#075d65", ...haloAttrs }, "Monthly effort limit");
   stageG.append(safeLabel, mirageLabel, rulerRingLabel, budgetRingLabel);
 
-  const markerById = { T: "url(#el-arr-teal)", DT: "url(#el-arr-green)", N: "url(#el-arr-gold)", S: "url(#el-arr-rust)" };
+  const markerById = { P: "url(#el-arr-teal)", PR: "url(#el-arr-green)", H: "url(#el-arr-gold)", S: "url(#el-arr-rust)" };
   const candidateEls = CANDIDATES.map((c) => {
     const ray = svgEl("line", {
       stroke: c.color,
@@ -724,14 +734,14 @@ function initElasticSheet() {
   const pointerGuideLine = svgEl("line", { stroke: "#8a6d3b", "stroke-width": "1.1", "stroke-dasharray": "3,3", opacity: "0" });
   const springCoilPath = svgEl("path", { fill: "none", stroke: "#075d65", "stroke-width": "2.1", "stroke-linejoin": "round" });
   const originDot = svgEl("circle", { r: "5.5", fill: "#242a29" });
-  const originLabel = svgEl("text", { "font-family": "DM Sans, sans-serif", "font-size": "12", "font-weight": "600", fill: "#242a29", "text-anchor": "end", ...haloAttrs }, "Bed 04 stay (x)");
+  const originLabel = svgEl("text", { "font-family": "DM Sans, sans-serif", "font-size": "12", "font-weight": "600", fill: "#242a29", "text-anchor": "end", ...haloAttrs }, "File 04 (x)");
 
   const puckGroup = svgEl("g", {
     id: "puck-handle",
     class: "drag-handle",
     tabindex: "0",
     role: "button",
-    "aria-label": "Patient state puck handle. Drag, press Enter to cycle routes, or use arrow keys to move across the elastic surface."
+    "aria-label": "Applicant file puck handle. Drag, press Enter to cycle routes, or use arrow keys to move across the elastic surface."
   });
   const puckHalo = svgEl("circle", { r: "16", fill: "rgba(7, 93, 101, 0.12)", class: "puck-ring" });
   const puckCore = svgEl("circle", { r: "9.5", fill: "#075d65", stroke: "#ffffff", "stroke-width": "2.2" });
@@ -742,8 +752,8 @@ function initElasticSheet() {
   svg.appendChild(stageG);
 
   svg.appendChild(svgEl("rect", { x: 54, y: 18, width: 744, height: 392, fill: "none", stroke: "#dcded5", "stroke-width": "1" }));
-  svg.appendChild(svgEl("text", { x: 426, y: 428, "text-anchor": "middle", "font-family": "DM Sans, sans-serif", "font-size": "12", fill: "#656c68" }, "Assisted mobility & two-hour turning \u2192"));
-  svg.appendChild(svgEl("text", { x: 20, y: 214, "text-anchor": "middle", "font-family": "DM Sans, sans-serif", "font-size": "12", fill: "#656c68", transform: "rotate(-90 20 214)" }, "\u2190 Fewer blood draws (recording only) | More enteral nutrition \u2192"));
+  svg.appendChild(svgEl("text", { x: 426, y: 428, "text-anchor": "middle", "font-family": "DM Sans, sans-serif", "font-size": "12", fill: "#656c68" }, "Automated principal paydown & shared budget reserve \u2192"));
+  svg.appendChild(svgEl("text", { x: 20, y: 214, "text-anchor": "middle", "font-family": "DM Sans, sans-serif", "font-size": "12", fill: "#656c68", transform: "rotate(-90 20 214)" }, "\u2190 Fewer alerts & inquiries (recording only) | Extra work hours \u2192"));
 
   const buildSpringPath = (x0, y0, x1, y1) => {
     const dx = x1 - x0;
@@ -782,15 +792,17 @@ function initElasticSheet() {
   };
 
   const syncSheetUrl = (immediate = false) => {
-    const isDefaultPuck = Math.hypot(goalU - CANDIDATES[0].u, goalV - CANDIDATES[0].v) < 0.02;
+    const matched = CANDIDATES.find((c) => Math.hypot(goalU - c.u, goalV - c.v) < 0.02);
+    const isDefaultPuck = matched?.id === "P";
     scheduleUrlSync(
       {
         view: viewMode === "flat" ? null : viewMode,
         stiff: Math.abs(c2 - 3.4) < 1e-3 ? null : c2.toFixed(2),
         bud: Math.abs(budget - 3.2) < 1e-3 ? null : budget.toFixed(2),
         scm: useScm ? null : "0",
-        pu: isDefaultPuck ? null : goalU.toFixed(2),
-        pv: isDefaultPuck ? null : goalV.toFixed(2)
+        preset: matched && !isDefaultPuck ? matched.id : null,
+        pu: matched ? null : goalU.toFixed(2),
+        pv: matched ? null : goalV.toFixed(2)
       },
       immediate
     );
@@ -889,7 +901,7 @@ function initElasticSheet() {
     budgetRingLabel.textContent =
       viewMode === "warped"
         ? `Equal-effort isochrone (B = ${budget.toFixed(2)})`
-        : `Shift-effort limit (B = ${budget.toFixed(2)})`;
+        : `Monthly effort limit (B = ${budget.toFixed(2)})`;
 
     // 5. DiCE 1.00-unit ruler circle
     const dicePts = [];
@@ -952,7 +964,7 @@ function initElasticSheet() {
 
     elRuler.textContent = `${st.ruler.toFixed(2)} map units`;
     elEffort.textContent = st.usesNonCausal
-      ? `${st.effort.toFixed(2)} chart edit (excluded)`
+      ? `${st.effort.toFixed(2)} file edit (excluded)`
       : `${st.effort.toFixed(2)} / ${budget.toFixed(2)} budget`;
     const pct = st.usesNonCausal ? 100 : Math.min(100, (st.effort / budget) * 100);
     elBar.style.inlineSize = `${pct.toFixed(1)}%`;
@@ -1202,7 +1214,7 @@ function initElasticSheet() {
         setActivePreset(null);
         syncSheetUrl();
         wakePhysics();
-        announceState("Reset puck to baseline stay x");
+        announceState("Reset puck to baseline File 04 x");
       }
       return;
     }
@@ -1297,7 +1309,7 @@ function initModelDependenceLab(data) {
 
   const buttons = Array.from(document.querySelectorAll("button[data-md-ray]"));
   const slSwatch = document.getElementById("sl-swatch");
-  const tau = Number(data.meta?.threshold_tau || 0.312);
+  const tau = Number(data.meta?.threshold_tau || 0.3562);
   const ESS_FLOOR = Number(data.meta?.min_overlap_ess ?? 15);
 
   const rawRay = urlState.get("ray");
@@ -1325,7 +1337,7 @@ function initModelDependenceLab(data) {
     const padL = 58, padR = 34, padT = 30, padB = 46;
     const pw = W - padL - padR;
     const ph = H - padT - padB;
-    const yMax = 0.85;
+    const yMax = 0.94;
     const xAt = (i) => padL + (i / (steps.length - 1)) * pw;
     const yAt = (p) => padT + ph - (Math.min(yMax, Math.max(0, p)) / yMax) * ph;
 
@@ -1372,17 +1384,17 @@ function initModelDependenceLab(data) {
       svgEl(
         "text",
         {
-          x: W - padR - 4,
-          y: yAt(tau) - 11,
-          "text-anchor": "end",
+          x: padL + 8,
+          y: yAt(tau) - 7,
+          "text-anchor": "start",
           "font-size": "10.5",
           fill: "#242a29",
           "paint-order": "stroke",
-          stroke: "rgba(255, 255, 255, 0.9)",
+          stroke: "rgba(255, 255, 255, 0.92)",
           "stroke-width": "3.5",
           "stroke-linejoin": "round"
         },
-        `Alert threshold (${(tau * 100).toFixed(1)}% risk)`
+        `Underwriting cutoff (${(tau * 100).toFixed(1)}% risk)`
       )
     );
 
@@ -1438,10 +1450,11 @@ function initModelDependenceLab(data) {
     const maxL = Math.max(...learnerEnds);
     const spreadPP = (maxL - minL) * 100;
     const meetsEss = essEnd >= ESS_FLOOR;
+    const clearsUpper = upperEnd <= tau;
 
     // Direct visual callout badge on the chart
     const essFormatted = essEnd >= 10 ? essEnd.toFixed(0) : essEnd.toFixed(1);
-    const badgeText = `${essFormatted} comparable stays · ${nLearners} models span ${spreadPP.toFixed(spreadPP < 5 ? 1 : 0)} pp`;
+    const badgeText = `${essFormatted} comparable files · ${nLearners} models span ${spreadPP.toFixed(spreadPP < 5 ? 1 : 0)} pp`;
     svg.appendChild(
       svgEl(
         "text",
@@ -1452,7 +1465,7 @@ function initModelDependenceLab(data) {
           "font-family": "DM Sans, sans-serif",
           "font-size": "11.5",
           "font-weight": "600",
-          fill: meetsEss ? "#075d65" : "#a83a10"
+          fill: clearsUpper ? "#075d65" : "#a83a10"
         },
         badgeText
       )
@@ -1460,20 +1473,24 @@ function initModelDependenceLab(data) {
 
     svg.appendChild(svgEl("line", { x1: padL, y1: padT + ph, x2: W - padR, y2: padT + ph, stroke: "#242a29", "stroke-width": "1.2" }));
     svg.appendChild(svgEl("line", { x1: padL, y1: padT, x2: padL, y2: padT + ph, stroke: "#242a29", "stroke-width": "1.2" }));
-    svg.appendChild(svgEl("text", { x: padL + pw / 2, y: H - 6, "text-anchor": "middle", "font-size": "11.5", fill: "#656c68" }, "Step along proposed change (from Bed 04 observed chart at left to full proposal at right)"));
-    svg.appendChild(svgEl("text", { x: 16, y: padT + ph / 2, "text-anchor": "middle", "font-size": "11.5", fill: "#656c68", transform: `rotate(-90 16 ${padT + ph / 2})` }, "Predicted injury risk"));
+    svg.appendChild(svgEl("text", { x: padL + pw / 2, y: H - 6, "text-anchor": "middle", "font-size": "11.5", fill: "#656c68" }, "Step along proposed change (from File 04 observed profile at left to full proposal at right)"));
+    svg.appendChild(svgEl("text", { x: 16, y: padT + ph / 2, "text-anchor": "middle", "font-size": "11.5", fill: "#656c68", transform: `rotate(-90 16 ${padT + ph / 2})` }, "Predicted 12m default risk"));
 
-    const clearsUpper = upperEnd <= tau;
-    const where = which === "capre" ? "At the supported care plan" : "At the full-chart blood-draw shortcut";
+    const where = which === "capre" ? "Along the supported repayment plan" : "Along the full-file alert and inquiry shortcut";
     const obsEl = document.getElementById("md-observation");
     if (!obsEl) return;
 
-    if (meetsEss && clearsUpper) {
-      obsEl.textContent = `${where}, the ${nLearners} learners span ${(minL * 100).toFixed(1)}% to ${(maxL * 100).toFixed(1)}% risk (ensemble ${(meanEnd * 100).toFixed(1)}%, caution-adjusted bound ${(upperEnd * 100).toFixed(1)}% vs. ${(tau * 100).toFixed(1)}% alert), supported by ${essFormatted} comparable historical stays (above the ${ESS_FLOOR}-stay floor).`;
-    } else if (!meetsEss) {
-      obsEl.textContent = `${where}, the ${nLearners} learners diverge from ${(minL * 100).toFixed(1)}% to ${(maxL * 100).toFixed(1)}% risk because only ${essFormatted} comparable stays exist in the cohort (below the ${ESS_FLOOR}-stay floor); the caution-adjusted bound (${(upperEnd * 100).toFixed(1)}%) ${clearsUpper ? "clears" : "exceeds"} the ${(tau * 100).toFixed(1)}% alert.`;
+    if (which === "capre") {
+      const clearIdx = ray.mean_risk.findIndex((mVal, i) => mVal + lam * ray.sigma_md[i] <= tau);
+      const clearNote =
+        clearIdx >= 0
+          ? `clearing the ${(tau * 100).toFixed(1)}% cutoff by the ${Math.round(steps[clearIdx] * 100)}% step (${ray.ess[clearIdx].toFixed(1)} comparable files)`
+          : `approaching the ${(tau * 100).toFixed(1)}% cutoff`;
+      obsEl.textContent = `${where}, the ${nLearners} learners stay tightly aligned (${(minL * 100).toFixed(1)}% to ${(maxL * 100).toFixed(1)}% at 100%, ensemble ${(meanEnd * 100).toFixed(1)}%, caution bound ${(upperEnd * 100).toFixed(1)}%), ${clearNote} before local density tapers to ${essFormatted} files at the outer end.`;
+    } else if (!clearsUpper) {
+      obsEl.textContent = `${where}, the ${nLearners} learners fan apart across ${spreadPP.toFixed(0)} percentage points (${(minL * 100).toFixed(1)}% on boosted trees vs. ${(maxL * 100).toFixed(1)}% on logistic regression, with ${essFormatted} kernel-weighted files); the caution-adjusted bound (${(upperEnd * 100).toFixed(1)}%) stays above the ${(tau * 100).toFixed(1)}% cutoff.`;
     } else {
-      obsEl.textContent = `${where}, the ${nLearners} learners span ${(minL * 100).toFixed(1)}% to ${(maxL * 100).toFixed(1)}% risk with ${essFormatted} comparable stays, while the caution-adjusted bound (${(upperEnd * 100).toFixed(1)}%) remains above the ${(tau * 100).toFixed(1)}% alert.`;
+      obsEl.textContent = `${where}, the ${nLearners} learners still span ${spreadPP.toFixed(0)} percentage points (${(minL * 100).toFixed(1)}% to ${(maxL * 100).toFixed(1)}%, with ${essFormatted} kernel-weighted files); only at low caution (${lam.toFixed(2)}) does the upper bound (${(upperEnd * 100).toFixed(1)}%) dip below the ${(tau * 100).toFixed(1)}% cutoff.`;
     }
   };
 

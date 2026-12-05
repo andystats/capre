@@ -10,7 +10,7 @@ run_capre_exercise <- function(seed = design$seed, proxy_cost = 0.08, gamma_u = 
                                price_noise_sd = 0, lambda_md = 0.5) {
   frozen <- seed == design$seed && gamma_u == 1
   if (frozen) {
-    cohort <- read.csv(file.path(data_dir, "icu-ward-cohort.csv"))
+    cohort <- read.csv(file.path(data_dir, "credit-underwriting-cohort.csv"))
   } else {
     scenario <- simulate_workshop(seed, gamma_u)
     cohort <- scenario$cohort
@@ -22,8 +22,8 @@ run_capre_exercise <- function(seed = design$seed, proxy_cost = 0.08, gamma_u = 
 }
 
 # 1. Inspect the held-out IDs and compare the full and ancestor feature sets.
-# 2. Try proxy_cost = 0.8. Which selected actions change under cost-only search?
-# 3. Try price_noise_sd = 0.35. Compare estimated and true turn-bundle costs.
-# 4. Try lambda_md = 0 and lambda_md = 1. Inspect disagreement and overlap for one stay.
+# 2. Try proxy_cost = 2.40. Which selected actions change under cost-only search?
+# 3. Try price_noise_sd = 0.35. Compare estimated and true budget-bundle costs.
+# 4. Try lambda_md = 0 and lambda_md = 1. Inspect disagreement and overlap for one applicant.
 # 5. Try gamma_u = 0 and gamma_u = 1 at the same seed. Compare each run to its own key.
 if (sys.nframe() == 0L) print(run_capre_exercise()$summary, row.names = FALSE)

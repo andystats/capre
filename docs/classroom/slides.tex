@@ -22,7 +22,7 @@
 \newcommand{\emphteal}[1]{{\color{teal}\bfseries #1}}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \renewcommand{\arraystretch}{1.23}
-\hypersetup{pdftitle={CAPRE for the Classroom},pdfsubject={A workshop on causal recourse},pdfauthor={CAPRE for the Classroom}}
+\hypersetup{pdftitle={CAPRE for the Classroom},pdfsubject={A workshop on causal recourse in credit underwriting},pdfauthor={CAPRE for the Classroom}}
 \pdfinfoomitdate=1 \pdftrailerid{} \pdfsuppressptexinfo=15
 \begin{document}
 
@@ -30,50 +30,50 @@
 \vspace*{0pt}
 {\fontsize{21}{26}\selectfont\color{teal}CAPRE for the Classroom\par}
 \vspace{.33in}
-{\fontsize{45}{51}\selectfont\bfseries Can a lower risk score\\buy a better outcome?\par}
+{\fontsize{45}{51}\selectfont\bfseries Can a lower risk score\\buy a safer loan?\par}
 \vspace{.38in}
-\bodytext Two proposals for one simulated ICU stay
+\bodytext Two proposals for one simulated loan applicant
 \gap
 \quiet{A 60--75 minute workshop in R or Python}
-\note{Start the 75-minute clock. Ask learners to name a change that might lower a prediction without helping the patient. Use the 60-minute option in the guide for a shorter class.}
+\note{Start the 75-minute clock. Ask learners to name an edit that lowers a credit risk score without improving repayment capacity. Use the 60-minute option in the guide for a shorter class.}
 \end{frame}
 
-\begin{frame}{The ward flags ICU-0486}
+\begin{frame}{Underwriting flags APP-0486}
 \bodytext
-\begin{tabular}{@{}lr@{\hspace{.58in}}lr@{}}
-\toprule Mobility score & 2 of 4 & Laboratory count & 44\\
-Scheduled turns completed & 40\% & Lactate count & 5\\ \bottomrule
+\begin{tabular}{@{}lr@{\hspace{.56in}}lr@{}}
+\toprule Monthly auto paydown & 125 USD & Hard inquiries (12m) & 9\\
+Monthly reserve transfer & 50 USD & Overdraft alerts (12m) & 5\\ \bottomrule
 \end{tabular}
 \gap
-One proposal cuts 12 lab tests and 3 lactate tests from the counts.
-Another raises mobility to 3 and turn completion to 80\%.
+One proposal trims 5 hard inquiries and 3 overdraft alerts from the record.
+Another raises paydown to 325 USD and reserve transfers to 275 USD.
 \gap
-\emphteal{Which change could alter injury risk for this stay?}
-\note{Minutes 0 to 8. Explain HAPrI, hospital-acquired pressure injury. The endpoint is simulated. Ask partners to commit to a prediction before seeing the graph.}
+\emphteal{Which change could alter 12-month default risk for this applicant?}
+\note{Minutes 0 to 8. Explain the binary 12-month loan default outcome. The cohort is simulated. Ask partners to commit to a prediction before seeing the causal graph.}
 \end{frame}
 
-\begin{frame}{Why a count can predict injury}
+\begin{frame}{Why bureau counts predict default}
 \bodytext
 \includegraphics[width=.97\linewidth]{figures/proxy-paths.pdf}
 \gap
-Severity helps determine who gets tested. It also changes injury risk.
-Follow the arrows out of the surveillance count.
+Cash-flow distress drives rate-shopping inquiries, alerts, and default risk.
+Follow the arrows out of the bureau and app counts.
 \quiet{Selected paths in the simulator. The dashed node is hidden from both fits.}
-\note{Minutes 8 to 14. No arrow leaves the counts. Ask learners to trace the common cause. The complete design adds mobility, BMI, albumin and nutrition.}
+\note{Minutes 8 to 14. No arrow leaves the inquiry or alert counts. Ask learners to trace the common cause. The complete design adds credit history and a direct paydown-to-default edge.}
 \end{frame}
 
-\begin{frame}{The Diagnostic-Proxy Goodhart Trap}
+\begin{frame}{The Bureau-Proxy Goodhart Trap}
 \bodytext
-In this ward, frequent testing can signal severe illness. Editing the count to
-resemble a less ill stay can push an observational score below 0.45.
+Frequent inquiries and low-balance alerts track cash-flow strain. Editing those
+counts to resemble a liquid household can push a flat score below 0.45.
 \gap
-The unit-level contrast holds the patient's severity and other causes of injury fixed.
+The unit-level contrast holds latent distress and financial balances fixed.
 \[
  P(Y=1\mid \mathrm{do}(\mathrm{proxy\ cut}),u,e)
  = P(Y=1\mid u,e).
 \]
-\quiet{Here \(u,e\) hold the stay's baseline state and physiological disturbances fixed.}
-\note{Minutes 14 to 20. Ask what would have to be added to the graph for a test to affect the outcome, such as a result that changes treatment.}
+\quiet{Here \(u,e\) hold the applicant's latent distress and structural disturbances fixed.}
+\note{Minutes 14 to 20. Ask what mechanism would have to exist in the graph for an inquiry count itself to alter default, such as inquiry-triggered pricing surcharges.}
 \end{frame}
 
 \begin{frame}{What the four searches allow}
@@ -81,42 +81,42 @@ The unit-level contrast holds the patient's severity and other causes of injury 
 \begin{tabularx}{\linewidth}{@{}lY@{}}
 \toprule \textbf{Mode} & \textbf{Rule for a proposed edit}\\ \midrule
 Flat, unpriced & Score any edited input using standardized distance.\\
-Flat, priced & Apply effort prices and lock BMI and physiology.\\
-Flat, locked, priced & Also exclude both surveillance counts.\\
-Causal, priced & Also propagate the action to its descendants.\\ \bottomrule
+Flat, priced & Apply effort prices and lock history and balances.\\
+Flat, locked, priced & Also exclude inquiries and overdraft alerts.\\
+Causal, priced & Also propagate cash-flow actions to mediators.\\ \bottomrule
 \end{tabularx}
 \gap
 \quiet{The first two score eight measured features. The last two score the six observed ancestors.}
-\note{Minutes 20 to 26. Ask which columns can be predictors while locked against direct intervention. BMI, serum albumin and tissue tolerance are examples.}
+\note{Minutes 20 to 26. Ask which columns enter prediction while locked against direct edits: credit-history years, revolving utilization, and reserve cushion.}
 \end{frame}
 
 \begin{frame}{A locked mediator can respond}
 \bodytext
-Turning changes tissue tolerance in the simulator. Holding tolerance fixed during
-a flat search removes that part of the predicted response.
+Paydown and savings transfers alter revolving utilization and reserve cushion.
+Holding those balances fixed during a flat search starves the predicted response.
 \gap
 \[
  e_i=M_i-g(P_i),\qquad M'_i=g(P'_i)+e_i .
 \]
 \gap
-Keep the stay's residual. Change the parent values. Calculate the new tissue
-state and score it with the six-feature model.
-\note{Minutes 26 to 32. The fitted structural equations use training rows and observed parents. Hidden causes can still separate the projected and unit-level responses.}
+Keep the applicant's residual. Update parent levers. Recompute utilization and
+cushion and score the profile with the six-ancestor model.
+\note{Minutes 26 to 32. In this cohort flat locked search finds zero flips because frozen utilization and cushion mask the cash-flow improvement.}
 \end{frame}
 
-\begin{frame}{What does one team visit cost?}
+\begin{frame}{What does one budget session cost?}
 \bodytext
-For ICU-0486, the team increases mobility from 2 to 3 and turning from 40\% to 80\%.
+For APP-0486, counseling raises paydown to 325 USD and savings to 275 USD.
 \gap
 \begin{tabular}{@{}lr@{}}
-\toprule Variable effort for both changes & 2.453\\
-Shared setup for one visit & 0.450\\ \midrule
-\textbf{Joint visit} & \textbf{2.903}\\
-Two separately initiated visits & 3.353\\ \bottomrule
+\toprule Variable effort for both transfers & 2.863\\
+Shared setup for one banking session & 0.450\\ \midrule
+\textbf{Joint budget session} & \textbf{3.313}\\
+Two separately initiated sessions & 3.763\\ \bottomrule
 \end{tabular}
 \gap
-\quiet{The three-unit budget covers the joint visit. Prices use training-set standard deviations.}
-\note{Minutes 32 to 37. Have the class recover the second setup by subtraction. Prices are simulated staff-effort units.}
+\quiet{The 3.5-unit budget covers the joint session. Prices use training-set standard deviations.}
+\note{Minutes 32 to 37. Have the class recover the second 0.450 setup by subtraction. Effort units represent standardized household adjustment disutility.}
 \end{frame}
 
 \begin{frame}{The effort-equalizing coordinate warp}
@@ -128,16 +128,16 @@ Let \(\delta_j\) be the change in training SDs. Pick the slope for its direction
 \]
 \gap
 After paying setup \(K\), a bundle fits when its squared radius is at most
-\(B-K\). A steeper slope makes the same physical change travel farther
+\(B-K\). A steeper slope makes the same dollar change travel farther
 in effort coordinates.
-\quiet{Compare the two coordinates for ICU-0486 in exercise 3.}
-\note{Minutes 37 to 42. Directions and bounds still restrict the ball. The geometry applies within a fixed collection of active workflows.}
+\quiet{Compare the two coordinates for APP-0486 in exercise 3.}
+\note{Minutes 37 to 42. Monotonicity rules forbid downward edits on paydown, savings transfers, and extra work hours.}
 \end{frame}
 
 \begin{frame}{When fitted learners disagree}
 \bodytext
 King and Zeng (2006) show why distant counterfactuals give modeling choices more
-influence. CAPRE compares fitted learners at a proposed state.
+influence. CAPRE compares fitted learners at a proposed profile.
 \[
  \hat p_{\mathrm{SL}}+\lambda_{\mathrm{MD}}\sigma_{\mathrm{MD}}\leq 0.45
 \]
@@ -145,12 +145,12 @@ influence. CAPRE compares fitted learners at a proposed state.
 At mean 0.42 and spread 0.08, a penalty of 0.5 gives \emphteal{0.46}.
 Would the proposal pass at zero penalty?
 \quiet{The spread combines stack and uniform weights. It has no confidence-level interpretation.}
-\note{Minutes 42 to 47. Attribute the extreme-counterfactual argument to King and Zeng. The stack dispersion is CAPRE's implementation. The full citation is in the guide.}
+\note{Minutes 42 to 47. Attribute the extreme-counterfactual argument to King and Zeng. The blended dispersion is CAPRE's sensitivity penalty.}
 \end{frame}
 
-\begin{frame}{How many stays support this profile?}
+\begin{frame}{How many files support this profile?}
 \bodytext
-Nearby training stays receive more kernel weight. Kish effective sample size
+Nearby training applicants receive more kernel weight. Kish effective sample size
 describes how concentrated those weights are.
 \[
  \mathrm{ESS}=\frac{(\sum_i a_i)^2}{\sum_i a_i^2}
@@ -159,7 +159,7 @@ describes how concentrated those weights are.
 Four equal weights give \emphteal{4}. Weights \(0.7, 0.1, 0.1, 0.1\) give
 \emphteal{1.92}. What happens if every weight is divided by ten?
 \quiet{Read ESS beside model spread. Both measures depend on the feature space.}
-\note{Minutes 47 to 52. Absolute scaling cancels. A distant point can still give similar relative weights. Avoid interpreting ESS as a proof of positivity.}
+\note{Minutes 47 to 52. Common scaling cancels. Avoid interpreting high ESS as proof of unconfoundedness.}
 \end{frame}
 
 \begin{frame}{At the keyboard}
@@ -169,37 +169,37 @@ Four equal weights give \emphteal{4}. Weights \(0.7, 0.1, 0.1, 0.1\) give
 \textbf{Python} & Open \texttt{student\_workshop.ipynb}.\\ \bottomrule
 \end{tabularx}
 \gap
-Find the six flags. Compare the actions under two proxy prices. Reconstruct the
-joint visit price. Stress-test the propagated profile and record its ESS.
+Find the six flagged files. Compare cost-only actions at two proxy prices.
+Reconstruct the joint session cost. Stress-test reserve cushion and check ESS.
 \gap
 \emphteal{Save one proposed action and its predicted risk before opening the key.}
-\note{Minutes 52 to 67. Pair an operator with a recorder. If time is short, use ICU-0486 and ICU-0517. Groups may use different learner libraries with the same simulated stays.}
+\note{Minutes 52 to 67. Pair an operator with a recorder. If time is short, compare APP-0486 and APP-0559.}
 \end{frame}
 
 \begin{frame}{The oracle reveal}
 \bodytext
 \begin{tabular}{@{}lrrrr@{}}
-\toprule \textbf{Stay} & \textbf{Factual} & \textbf{Proxy cut} & \textbf{Turning bundle} & \textbf{Cost}\\ \midrule
-ICU-0486 & .566 & .566 & .113 & 2.903\\
-ICU-0515 & .772 & .772 & .408 & 1.934\\
-ICU-0517 & .908 & .908 & .381 & 3.478\\
-ICU-0525 & .845 & .845 & .572 & 1.727\\ \bottomrule
+\toprule \textbf{Applicant} & \textbf{Factual} & \textbf{Proxy cut} & \textbf{Budget bundle} & \textbf{Cost}\\ \midrule
+APP-0486 & .763 & .763 & .054 & 3.313\\
+APP-0517 & .856 & .856 & .100 & 3.236\\
+APP-0556 & .938 & .938 & .079 & 4.286\\
+APP-0559 & .880 & .880 & .075 & 3.730\\ \bottomrule
 \end{tabular}
 \gap
-Who crosses 0.45 within 3.0 effort units? Which stay shows a real risk
-reduction that the team cannot afford?
-\quiet{These are prescribed actions. The audit replays each search proposal separately.}
-\note{Minutes 67 to 72. Reveal the key in exercise 5. ICU-0486 and ICU-0515 meet both conditions. ICU-0517 crosses but is over budget. Omitted here: ICU-0507 starts below threshold (.150), and ICU-0524 remains above cutoff (.894 at cost 3.243).}
+Who crosses 0.45 within 3.5 effort units? Which applicants achieve real risk
+reductions that exceed the household budget cap?
+\quiet{Omitted rows APP-0522 (cost 2.650) and APP-0584 (cost 3.435) also pass within budget.}
+\note{Minutes 67 to 72. Four of six pass the prescribed bundle within 3.5 units. Under optimized search, causal priced achieves 3 of 6 valid recourse flips in both R and Python, while flat priced achieves 0 of 6.}
 \end{frame}
 
-\begin{frame}{What would you tell the ward team?}
+\begin{frame}{What would you tell the credit counselor?}
 \bodytext
-Pick one proposed plan. Give the starting risk, the edited risk and the price.
-Trace the path by which the action could affect injury.
+Pick one proposed plan. Give the starting risk, the edited risk, and the effort cost.
+Trace the financial path by which the action alters default risk.
 \gap
-\emphteal{Which part of that explanation would still need evidence in a real ward?}
+\emphteal{Which part of that recommendation still requires longitudinal evidence?}
 \gap
-\quiet{Exit ticket, two sentences. Include one result from the class run and one assumption about hidden severity, workflow, or support.}
-\note{Minutes 72 to 75. Synthetic experiments provide a unit-level comparator. In an observational ward cohort the oracle is unavailable. Collect one exit ticket per pair.}
+\quiet{Exit ticket, two sentences. Cite one result from your run and one assumption about latent distress, budget adherence, or data support.}
+\note{Minutes 72 to 75. Synthetic experiments provide a unit-level oracle comparator. In observational lending records the oracle is unobserved. Collect one exit ticket per pair.}
 \end{frame}
 \end{document}

@@ -1,10 +1,10 @@
 /* CAPRE intro animation. Self-contained: no libraries, no network.
    Two wireframe sheets over the same floor.
-     x axis: blood tests ordered (fewer to the left)
-     y axis: bedside care (more toward the viewer)
-   The model's score slopes along both axes. The true risk is flat along x:
-   blood tests do not appear in the equation for injury. Both are on screen
-   from the start, so the true risk is seen to hold while the score falls. */
+     x axis: banking-app low-balance alerts (fewer to the left)
+     y axis: principal debt paydown (more toward the viewer)
+   The model's score slopes along both axes. True default risk is flat along x:
+   alert counts do not appear in the structural equation for default. Both are on
+   screen from the start, so true risk is seen to hold while the score falls. */
 (function () {
   "use strict";
   var stage = document.getElementById("intro-stage");
@@ -15,20 +15,20 @@
   var barModel = document.getElementById("bar-model"), barTrue = document.getElementById("bar-true");
   var elCaption = document.getElementById("intro-caption"), elToggle = document.getElementById("intro-toggle");
 
-  /* Bed 04 values from docs/data/worked_cohort.json (P4).
-     Shortcut = flat_priced (lab_count_48h 44 -> 30).
-     Care     = mobility 3 + nutrition 75. */
-  var TAU = 0.312;
-  var BED = { score0: 0.456, true0: 0.428, scoreShort: 0.275, scoreCare: 0.302, trueCare: 0.134 };
+  /* File 04 values from docs/data/worked_cohort.json (F4).
+     Shortcut = flat_priced (overdraft_alerts_12m 10 -> 2).
+     Care     = causal_priced (auto_paydown_usd 76 -> 175). */
+  var TAU = 0.3562;
+  var FILE = { score0: 0.592, true0: 0.598, scoreShort: 0.354, scoreCare: 0.272, trueCare: 0.327 };
   var S = { x: 0.75, y: 0.25 }, A = { x: 0.25, y: 0.25 }, B = { x: 0.75, y: 0.75 };
-  var LOOP = 18, STILL = 9.3, N = 20, HZ = 1.25, UNDER = 0.36;
+  var LOOP = 18, STILL = 9.3, N = 20, HZ = 1.08, UNDER = 0.36;
 
   function sig(v) { return 1 / (1 + Math.exp(-v)); }
-  function fTrue(x, y) { return 0.0722 + 0.4176 * sig(7 * (0.5 - y)); }
+  function fTrue(x, y) { return 0.2700 + 0.3850 * sig(7 * (0.5 - y)); }
   function fModel(x, y) {
     var s = (0.75 - x) / 0.5;
-    var lab = 0.181 * (s + 0.12 * Math.sin(Math.PI * s));
-    return Math.max(0.03, 0.2696 + 0.2188 * sig(7 * (0.5 - y)) - lab);
+    var alertCut = 0.243 * (s + (s >= 0 ? 0.28 : 0.08) * Math.sin(Math.PI * s));
+    return Math.max(0.04, 0.2047 + 0.4546 * sig(7 * (0.5 - y)) - alertCut);
   }
   function clamp(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
   function seg(t, a, b) { return clamp((t - a) / (b - a)); }
@@ -51,7 +51,7 @@
     var narrow = W < 720;
     scale = narrow ? Math.min(W * 0.58, H * 0.40) : Math.min(W * 0.34, H * 0.78);
     cx = narrow ? W * 0.52 : W * 0.66;
-    cy = narrow ? H * 0.56 : H * 0.475;
+    cy = narrow ? H * 0.57 : H * 0.50;
   }
 
   var EL = 0.50, cosE = Math.cos(EL), sinE = Math.sin(EL);
@@ -195,10 +195,10 @@
   }
 
   var CAPTIONS = [
-    "Bed 04 is flagged. Score and true risk sit above the alert line.",
-    "Order fewer blood tests and the score drops under the line.",
-    "The true risk has not moved.",
-    "Bedside care lowers the score and the true risk."
+    "File 04 is flagged. Score and true risk sit above the cutoff.",
+    "Mute low-balance alerts and the score drops under the cutoff.",
+    "True default risk has not moved.",
+    "Principal paydown lowers the score and true default risk."
   ];
   var lastCap = -1;
 
@@ -235,15 +235,15 @@
     sheet(fModel, skin.model, 0.95 * (1 - 0.25 * emph), build, sweep);
     contour(fModel, 0.95, build);
     contour(fTrue, 0.35 + 0.60 * emph, build);
-    if (W >= 720) label("ALERT LINE 31%", a01, "right", rgba(skin.alert, build), -12, 0);
-    edgeLabel("fewer blood tests", a11, a01, rgba(skin.muted, build), 17, true, false);
-    edgeLabel("more bedside care", a10, a11, rgba(skin.muted, build), 17, true, false);
+    if (W >= 720) label("ALERT LINE 36%", a01, "right", rgba(skin.alert, build), -12, 0);
+    edgeLabel("fewer app alerts", a11, a01, rgba(skin.muted, build), 17, true, false);
+    edgeLabel("more debt paydown", a10, a11, rgba(skin.muted, build), 17, true, false);
     if (W >= 720) {   /* on narrow stages the readout is the legend */
       label("MODEL SCORE", proj(0, 0, fModel(0, 0)), "right", rgba(skin.model, build), -10, 0);
       label("TRUE RISK", proj(0, 0, fTrue(0, 0)), "right", rgba(skin.tru, build), -10, 0);
     }
 
-    /* where the patient is */
+    /* where the applicant file sits */
     var su = shortU * (1 - rewind);
     var mx = lerp(S.x, A.x, su), my = lerp(S.y, B.y, careU);
     var pm = proj(mx, my, fModel(mx, my)), pt = proj(mx, my, fTrue(mx, my));
@@ -258,7 +258,7 @@
     ctx.strokeStyle = rgba(skin.ink, 0.55 * build); ctx.lineWidth = 1.1;
     poly([pf, pm]); ctx.stroke(); poly([pf, pt]); ctx.stroke();
     ctx.restore();
-    /* the gap between what the chart says and what is true */
+    /* the gap between what the score says and what is true */
     if (Math.abs(pm[1] - pt[1]) > 3) { poly([pm, pt]); glowStroke(skin.ink, 0.8 * build, 1.3); }
     var pulse = (t * 0.9) % 1;
     marker(pt, skin.tru, build, (pulse + 0.5) % 1, false);
@@ -268,17 +268,17 @@
       ctx.beginPath(); ctx.arc(pt[0], pt[1], 6 + emph * 40, 0, 6.2832); ctx.stroke();
     }
     var tagAt = pt[1] < pm[1] ? pt : pm;
-    label("BED 04", tagAt, "center", rgba(skin.ink, build), 0, -19);
+    label("FILE 04", tagAt, "center", rgba(skin.ink, build), 0, -19);
 
     ctx.globalAlpha = 1;
 
     /* readout */
-    var score = lerp(lerp(BED.score0, BED.scoreShort, su), BED.scoreCare, careU);
-    var truth = lerp(BED.true0, BED.trueCare, careU);
+    var score = lerp(lerp(FILE.score0, FILE.scoreShort, su), FILE.scoreCare, careU);
+    var truth = lerp(FILE.true0, FILE.trueCare, careU);
     elModel.textContent = pct(score);
-    barModel.style.inlineSize = (score / 0.6 * 100).toFixed(1) + "%";
+    barModel.style.inlineSize = (score / 0.75 * 100).toFixed(1) + "%";
     elTrue.textContent = pct(truth);
-    barTrue.style.inlineSize = (truth / 0.6 * 100).toFixed(1) + "%";
+    barTrue.style.inlineSize = (truth / 0.75 * 100).toFixed(1) + "%";
     if (phase !== lastCap) { elCaption.textContent = CAPTIONS[phase]; lastCap = phase; }
   }
 

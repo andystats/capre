@@ -1,4 +1,4 @@
-"""Fit, search, and reveal the fixed ICU classroom exercise. Run with python class_lab.py."""
+"""Fit, search, and reveal the fixed credit-underwriting classroom exercise. Run with python class_lab.py."""
 
 import argparse
 from dataclasses import dataclass
@@ -67,9 +67,9 @@ class WorkshopFit:
 @threadpool_limits.wrap(limits=1)
 def fit_workshop(cohort, seed=SEED):
     train, cases = split_cohort(cohort)
-    full, ancestor = [ClassroomSuperLearner(cols, cv_folds=3, seed=seed).fit(train, train.hapri)
+    full, ancestor = [ClassroomSuperLearner(cols, cv_folds=3, seed=seed).fit(train, train.loan_default)
                       for cols in (FEATURES, ANCESTORS)]
-    scm = LinearStructuralModel(DAG, "hapri").fit(train)
+    scm = LinearStructuralModel(DAG, "loan_default").fit(train)
     return WorkshopFit(train, cases, full, ancestor, scm, train[FEATURES].std().to_dict())
 
 
@@ -80,7 +80,7 @@ def predict_cases(fit, proxy_cost=0.08, price_noise_sd=0, lambda_md=0.5, seed=SE
         raise ValueError("lambda_md must be finite and nonnegative.")
     estimated = prices(proxy_cost, price_noise_sd, seed)
     full, ancestor = ScoreCache(fit.full), ScoreCache(fit.ancestor)
-    solver = CapreExplainer(full.risk, fit.train, FEATURES, "hapri", estimated, DAG, fit.scm,
+    solver = CapreExplainer(full.risk, fit.train, FEATURES, "loan_default", estimated, DAG, fit.scm,
                             ancestor.risk, full.spread, ancestor.spread)
     threshold, budget = DESIGN["threshold"], DESIGN["budget"]
     plans, fixed = [], []
@@ -94,7 +94,7 @@ def predict_cases(fit, proxy_cost=0.08, price_noise_sd=0, lambda_md=0.5, seed=SE
             opt = result.options[0] if (not below and result.options) else None
             status = "already_below" if below else ("flip" if opt else "no_option")
             actions = opt.actions if opt else {}
-            plans.append(dict(patient_id=row.patient_id, mode=mode, status=status,
+            plans.append(dict(applicant_id=row.applicant_id, mode=mode, status=status,
                               actions=json.dumps(actions, sort_keys=True), model_before=result.risk_before,
                               model_after=opt.risk_after if opt else np.nan,
                               search_cost=opt.total_cost if opt else np.nan,
@@ -107,7 +107,7 @@ def predict_cases(fit, proxy_cost=0.08, price_noise_sd=0, lambda_md=0.5, seed=SE
                 state, model, predictor = fit.scm.intervene(factual, actions), ancestor, "six_ancestors"
             scores = model.values(pd.DataFrame([factual, state]))
             after, spread = scores[1]
-            fixed.append(dict(patient_id=row.patient_id, plan=plan, predictor=predictor,
+            fixed.append(dict(applicant_id=row.applicant_id, plan=plan, predictor=predictor,
                               model_before=scores[0, 0], model_after=after, model_disagreement=spread,
                               model_flip=bool(scores[0, 0] > threshold and after + lambda_md * spread <= threshold),
                               estimated_cost=estimated.total_cost(factual, actions, fit.scales)))
@@ -116,17 +116,17 @@ def predict_cases(fit, proxy_cost=0.08, price_noise_sd=0, lambda_md=0.5, seed=SE
 
 def audit(fit, plans, fixed, key):
     """Grade the actual selected actions as well as the two prespecified contrasts."""
-    if not key.patient_id.is_unique or set(key.patient_id) != set(fit.cases.patient_id):
+    if not key.applicant_id.is_unique or set(key.applicant_id) != set(fit.cases.applicant_id):
         raise ValueError("The key must match the flagged IDs for this scenario.")
-    by_id = key.set_index("patient_id")
-    cases = fit.cases.set_index("patient_id")
+    by_id = key.set_index("applicant_id")
+    cases = fit.cases.set_index("applicant_id")
     true_prices = prices()
     threshold, budget = DESIGN["threshold"], DESIGN["budget"]
     records = []
     for plan in plans.itertuples():
-        row = cases.loc[plan.patient_id]
+        row = cases.loc[plan.applicant_id]
         actions = json.loads(plan.actions)
-        before = by_id.at[plan.patient_id, "oracle_risk_factual"]
+        before = by_id.at[plan.applicant_id, "oracle_risk_factual"]
         cost = true_prices.total_cost(row, actions, fit.scales) if actions else np.nan
         feasible = bool(np.isfinite(cost))
         after = oracle_after(row, actions, before) if feasible else np.nan
@@ -135,24 +135,24 @@ def audit(fit, plans, fixed, key):
                             infeasible_edit=bool(actions) and not feasible,
                             oracle_recourse=bool(feasible and before > threshold >= after and cost <= budget)))
     plans = pd.concat([plans.reset_index(drop=True), pd.DataFrame(records)], axis=1)
-    fixed = fixed.merge(key, on="patient_id", how="left", validate="many_to_one")
-    is_turn = fixed.plan == "turn_bundle"
-    key_after = np.where(is_turn, fixed.oracle_risk_turn_bundle, fixed.oracle_risk_proxy_cut)
+    fixed = fixed.merge(key, on="applicant_id", how="left", validate="many_to_one")
+    is_bundle = fixed.plan == "budget_bundle"
+    key_after = np.where(is_bundle, fixed.oracle_risk_budget_bundle, fixed.oracle_risk_proxy_cut)
     replayed_after = np.asarray([
-        oracle_after(cases.loc[r.patient_id], fixed_actions(cases.loc[r.patient_id])[r.plan], r.oracle_risk_factual)
+        oracle_after(cases.loc[r.applicant_id], fixed_actions(cases.loc[r.applicant_id])[r.plan], r.oracle_risk_factual)
         for r in fixed.itertuples()
     ], dtype=float)
     if not np.allclose(replayed_after, key_after):
         raise ValueError("Independent oracle replay disagreed with the answer key.")
     fixed["oracle_after"] = replayed_after
-    fixed["true_cost"] = [true_prices.total_cost(cases.loc[r.patient_id],
-                         fixed_actions(cases.loc[r.patient_id])[r.plan], fit.scales) for r in fixed.itertuples()]
-    if not np.allclose(fixed.loc[is_turn, "true_cost"], fixed.loc[is_turn, "oracle_true_cost_turn_bundle"]):
-        raise ValueError("Training scales or turn targets disagree with the key.")
+    fixed["true_cost"] = [true_prices.total_cost(cases.loc[r.applicant_id],
+                         fixed_actions(cases.loc[r.applicant_id])[r.plan], fit.scales) for r in fixed.itertuples()]
+    if not np.allclose(fixed.loc[is_bundle, "true_cost"], fixed.loc[is_bundle, "oracle_true_cost_budget_bundle"]):
+        raise ValueError("Training scales or budget-bundle targets disagree with the key.")
     fixed["oracle_recourse"] = ((fixed.oracle_risk_factual > threshold) & (fixed.oracle_after <= threshold)
                                 & (fixed.true_cost <= budget))
     summary = plans.groupby("mode", sort=False).agg(
-        n_flagged=("patient_id", "size"), model_flips=("status", lambda s: sum(s == "flip")),
+        n_flagged=("applicant_id", "size"), model_flips=("status", lambda s: sum(s == "flip")),
         already_below=("status", lambda s: sum(s == "already_below")),
         no_option=("status", lambda s: sum(s == "no_option")), proxy_plans=("proxy_edit", "sum"),
         infeasible_plans=("infeasible_edit", "sum"), oracle_recourse=("oracle_recourse", "sum"),
@@ -171,7 +171,7 @@ def save_results(result, output_dir):
 
 
 def run_class_lab(output_dir="output"):
-    fit = fit_workshop(pd.read_csv(DATA / "icu-ward-cohort.csv"))
+    fit = fit_workshop(pd.read_csv(DATA / "credit-underwriting-cohort.csv"))
     plans, fixed = predict_cases(fit)
     key = pd.read_csv(DATA / "oracle-answer-key.csv")
     return save_results(audit(fit, plans, fixed, key), output_dir)

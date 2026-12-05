@@ -1,6 +1,6 @@
-"""Precomputes genuine CAPRE v0.3.0 cohort, 6-patient worked ward table, and
-SuperLearner model-dependence rays into `docs/data/worked_cohort.json` and
-`docs/fallback_cohort.mjs` with strict mathematical contract assertions."""
+"""Precomputes genuine CAPRE v0.4 credit-underwriting cohort, 6-applicant worked
+review table, and SuperLearner model-dependence rays into `docs/data/worked_cohort.json`
+and `docs/fallback_cohort.mjs` with strict mathematical contract assertions."""
 
 from __future__ import annotations
 
@@ -18,50 +18,68 @@ from capre import (
     CapreSuperLearner,
     LinearStructuralModel,
     MahalanobisOverlapIndex,
-    make_icu_hapri_demo,
+    make_credit_default_demo,
 )
 
 
-def oracle_hapri_prob(row: dict, u_sev: float, eps_tol: float, eps_alb: float, actions: dict) -> float:
-    bmi = float(actions.get("bmi", row["bmi"]))
-    mob = float(actions.get("braden_mobility", row["braden_mobility"]))
-    turn = float(actions.get("turning_q2h_pct", row["turning_q2h_pct"]))
-    nutr = float(actions.get("enteral_nutrition_pct", row["enteral_nutrition_pct"]))
-    if "braden_mobility" in actions and "turning_q2h_pct" not in actions:
-        turn = float(np.clip(row["turning_q2h_pct"] + 6.5 * (mob - float(row["braden_mobility"])), 10.0, 100.0))
-    alb = float(actions.get("serum_albumin", np.clip(3.25 - 0.42 * u_sev + 0.0012 * (nutr - 60.0) + eps_alb, 1.4, 4.6)))
-    tol = float(
+def oracle_default_prob(row: dict, u_dist: float, eps_u: float, eps_c: float, actions: dict) -> float:
+    paydown = float(actions.get("auto_paydown_usd", row["auto_paydown_usd"]))
+    savings = float(actions.get("savings_transfer_usd", row["savings_transfer_usd"]))
+    hours = float(actions.get("extra_work_hours", row["extra_work_hours"]))
+    hist = float(actions.get("credit_history_years", row["credit_history_years"]))
+
+    util = float(
         actions.get(
-            "tissue_tolerance",
-            0.62 * (mob - 2.5)
-            + 0.024 * (turn - 65.0)
-            + 0.011 * (nutr - 60.0)
-            - 0.022 * max(0.0, bmi - 30.0)
-            + 0.35 * (alb - 3.2)
-            - 0.45 * u_sev
-            + eps_tol,
+            "revolving_util_pct",
+            np.clip(
+                54.0 - 20.0 * np.tanh((paydown - 180.0) / 145.0) - 1.35 * (hours - 3.5) + 12.0 * u_dist + eps_u,
+                2.0,
+                99.0,
+            ),
         )
     )
-    logit_y = -1.35 - 1.30 * tol - 0.38 * (mob - 2.5) + 0.55 * u_sev
+    cushion = float(
+        actions.get(
+            "cushion_months",
+            np.clip(
+                2.2
+                + 0.0080 * (savings - 140.0)
+                + 0.15 * (hours - 3.5)
+                - 0.026 * (util - 54.0)
+                - 0.55 * u_dist
+                + eps_c,
+                0.0,
+                12.0,
+            ),
+        )
+    )
+    logit_y = (
+        -1.38
+        + 1.25 * u_dist
+        - 0.065 * (hist - 7.5)
+        - 0.0026 * (paydown - 180.0)
+        + 0.052 * (util - 54.0)
+        - 0.85 * (cushion - 2.2)
+    )
     return float(1.0 / (1.0 + np.exp(-logit_y)))
 
 
 def main() -> None:
-    demo = make_icu_hapri_demo(n=1400, gamma_u=1.0, seed=42)
+    demo = make_credit_default_demo(n=1400, gamma_u=1.0, seed=42)
     rng = np.random.default_rng(42)
-    u_sev = rng.normal(0.0, 1.0, size=1400)
-    _bmi = np.clip(28.5 + 5.2 * rng.normal(size=1400), 16.5, 52.0)
-    _mob = np.clip(np.round(2.7 - 0.55 * u_sev + rng.normal(0.0, 0.65, size=1400)), 1.0, 4.0)
-    _turn = np.clip(68.0 - 11.0 * u_sev + 6.5 * (_mob - 2.5) + rng.normal(0.0, 11.0, size=1400), 10.0, 100.0)
-    _nutr = np.clip(64.0 - 12.0 * u_sev + rng.normal(0.0, 15.0, size=1400), 0.0, 100.0)
-    eps_alb = rng.normal(0.0, 0.28, size=1400)
-    eps_tol = rng.normal(0.0, 0.45, size=1400)
+    u_dist = rng.normal(0.0, 1.0, size=1400)
+    _paydown = np.clip(np.round(rng.normal(180.0, 110.0, size=1400)), 0.0, 600.0)
+    _savings = np.clip(np.round(rng.normal(140.0, 95.0, size=1400)), 0.0, 500.0)
+    _hours = np.clip(np.round(rng.normal(3.5, 3.2, size=1400)), 0.0, 16.0)
+    _hist = np.round(np.clip(rng.normal(7.5, 4.5, size=1400), 1.0, 30.0), 1)
+    eps_u = rng.normal(0.0, 6.5, size=1400)
+    eps_c = rng.normal(0.0, 0.45, size=1400)
 
     train_df = demo.df.iloc[:1000].reset_index(drop=True)
     test_df = demo.df.iloc[1000:].reset_index(drop=True)
-    u_test = u_sev[1000:]
-    et_test = eps_tol[1000:]
-    ea_test = eps_alb[1000:]
+    u_test = u_dist[1000:]
+    eu_test = eps_u[1000:]
+    ec_test = eps_c[1000:]
 
     sl_full = CapreSuperLearner(feature_columns=demo.feature_columns, cv_folds=5, seed=42).fit(
         train_df, train_df[demo.outcome]
@@ -69,7 +87,7 @@ def main() -> None:
     sl_anc = CapreSuperLearner(
         feature_columns=demo.ancestor_columns,
         cv_folds=5,
-        monotonic_cst={"braden_mobility": -1, "turning_q2h_pct": -1, "enteral_nutrition_pct": -1},
+        monotonic_cst={"auto_paydown_usd": -1, "savings_transfer_usd": -1, "extra_work_hours": -1},
         seed=42,
     ).fit(train_df, train_df[demo.outcome])
 
@@ -89,41 +107,57 @@ def main() -> None:
     p_anc = sl_anc.predict_risk(test_df)
     p_full = sl_full.predict_risk(test_df)
     labels = [
-        "Bed 01 · Trauma",
-        "Bed 02 · Sepsis",
-        "Bed 03 · Post-op",
-        "Bed 04 · Cardiac",
-        "Bed 05 · Respiratory",
-        "Bed 06 · Neuro-ICU",
+        "File 01 · Auto Refinance",
+        "File 02 · Debt Consolidation",
+        "File 03 · Equipment Line",
+        "File 04 · Small-Business Loan",
+        "File 05 · Home Repair",
+        "File 06 · Working Capital",
     ]
 
+    proxies = {"hard_inquiries_12m", "overdraft_alerts_12m"}
+    locked_mediators = {"revolving_util_pct", "cushion_months"}
     cand_indices = [
         i for i in range(len(test_df))
-        if p_anc[i] > tau + 0.10 and p_full[i] > tau + 0.10 and test_df.iloc[i]["lab_count_48h"] >= 32
+        if p_anc[i] > tau + 0.08 and p_full[i] > tau + 0.08 and test_df.iloc[i]["hard_inquiries_12m"] >= 8
     ]
 
     picked = []
+    # Prioritize pure proxy-shortcut hits so oracle risk holds strictly flat under flat_priced
     for idx in cand_indices:
         row = test_df.iloc[idx]
         r_fp = expl.explain(row, threshold=tau, budget=5.0, mode="flat_priced")
         r_cp = expl.explain(row, threshold=tau, budget=5.0, mode="causal_priced", lambda_md=0.35)
-        if r_fp.options and r_cp.options and any(k in ("lab_count_48h", "lactate_draws_48h") for k in r_fp.options[0].actions):
-            picked.append(idx)
+        if r_fp.options and r_cp.options and set(r_fp.options[0].actions).issubset(proxies):
+            oracle_0 = oracle_default_prob(row.to_dict(), float(u_test[idx]), float(eu_test[idx]), float(ec_test[idx]), {})
+            oracle_c = oracle_default_prob(
+                row.to_dict(), float(u_test[idx]), float(eu_test[idx]), float(ec_test[idx]), r_cp.options[0].actions
+            )
+            if oracle_0 > tau and oracle_c <= tau:
+                picked.append(idx)
         if len(picked) == 6:
             break
     for idx in cand_indices:
         if len(picked) == 6:
             break
-        if idx not in picked:
+        if idx in picked:
+            continue
+        row = test_df.iloc[idx]
+        r_fp = expl.explain(row, threshold=tau, budget=5.0, mode="flat_priced")
+        r_cp = expl.explain(row, threshold=tau, budget=5.0, mode="causal_priced", lambda_md=0.35)
+        if r_fp.options and r_cp.options and any(k in proxies for k in r_fp.options[0].actions):
             picked.append(idx)
 
-    assert len(picked) == 6, f"Expected 6 ward patients, got {len(picked)}"
+    assert len(picked) == 6, f"Expected 6 flagged credit files, got {len(picked)}"
 
     ward_patients = []
     for b_idx, t_idx in enumerate(picked):
         row = test_df.iloc[t_idx]
         factual = {c: round(float(row[c]), 2) for c in demo.feature_columns}
-        oracle_pre = round(oracle_hapri_prob(factual, float(u_test[t_idx]), float(et_test[t_idx]), float(ea_test[t_idx]), {}), 4)
+        oracle_pre = round(
+            oracle_default_prob(factual, float(u_test[t_idx]), float(eu_test[t_idx]), float(ec_test[t_idx]), {}),
+            4,
+        )
         modes_out = {}
         for mode in ("flat_unpriced", "flat_priced", "flat_locked_priced", "causal_priced"):
             res = expl.explain(
@@ -137,12 +171,13 @@ def main() -> None:
                 opt = res.options[0]
                 act = {k: round(float(v), 2) for k, v in opt.actions.items()}
                 oracle_post = round(
-                    oracle_hapri_prob(factual, float(u_test[t_idx]), float(et_test[t_idx]), float(ea_test[t_idx]), act),
+                    oracle_default_prob(
+                        factual, float(u_test[t_idx]), float(eu_test[t_idx]), float(ec_test[t_idx]), act
+                    ),
                     4,
                 )
-                used_proxy = any(k in ("lab_count_48h", "lactate_draws_48h") for k in act)
-                used_locked = any(k in ("tissue_tolerance", "serum_albumin") for k in act)
-                # Unified ICER: effort units per 10 percentage points of predicted risk drop
+                used_proxy = any(k in proxies for k in act)
+                used_locked = any(k in locked_mediators for k in act)
                 drop_10pp = max(1e-9, (opt.risk_before - opt.risk_after) * 10.0)
                 modes_out[mode] = {
                     "flipped": True,
@@ -173,7 +208,7 @@ def main() -> None:
                 }
         ward_patients.append(
             {
-                "id": f"P{b_idx + 1}",
+                "id": f"F{b_idx + 1}",
                 "bed_label": labels[b_idx],
                 "factual": factual,
                 "model_risk_before": round(float(p_anc[t_idx]), 4),
@@ -191,24 +226,24 @@ def main() -> None:
     ov_full = MahalanobisOverlapIndex(demo.feature_columns).fit(train_df)
     ov_anc = MahalanobisOverlapIndex(demo.ancestor_columns).fit(train_df)
 
-    # Ray A: off-manifold lab-draw cut evaluated on the 8-feature model + 8-feature overlap index
+    # Ray A: off-manifold inquiry/alert freeze evaluated on the 8-feature model + 8-feature overlap index
     ray_proxy_rows = []
     for a in alphas:
         r = dict(focus_fact)
-        r["lab_count_48h"] = max(4.0, focus_fact["lab_count_48h"] * (1.0 - 0.90 * a))
-        r["lactate_draws_48h"] = max(0.0, focus_fact["lactate_draws_48h"] * (1.0 - 0.95 * a))
+        r["hard_inquiries_12m"] = max(0.0, focus_fact["hard_inquiries_12m"] * (1.0 - 0.92 * a))
+        r["overdraft_alerts_12m"] = max(0.0, focus_fact["overdraft_alerts_12m"] * (1.0 - 0.92 * a))
         ray_proxy_rows.append(r)
     df_ray_proxy = pd.DataFrame(ray_proxy_rows)[list(demo.feature_columns)]
     disp_proxy = sl_full.predict_with_dispersion(df_ray_proxy)
     ess_proxy = ov_full.ess_batch(df_ray_proxy)
 
-    # Ray B: manifold-coupled CAPRE turn-team + nutrition progression via spline SCM on 6 ancestors
+    # Ray B: manifold-coupled CAPRE budget paydown + reserve transfer progression via spline SCM on 6 ancestors
     ray_capre_rows = []
     for a in alphas:
         act = {
-            "braden_mobility": min(4.0, focus_fact["braden_mobility"] + 1.5 * a),
-            "turning_q2h_pct": min(88.0, focus_fact["turning_q2h_pct"] + (86.0 - focus_fact["turning_q2h_pct"]) * a),
-            "enteral_nutrition_pct": min(84.0, focus_fact["enteral_nutrition_pct"] + (82.0 - focus_fact["enteral_nutrition_pct"]) * a),
+            "auto_paydown_usd": min(450.0, focus_fact["auto_paydown_usd"] + 240.0 * a),
+            "savings_transfer_usd": min(350.0, focus_fact["savings_transfer_usd"] + 160.0 * a),
+            "extra_work_hours": min(12.0, focus_fact["extra_work_hours"] + 3.0 * a),
         }
         ray_capre_rows.append(scm_spline.intervene(focus_fact, act, clip_to_observed=True, ancestors_only=True))
     df_ray_capre = pd.DataFrame(ray_capre_rows)[list(demo.feature_columns)]
@@ -235,7 +270,7 @@ def main() -> None:
             "focus_bed": labels[3],
             "steps": [round(float(a), 2) for a in alphas],
             "proxy_shortcut_ray": {
-                "feature_basis": "All 8 features (including surveillance counts)",
+                "feature_basis": "All 8 features (including inquiry and alert counts)",
                 "mean_risk": [round(float(x), 4) for x in disp_proxy.mean_risk],
                 "sigma_md": [round(float(x), 4) for x in disp_proxy.model_disagreement],
                 "ess": [round(float(x), 1) for x in ess_proxy],

@@ -43,8 +43,10 @@ A typical analysis has five steps.
   \code{\link{capre_to_json}} serializes the result.
 }
 
-\code{\link{capre_icu_demo_data}} simulates an intensive care cohort with a
-graph and a price table for trying these steps.
+\code{\link{capre_credit_demo_data}} simulates a consumer and small-business
+credit underwriting cohort with a graph and a price table for trying these
+steps (\code{\link{capre_icu_demo_data}} provides an analogous intensive care
+cohort).
 
 Two vignettes give worked analyses. See
 \code{vignette("capre-getting-started", package = "capre")} for graph gating,
@@ -77,12 +79,13 @@ Article 25. \doi{10.2202/1544-6115.1309}.
 \seealso{
 \code{\link{capre_dag_spec}}, \code{\link{capre_price_table}},
 \code{\link{capre_fit_scm}}, \code{\link{capre_superlearner}},
-\code{\link{capre_explain}}, \code{\link{capre_icu_demo_data}}
+\code{\link{capre_explain}}, \code{\link{capre_credit_demo_data}},
+\code{\link{capre_icu_demo_data}}
 }
 \examples{
-d <- capre_icu_demo_data()
+d <- capre_credit_demo_data()
 train <- d$df[seq_len(750), ]
-query <- d$df[756, d$feature_columns, drop = FALSE]
+query <- d$df[752, d$feature_columns, drop = FALSE]
 
 # Recording measures that the graph excludes from the search
 capre_non_ancestors(d$dag, d$outcome)
@@ -98,7 +101,7 @@ res <- capre_explain(
   train_df = train, feature_columns = d$feature_columns,
   outcome = d$outcome, price_table = d$price_table, dag = d$dag,
   causal_predict_fn = fit_risk(d$ancestor_columns),
-  mode = "causal_priced", threshold = 0.40, budget = 5.0
+  mode = "causal_priced", threshold = 0.35, budget = 5.0
 )
 res$risk_before
 if (length(res$options) > 0L) res$options[[1]][c("actions", "risk_after", "total_cost")]

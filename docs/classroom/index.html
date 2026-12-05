@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="A 75-minute R and Python workshop on causal recourse, with a synthetic ICU cohort and a separate oracle answer key.">
+  <meta name="description" content="A 75-minute R and Python workshop on causal recourse, with a synthetic credit-underwriting cohort and a separate oracle answer key.">
   <title>CAPRE for the Classroom</title>
   <link rel="stylesheet" href="../style.css">
   <style>
@@ -38,7 +38,7 @@
     <header>
       <a href="../index.html">← CAPRE primer</a>
       <h1>CAPRE for the Classroom</h1>
-      <p class="intro">An ICU team can lower a pressure-injury score by editing a lab count. Would the same patient benefit? Compare that edit with a scheduled turning visit in a 75-minute R or Python workshop.</p>
+      <p class="intro">A lending review can lower a default score by trimming recent bureau inquiries and overdraft alerts. Would the same household gain safer repayment capacity? Compare that edit with a joint budget restructuring session in a 75-minute R or Python workshop.</p>
       <nav aria-label="Workshop materials">
         <a class="download" href="../downloads/capre-classroom-kit.zip" download>Download the classroom kit (ZIP)</a>
         <a href="study-guide.pdf">Educator guide (PDF)</a>
@@ -50,10 +50,10 @@
       <table>
         <thead><tr><th scope="col">Minutes</th><th scope="col">Class activity</th></tr></thead>
         <tbody>
-          <tr><th scope="row">0–8</th><td>Meet ICU-0486 and name the two proposed changes.</td></tr>
-          <tr><th scope="row">8–20</th><td>Trace the path from severity to testing and injury.</td></tr>
-          <tr><th scope="row">20–32</th><td>Compare four searches and follow a turn through tissue tolerance.</td></tr>
-          <tr><th scope="row">32–42</th><td>Price a shared visit and calculate its effort coordinates.</td></tr>
+          <tr><th scope="row">0–8</th><td>Meet APP-0486 and name the two proposed edits.</td></tr>
+          <tr><th scope="row">8–20</th><td>Trace the path from cash-flow distress to bureau counts and default.</td></tr>
+          <tr><th scope="row">20–32</th><td>Compare four searches and follow transfers into utilization and cushion.</td></tr>
+          <tr><th scope="row">32–42</th><td>Price a shared banking session and calculate its effort coordinates.</td></tr>
           <tr><th scope="row">42–52</th><td>Read learner disagreement and local effective sample size.</td></tr>
           <tr><th scope="row">52–67</th><td>Work the first four exercises in pairs. Save your predicted changes.</td></tr>
           <tr><th scope="row">67–75</th><td>Reveal the oracle in exercise 5 and explain one discrepancy.</td></tr>
@@ -62,7 +62,7 @@
     </section>
     <section aria-labelledby="start">
       <h2 id="start">Start the student worksheet</h2>
-      <p>Extract the whole kit and choose a language track. Work through exercises 1 to 4 on the 600 simulated stays (seed 20261128) before opening the oracle key.</p>
+      <p>Extract the whole kit and choose a language track. Work through exercises 1 to 4 on the 600 simulated loan files (seed 20261128) before opening the oracle key.</p>
       <div class="tracks">
         <div>
           <h3>R workshop</h3>
@@ -76,11 +76,11 @@
     </section>
     <section aria-labelledby="cohort">
       <h2 id="cohort">The cohort and the reveal</h2>
-      <p>Fit the models to the <a href="data/icu-ward-cohort.csv">teaching cohort (CSV)</a>. The surveillance counts can predict injury because they reflect hidden severity. Their role changes when a search treats them as actions.</p>
+      <p>Fit the models to the <a href="data/credit-underwriting-cohort.csv">teaching cohort (CSV)</a>. Bureau inquiries and banking-app alerts predict default because they reflect hidden cash-flow distress. Their role changes when a search treats them as levers.</p>
       <details>
         <summary>After exercise 4: reveal the oracle key and run the automated audit</summary>
         <div class="detail-body">
-          <p>Match each flagged stay to its <a href="data/oracle-answer-key.csv">oracle answer key (CSV)</a>. Check the action, starting risk, threshold and budget. The <a href="r-workshop/instructor-solutions.Rmd">R solutions</a> and <a href="python-workshop/instructor_solutions.ipynb">Python solutions</a> work through all five exercises, and the command-line scripts write the full graded tables and comparison plot to <code>output/</code>:</p>
+          <p>Match each flagged applicant to its <a href="data/oracle-answer-key.csv">oracle answer key (CSV)</a>. Check the action, starting risk, 0.45 cutoff and 3.5-unit budget. The <a href="r-workshop/instructor-solutions.Rmd">R solutions</a> and <a href="python-workshop/instructor_solutions.ipynb">Python solutions</a> work through all five exercises, and the command-line scripts write the full graded tables and comparison plot to <code>output/</code>:</p>
           <div class="tracks">
             <div>
               <h3>R automated audit</h3>

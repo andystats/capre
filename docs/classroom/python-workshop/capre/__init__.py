@@ -2,7 +2,7 @@ from .spec import DAGSpec, LeverSpec, PriceTable, CounterfactualOption, Recourse
 from .scm import LinearStructuralModel
 from .solver import CapreExplainer, PriceDiceExplainer
 from .superlearner import CapreSuperLearner, MahalanobisOverlapIndex, SuperLearnerPrediction
-from .datasets import CapreDemoBundle, make_icu_hapri_demo
+from .datasets import CapreDemoBundle, make_credit_default_demo, make_icu_hapri_demo
 from .credence import CredenceTabularVAE, credence_realism_diagnostics
 from .navigator import (
     BRADEN_PRE_20261017_RENAME,
@@ -29,6 +29,7 @@ __all__ = [
     "MahalanobisOverlapIndex",
     "SuperLearnerPrediction",
     "CapreDemoBundle",
+    "make_credit_default_demo",
     "make_icu_hapri_demo",
     "CredenceTabularVAE",
     "credence_realism_diagnostics",
@@ -43,4 +44,4 @@ __all__ = [
     "build_safe_recourse_summary",
 ]
 
-__version__ = "0.3.0"
+__version__ = "0.4.0.dev0"

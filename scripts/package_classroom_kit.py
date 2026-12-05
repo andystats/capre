@@ -24,8 +24,12 @@ DOWNLOADS = KIT.parent / "downloads"
 ARCHIVE = DOWNLOADS / "capre-classroom-kit.zip"
 PREFIX = "capre-classroom-kit"
 MIBIN = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs/MiKTeX/miktex/bin/x64"
-R_WINDOWS = Path(r"C:\PROGRA~1\R\R-45~1.2\bin\x64\Rscript.EXE")
-R_MODULES = ("capre.R", "superlearner.R", "datasets.R")
+R_CANDIDATES = (
+    Path(r"C:\Program Files\R\R-4.6.1\bin\x64\Rscript.exe"),
+    Path(r"C:\Program Files\R\R-4.5.3\bin\x64\Rscript.exe"),
+    Path(r"C:\PROGRA~1\R\R-45~1.2\bin\x64\Rscript.EXE"),
+)
+R_MODULES = ("capre.R", "superlearner.R", "datasets.R", "plot.R")
 PY_MODULES = ("__init__.py", "credence.py", "datasets.py", "navigator.py", "scm.py",
               "solver.py", "spec.py", "superlearner.py")
 AUTHORED = (
@@ -36,7 +40,7 @@ AUTHORED = (
     "python-workshop/class_lab.py", "python-workshop/capre_exercise.py", "python-workshop/class_design.py",
     "python-workshop/plot_counts.py", "python-workshop/student_workshop.ipynb", "python-workshop/instructor_solutions.ipynb",
 )
-GENERATED = ("data/icu-ward-cohort.csv", "data/oracle-answer-key.csv", "study-guide.pdf", "slides.pdf")
+GENERATED = ("data/credit-underwriting-cohort.csv", "data/oracle-answer-key.csv", "study-guide.pdf", "slides.pdf")
 ORIGINS = {"LICENSE": "LICENSE",
            **{f"r-workshop/R/{n}": f"r/R/{n}" for n in R_MODULES},
            **{f"python-workshop/capre/{n}": f"python/src/capre/{n}" for n in PY_MODULES}}
@@ -44,8 +48,10 @@ PAYLOAD = sorted((*AUTHORED, *GENERATED, *ORIGINS, BUILDER.name))
 
 
 def executable(name, preferred):
-    if preferred.is_file():
-        return str(preferred)
+    candidates = (preferred,) if isinstance(preferred, Path) else tuple(preferred)
+    for candidate in candidates:
+        if candidate.is_file():
+            return str(candidate)
     found = shutil.which(name)
     if not found:
         raise RuntimeError(f"Building the kit requires {name} on PATH.")
@@ -72,6 +78,8 @@ def copy_sources(stage):
         shutil.copyfile(src, dest)
     if IN_REPO and set(PY_MODULES) != {p.name for p in (ROOT / "python/src/capre").glob("*.py")}:
         raise ValueError("Update the classroom manifest to include every CAPRE Python module.")
+    if IN_REPO and set(R_MODULES) != {p.name for p in (ROOT / "r/R").glob("*.R")}:
+        raise ValueError("Update the classroom manifest to include every CAPRE R module.")
 
 
 def generate_data(stage):
@@ -79,16 +87,17 @@ def generate_data(stage):
     sys.path.insert(0, str(stage / "python-workshop"))
     from class_design import DESIGN, FEATURES, simulate, split_cohort
     cohort, key = simulate(seed=20261128, gamma_u=1.0)
-    expected = ["patient_id", "oracle_risk_factual", "oracle_risk_proxy_cut",
-                "oracle_risk_turn_bundle", "oracle_true_cost_turn_bundle"]
-    if (cohort.columns.tolist() != ["patient_id", *FEATURES, "hapri"] or len(FEATURES) != 8
+    expected = ["applicant_id", "oracle_risk_factual", "oracle_risk_proxy_cut",
+                "oracle_risk_budget_bundle", "oracle_true_cost_budget_bundle"]
+    if (cohort.columns.tolist() != ["applicant_id", *FEATURES, "loan_default"] or len(FEATURES) != 8
             or len(cohort) != 600 or cohort.isna().any().any() or key.columns.tolist() != expected):
         raise ValueError("Unexpected teaching cohort or oracle schema.")
     train, cases = split_cohort(cohort)
-    if (set(cases.patient_id) != set(key.patient_id) or len(key) != DESIGN["n_flags"]
-            or set(key.patient_id) & set(train.patient_id)
+    if (set(cases.applicant_id) != set(key.applicant_id) or len(key) != DESIGN["n_flags"]
+            or set(key.applicant_id) & set(train.applicant_id)
+            or not (key.oracle_risk_factual > DESIGN["threshold"]).all()
             or not key.oracle_risk_factual.equals(key.oracle_risk_proxy_cut)):
-        raise ValueError("The oracle does not describe precisely the flagged test stays.")
+        raise ValueError("The oracle does not describe precisely the flagged test applicants.")
     for name, table in zip(GENERATED[:2], (cohort, key)):
         table.to_csv(stage / name, index=False, float_format="%.15g", lineterminator="\n")
     return DESIGN
@@ -106,7 +115,7 @@ def run(command, cwd, env, timeout, quiet=False):
 def compile_pdfs(stage, env):
     latex = executable("pdflatex", MIBIN / "pdflatex.exe")
     bibtex = executable("bibtex", MIBIN / "bibtex.exe")
-    # Prepare the three readings before the two LaTeX passes. Both read the final bibliography.
+    # Prepare the readings before the two LaTeX passes. Both read the final bibliography.
     (stage / "study-guide.aux").write_text(
         "\\relax\n\\citation{*}\n\\bibstyle{plain}\n\\bibdata{references}\n", encoding="ascii")
     run([bibtex, "study-guide"], stage, env, 45)
@@ -129,12 +138,12 @@ def read_csv(path):
 
 
 def verify_labs(stage, work, design, env):
-    rscript = executable("Rscript", R_WINDOWS)
+    rscript = executable("Rscript", R_CANDIDATES)
     jobs = [
         ("R", [rscript, "--vanilla", str(stage / "r-workshop/class-lab.R")], "comparison.png"),
         ("Python", [sys.executable, "-B", str(stage / "python-workshop/class_lab.py")], "comparison.png"),
     ]
-    key = {row["patient_id"]: row for row in read_csv(stage / GENERATED[1])}
+    key = {row["applicant_id"]: row for row in read_csv(stage / GENERATED[1])}
     n = len(key)
     for language, command, plot in jobs:
         scratch = work / ("run-" + language)
@@ -148,13 +157,18 @@ def verify_labs(stage, work, design, env):
         fixed = read_csv(output / "fixed-plans.csv")
         modes = ["flat_unpriced", "flat_priced", "flat_locked_priced", "causal_priced"]
         if ([row["mode"] for row in table] != modes or len(details) != n * len(modes)
-                or {(r["patient_id"], r["mode"]) for r in details} != {(i, m) for i in key for m in modes}
+                or {(r["applicant_id"], r["mode"]) for r in details} != {(i, m) for i in key for m in modes}
                 or not (output / plot).stat().st_size):
             raise ValueError(f"Incomplete {language} workshop results.")
+        by_mode = {row["mode"]: row for row in table}
         for row in table:
             counted = sum(int(row[k]) for k in ("model_flips", "already_below", "no_option"))
             if counted != n or int(row["n_flagged"]) != n:
                 raise ValueError(f"Incorrect {language} denominator for {row['mode']}.")
+        if (int(by_mode["flat_priced"]["proxy_plans"]) < 1
+                or int(by_mode["flat_priced"]["oracle_recourse"]) != 0
+                or int(by_mode["causal_priced"]["oracle_recourse"]) < 1):
+            raise ValueError(f"{language} did not separate proxy-trap search from budget-valid causal recourse.")
         for row in details:
             actions = json.loads(row["actions"])
             if bool(actions) != (row["status"] == "flip"):
@@ -165,12 +179,12 @@ def verify_labs(stage, work, design, env):
             if (float(row["model_before"]) <= design["threshold"] or adjusted > design["threshold"] + 1e-10
                     or not 1 - 1e-9 <= float(row["overlap_ess"]) <= design["n_train"] + 1e-9):
                 raise ValueError(f"{language} returned an invalid model flip or overlap score.")
-            proxy_edit = set(actions) & {"lab_count_48h", "lactate_draws_48h"}
+            proxy_edit = set(actions) & {"hard_inquiries_12m", "overdraft_alerts_12m"}
             if proxy_edit and row["mode"] in ("flat_locked_priced", "causal_priced"):
                 raise ValueError(f"{language} searched outside the ancestor gate.")
             if row["mode"] != "flat_unpriced" and float(row["search_cost"]) > design["budget"] + 1e-9:
                 raise ValueError(f"{language} exceeded the search budget.")
-            before = float(key[row["patient_id"]]["oracle_risk_factual"])
+            before = float(key[row["applicant_id"]]["oracle_risk_factual"])
             after = float(row["oracle_after"] or "nan")
             true_cost = float(row["true_cost"])
             if len(proxy_edit) == len(actions) and abs(after - before) > 1e-10:
@@ -178,21 +192,21 @@ def verify_labs(stage, work, design, env):
             qualifies = math.isfinite(after) and before > design["threshold"] >= after and true_cost <= design["budget"]
             if (row["oracle_recourse"].lower() == "true") != qualifies:
                 raise ValueError(f"{language} misgraded a selected plan.")
-        if (len(fixed) != 2*n or {(r["patient_id"], r["plan"]) for r in fixed} !=
-                {(i, p) for i in key for p in ("turn_bundle", "proxy_cut")}):
+        if (len(fixed) != 2*n or {(r["applicant_id"], r["plan"]) for r in fixed} !=
+                {(i, p) for i in key for p in ("budget_bundle", "proxy_cut")}):
             raise ValueError(f"Incomplete {language} fixed-plan audit.")
         for row in fixed:
-            truth = key[row["patient_id"]]
+            truth = key[row["applicant_id"]]
             expected = float(truth["oracle_risk_" + row["plan"]])
             if abs(float(row["oracle_after"]) - expected) > 1e-10:
                 raise ValueError(f"{language} oracle action mismatch.")
-            if row["plan"] == "turn_bundle":
-                cost = float(truth["oracle_true_cost_turn_bundle"])
+            if row["plan"] == "budget_bundle":
+                cost = float(truth["oracle_true_cost_budget_bundle"])
                 qualifies = (float(truth["oracle_risk_factual"]) > design["threshold"] >= expected
                              and cost <= design["budget"])
                 if (abs(float(row["true_cost"]) - cost) > 1e-9
                         or (row["oracle_recourse"].lower() == "true") != qualifies):
-                    raise ValueError(f"{language} failed the matched turn-bundle budget audit.")
+                    raise ValueError(f"{language} failed the matched budget-bundle audit.")
         print(f"{language}: {elapsed:.2f} s from a fresh working directory, {len(details)} decisions.", flush=True)
 
 
@@ -201,7 +215,7 @@ def write_archive(stage, target, design):
     manifest = {
         "title": "CAPRE for the Classroom", "license": "MIT", "source": "https://github.com/andystats/capre",
         "upstream_files": ORIGINS, "builder": BUILDER.name, "seed": design["seed"], "gamma_u": 1,
-        "cohort_rows": design["n_stays"], "training_rows": design["n_train"], "flagged_test_rows": design["n_flags"],
+        "cohort_rows": design["n_applicants"], "training_rows": design["n_train"], "flagged_test_rows": design["n_flags"],
         "cutoff": design["threshold"], "budget": design["budget"], "lambda_md": 0.5,
         "verification": "Two PDF passes, four modes and matched oracle audits in both labs, each under 45 seconds.",
         "hash_algorithm": "SHA-256", "files": hashes,

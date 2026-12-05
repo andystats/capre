@@ -66,7 +66,7 @@ object when rendered with \pkg{ggplot2}, or draw onto the active \pkg{grid}
 device and return the layout data frame invisibly when \code{engine = "grid"}.
 }
 \examples{
-d <- capre_icu_demo_data()
+d <- capre_credit_demo_data()
 lay <- capre_dag_layout(d$dag, outcome = d$outcome, price_table = d$price_table)
 lay[, c("node", "role", "confounded")]
 

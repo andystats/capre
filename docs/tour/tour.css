@@ -186,3 +186,39 @@ pre.code-output {
 .tour .math-scroll math[display="block"] {
   font-size: 1.02rem;
 }
+
+.tour .notebook-figure img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.tour-split {
+  max-inline-size: 1080px;
+  margin: 26px auto;
+  padding-inline: 24px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.tour-split .code-pair {
+  margin-block: 0;
+  min-inline-size: 0;
+}
+
+.tour-lang-tag {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--teal-dark);
+  margin-block-end: 6px;
+}
+
+@media (max-width: 820px) {
+  .tour-split {
+    grid-template-columns: 1fr;
+  }
+}

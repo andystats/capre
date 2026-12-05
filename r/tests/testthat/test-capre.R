@@ -128,6 +128,36 @@ test_that("the ICU generator returns reproducible observed data, graph and price
   expect_error(capre_icu_demo_data(n = 0), "n")
 })
 
+test_that("the credit generator returns reproducible observed data, graph and prices", {
+  set.seed(2026)
+  rng <- .Random.seed
+  d <- capre_credit_demo_data()
+  expect_identical(.Random.seed, rng)
+  expect_identical(d, capre_credit_demo_data(800, 1, 42))
+  expect_named(d, c("df", "dag", "price_table", "feature_columns", "ancestor_columns", "outcome"))
+  expect_equal(nrow(d$df), 800L)
+  expect_identical(d$outcome, "loan_default")
+  expect_identical(names(d$df), c(d$feature_columns, d$outcome))
+  expect_false("U_distress" %in% names(d$df))
+  expect_equal(d$dag$latent_nodes, "U_distress")
+  expect_setequal(d$ancestor_columns, capre_ancestors(d$dag, d$outcome, TRUE))
+  proxies <- c("hard_inquiries_12m", "overdraft_alerts_12m")
+  expect_setequal(capre_non_ancestors(d$dag, d$outcome), proxies)
+  expect_setequal(capre_confounded_ancestors(d$dag, d$outcome), c("revolving_util_pct", "cushion_months"))
+  for (p in proxies) expect_equal(capre_parents(d$dag, p), "U_distress")
+  expect_true(all(d$df$revolving_util_pct >= 2 & d$df$revolving_util_pct <= 99))
+  expect_true(all(d$df$cushion_months >= 0 & d$df$cushion_months <= 12))
+  prices <- d$price_table
+  expect_identical(attr(prices, "domain_setup_costs"), c(budget = 0.45))
+  expect_equal(prices$auto_paydown_usd$domain, prices$savings_transfer_usd$domain)
+  expect_false(prices$revolving_util_pct$modifiable || prices$cushion_months$modifiable)
+  expect_gt(prices$credit_history_years$cost_up, prices$hard_inquiries_12m$cost_up)
+  other <- capre_credit_demo_data(gamma_u = 0)
+  expect_identical(other$df[d$feature_columns], d$df[d$feature_columns])
+  expect_false(identical(other$df$loan_default, d$df$loan_default))
+  expect_error(capre_credit_demo_data(n = 0), "n")
+})
+
 test_that("the stack uses stratified held-out risks, log loss and a Youden cutoff", {
   set.seed(103)
   n <- 150

@@ -1,57 +1,57 @@
 <?xml version='1.0' encoding='utf-8'?>
 <mxfile host="app.diagrams.net">
-  <diagram name="Selected ICU pathways" id="icu-paths">
-    <mxGraphModel page="1" pageWidth="600" pageHeight="146" grid="0">
+  <diagram name="Selected credit pathways" id="credit-paths">
+    <mxGraphModel page="1" pageWidth="600" pageHeight="152" grid="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="edge0" parent="1" edge="1" source="severity" target="counts" style="edgeStyle=none;endArrow=block;endFill=1;strokeColor=#426963;strokeWidth=1.6;exitX=0;exitY=0.5;entryX=1;entryY=0.5;">
+        <mxCell id="edge0" parent="1" edge="1" source="distress" target="counts" style="edgeStyle=none;endArrow=block;endFill=1;strokeColor=#426963;strokeWidth=1.6;exitX=0;exitY=0.5;entryX=1;entryY=0.5;">
           <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="edge1" parent="1" edge="1" source="severity" target="injury" style="edgeStyle=none;endArrow=block;endFill=1;strokeColor=#426963;strokeWidth=1.6;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+        <mxCell id="edge1" parent="1" edge="1" source="distress" target="default" style="edgeStyle=none;endArrow=block;endFill=1;strokeColor=#426963;strokeWidth=1.6;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
           <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="edge2" parent="1" edge="1" source="severity" target="turn" style="edgeStyle=none;endArrow=block;endFill=1;strokeColor=#426963;strokeWidth=1.6;exitX=0.22;exitY=1;entryX=0.77;entryY=0;">
+        <mxCell id="edge2" parent="1" edge="1" source="distress" target="levers" style="edgeStyle=none;endArrow=block;endFill=1;strokeColor=#426963;strokeWidth=1.6;exitX=0.22;exitY=1;entryX=0.77;entryY=0;">
           <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="edge3" parent="1" edge="1" source="severity" target="tissue" style="edgeStyle=none;endArrow=block;endFill=1;strokeColor=#426963;strokeWidth=1.6;exitX=0.6;exitY=1;entryX=0.6;entryY=0;">
+        <mxCell id="edge3" parent="1" edge="1" source="distress" target="mediators" style="edgeStyle=none;endArrow=block;endFill=1;strokeColor=#426963;strokeWidth=1.6;exitX=0.58;exitY=1;entryX=0.58;entryY=0;">
           <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="edge4" parent="1" edge="1" source="turn" target="tissue" style="edgeStyle=none;endArrow=block;endFill=1;strokeColor=#426963;strokeWidth=1.6;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+        <mxCell id="edge4" parent="1" edge="1" source="levers" target="mediators" style="edgeStyle=none;endArrow=block;endFill=1;strokeColor=#426963;strokeWidth=1.6;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
           <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="edge5" parent="1" edge="1" source="tissue" target="injury" style="edgeStyle=none;endArrow=block;endFill=1;strokeColor=#426963;strokeWidth=1.6;exitX=1;exitY=0.5;entryX=0.35;entryY=1;">
+        <mxCell id="edge5" parent="1" edge="1" source="mediators" target="default" style="edgeStyle=none;endArrow=block;endFill=1;strokeColor=#426963;strokeWidth=1.6;exitX=1;exitY=0.5;entryX=0.35;entryY=1;">
           <mxGeometry as="geometry" relative="1" />
         </mxCell>
         <mxCell id="counts" parent="1" value="" style="rounded=1;arcSize=12;fillColor=#f2f4f3;strokeColor=#58817a;strokeWidth=1.2;" vertex="1">
-          <mxGeometry as="geometry" x="8" y="8" width="162" height="40" />
+          <mxGeometry as="geometry" x="8" y="8" width="172" height="44" />
         </mxCell>
-        <mxCell id="counts-text" parent="counts" value="Surveillance counts" style="text;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;strokeColor=none;fillColor=none;fontColor=#193d42;fontFamily=Helvetica;fontSize=16;" vertex="1">
-          <mxGeometry as="geometry" width="162" height="40" />
+        <mxCell id="counts-text" parent="counts" value="Bureau &amp; app counts&#xa;(inquiries, alerts)" style="text;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;strokeColor=none;fillColor=none;fontColor=#193d42;fontFamily=Helvetica;fontSize=13;" vertex="1">
+          <mxGeometry as="geometry" width="172" height="44" />
         </mxCell>
-        <mxCell id="severity" parent="1" value="" style="rounded=1;arcSize=12;fillColor=#ffffff;strokeColor=#58817a;strokeWidth=1.2;dashed=1;" vertex="1">
-          <mxGeometry as="geometry" x="215" y="8" width="162" height="40" />
+        <mxCell id="distress" parent="1" value="" style="rounded=1;arcSize=12;fillColor=#ffffff;strokeColor=#58817a;strokeWidth=1.2;dashed=1;" vertex="1">
+          <mxGeometry as="geometry" x="214" y="8" width="172" height="44" />
         </mxCell>
-        <mxCell id="severity-text" parent="severity" value="Hidden severity" style="text;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;strokeColor=none;fillColor=none;fontColor=#193d42;fontFamily=Helvetica;fontSize=16;" vertex="1">
-          <mxGeometry as="geometry" width="162" height="40" />
+        <mxCell id="distress-text" parent="distress" value="Hidden distress&#xa;(U_distress)" style="text;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;strokeColor=none;fillColor=none;fontColor=#193d42;fontFamily=Helvetica;fontSize=13;" vertex="1">
+          <mxGeometry as="geometry" width="172" height="44" />
         </mxCell>
-        <mxCell id="injury" parent="1" value="" style="rounded=1;arcSize=12;fillColor=#e6f2ef;strokeColor=#58817a;strokeWidth=1.2;" vertex="1">
-          <mxGeometry as="geometry" x="430" y="8" width="162" height="40" />
+        <mxCell id="default" parent="1" value="" style="rounded=1;arcSize=12;fillColor=#e6f2ef;strokeColor=#58817a;strokeWidth=1.2;" vertex="1">
+          <mxGeometry as="geometry" x="420" y="8" width="172" height="44" />
         </mxCell>
-        <mxCell id="injury-text" parent="injury" value="Pressure injury" style="text;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;strokeColor=none;fillColor=none;fontColor=#193d42;fontFamily=Helvetica;fontSize=16;" vertex="1">
-          <mxGeometry as="geometry" width="162" height="40" />
+        <mxCell id="default-text" parent="default" value="Loan default&#xa;(loan_default)" style="text;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;strokeColor=none;fillColor=none;fontColor=#193d42;fontFamily=Helvetica;fontSize=13;" vertex="1">
+          <mxGeometry as="geometry" width="172" height="44" />
         </mxCell>
-        <mxCell id="turn" parent="1" value="" style="rounded=1;arcSize=12;fillColor=#e6f2ef;strokeColor=#58817a;strokeWidth=1.2;" vertex="1">
-          <mxGeometry as="geometry" x="8" y="98" width="162" height="40" />
+        <mxCell id="levers" parent="1" value="" style="rounded=1;arcSize=12;fillColor=#e6f2ef;strokeColor=#58817a;strokeWidth=1.2;" vertex="1">
+          <mxGeometry as="geometry" x="8" y="100" width="172" height="44" />
         </mxCell>
-        <mxCell id="turn-text" parent="turn" value="Scheduled turns" style="text;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;strokeColor=none;fillColor=none;fontColor=#193d42;fontFamily=Helvetica;fontSize=16;" vertex="1">
-          <mxGeometry as="geometry" width="162" height="40" />
+        <mxCell id="levers-text" parent="levers" value="Budget &amp; work levers&#xa;(paydown, savings, hours)" style="text;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;strokeColor=none;fillColor=none;fontColor=#193d42;fontFamily=Helvetica;fontSize=13;" vertex="1">
+          <mxGeometry as="geometry" width="172" height="44" />
         </mxCell>
-        <mxCell id="tissue" parent="1" value="" style="rounded=1;arcSize=12;fillColor=#e6f2ef;strokeColor=#58817a;strokeWidth=1.2;" vertex="1">
-          <mxGeometry as="geometry" x="215" y="98" width="162" height="40" />
+        <mxCell id="mediators" parent="1" value="" style="rounded=1;arcSize=12;fillColor=#e6f2ef;strokeColor=#58817a;strokeWidth=1.2;" vertex="1">
+          <mxGeometry as="geometry" x="214" y="100" width="172" height="44" />
         </mxCell>
-        <mxCell id="tissue-text" parent="tissue" value="Tissue tolerance" style="text;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;strokeColor=none;fillColor=none;fontColor=#193d42;fontFamily=Helvetica;fontSize=16;" vertex="1">
-          <mxGeometry as="geometry" width="162" height="40" />
+        <mxCell id="mediators-text" parent="mediators" value="Underwriting states&#xa;(utilization, cushion)" style="text;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;strokeColor=none;fillColor=none;fontColor=#193d42;fontFamily=Helvetica;fontSize=13;" vertex="1">
+          <mxGeometry as="geometry" width="172" height="44" />
         </mxCell>
       </root>
     </mxGraphModel>
