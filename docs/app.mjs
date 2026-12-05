@@ -3,7 +3,6 @@
 //   Part 01 (<details>): Six-Application Credit Thought Experiment (highlighting File 04)
 //   Part 02: Collision-Free Two-Pathway Credit & Loan Default Causal Diagram
 //   Part 03: Unified Dynamic Spring-Lattice DiCE & Isochrone Lab
-//   Part 04: King & Zeng Model-Agreement & Historical-Overlap Chart
 // ============================================================================
 
 import { FALLBACK_COHORT } from "./fallback_cohort.mjs";
@@ -11,7 +10,6 @@ import { FALLBACK_COHORT } from "./fallback_cohort.mjs";
 const SVG_NS = "http://www.w3.org/2000/svg";
 const HAS_NATIVE_FOCUSGROUP = typeof HTMLElement !== "undefined" && Object.hasOwn(HTMLElement.prototype, "focusGroup");
 const VALID_WARD_MODES = new Set(["observed", "flat_unpriced", "flat_priced", "flat_locked_priced", "causal_priced"]);
-const VALID_RAYS = new Set(["capre", "proxy"]);
 const VALID_SHEET_VIEWS = new Set(["flat", "warped"]);
 
 function svgEl(tag, attrs = {}, text = null) {
@@ -1300,210 +1298,6 @@ function initElasticSheet() {
   drawScene();
 }
 
-// Part 04: King & Zeng Model-Agreement & Historical-Overlap Chart
-function initModelDependenceLab(data) {
-  const rays = data.model_dependence_rays;
-  const slLambda = document.getElementById("sl-lambda");
-  const svg = document.getElementById("svg-md");
-  if (!rays || !slLambda || !svg) return;
-
-  const buttons = Array.from(document.querySelectorAll("button[data-md-ray]"));
-  const slSwatch = document.getElementById("sl-swatch");
-  const tau = Number(data.meta?.threshold_tau || 0.3562);
-  const ESS_FLOOR = Number(data.meta?.min_overlap_ess ?? 15);
-
-  const rawRay = urlState.get("ray");
-  let which = VALID_RAYS.has(rawRay) ? rawRay : "capre";
-  if (urlState.has("lam")) {
-    const num = Number(urlState.get("lam"));
-    if (Number.isFinite(num)) slLambda.value = String(Math.min(1.5, Math.max(0.0, num)));
-  }
-
-  wireSlider(slLambda, document.getElementById("val-lambda"), (v) => v.toFixed(2), "disagreement caution");
-
-  const render = (syncUrl = false) => {
-    buttons.forEach((b) => b.setAttribute("aria-pressed", b.dataset.mdRay === which ? "true" : "false"));
-    const lam = Number(slLambda.value);
-    if (syncUrl) {
-      scheduleUrlSync({
-        ray: which === "capre" ? null : which,
-        lam: Math.abs(lam - 0.5) < 1e-3 ? null : lam.toFixed(2)
-      });
-    }
-
-    const ray = which === "capre" ? rays.capre_manifold_ray : rays.proxy_shortcut_ray;
-    const steps = rays.steps;
-    const W = 680, H = 308;
-    const padL = 58, padR = 34, padT = 30, padB = 46;
-    const pw = W - padL - padR;
-    const ph = H - padT - padB;
-    const yMax = 0.94;
-    const xAt = (i) => padL + (i / (steps.length - 1)) * pw;
-    const yAt = (p) => padT + ph - (Math.min(yMax, Math.max(0, p)) / yMax) * ph;
-
-    const stackColor = which === "capre" ? "#075d65" : "#a83a10";
-    if (slSwatch) slSwatch.style.background = stackColor;
-
-    svg.innerHTML = "";
-
-    for (const yv of [0.0, 0.2, 0.4, 0.6, 0.8]) {
-      const yy = yAt(yv);
-      svg.appendChild(svgEl("line", { x1: padL, y1: yy, x2: W - padR, y2: yy, stroke: "#eceee9" }));
-      svg.appendChild(svgEl("text", { x: padL - 8, y: yy + 3, "text-anchor": "end", "font-size": "10", fill: "#656c68" }, `${Math.round(yv * 100)}%`));
-    }
-
-    const tickIndices = [];
-    for (let i = 0; i < steps.length; i += 2) tickIndices.push(i);
-    if (tickIndices[tickIndices.length - 1] !== steps.length - 1) tickIndices.push(steps.length - 1);
-    for (const i of tickIndices) {
-      const xx = xAt(i);
-      svg.appendChild(svgEl("line", { x1: xx, y1: padT + ph, x2: xx, y2: padT + ph + 4, stroke: "#656c68" }));
-      const tickLbl = i === 0 ? "0% (observed)" : i === steps.length - 1 ? "100% (proposed)" : `${Math.round(steps[i] * 100)}%`;
-      const tickAnchor = i === steps.length - 1 ? "end" : i === 0 ? "start" : "middle";
-      svg.appendChild(svgEl("text", { x: xx, y: padT + ph + 16, "text-anchor": tickAnchor, "font-size": "10", fill: "#656c68" }, tickLbl));
-    }
-
-    // Always draw ±1 sigma_MD inter-model spread band so divergence is visible even at lambda = 0
-    let bandUpper = "";
-    let bandLower = "";
-    steps.forEach((_, i) => {
-      const u = ray.mean_risk[i] + ray.sigma_md[i];
-      const l = Math.max(0, ray.mean_risk[i] - ray.sigma_md[i]);
-      bandUpper += `${i === 0 ? "M" : " L"} ${xAt(i).toFixed(1)} ${yAt(u).toFixed(1)}`;
-      bandLower = ` L ${xAt(i).toFixed(1)} ${yAt(l).toFixed(1)}` + bandLower;
-    });
-    svg.appendChild(
-      svgEl("path", {
-        d: `${bandUpper}${bandLower} Z`,
-        fill: which === "capre" ? "rgba(8, 126, 139, 0.14)" : "rgba(168, 58, 16, 0.14)"
-      })
-    );
-
-    svg.appendChild(svgEl("line", { x1: padL, y1: yAt(tau), x2: W - padR, y2: yAt(tau), stroke: "#242a29", "stroke-width": "1.2", "stroke-dasharray": "5,4" }));
-    svg.appendChild(
-      svgEl(
-        "text",
-        {
-          x: padL + 8,
-          y: yAt(tau) - 7,
-          "text-anchor": "start",
-          "font-size": "10.5",
-          fill: "#242a29",
-          "paint-order": "stroke",
-          stroke: "rgba(255, 255, 255, 0.92)",
-          "stroke-width": "3.5",
-          "stroke-linejoin": "round"
-        },
-        `Underwriting cutoff (${(tau * 100).toFixed(1)}% risk)`
-      )
-    );
-
-    const styleByLearner = {
-      elastic_glm: { color: "#17365d", dash: "none" },
-      additive_gam: { color: "#087e8b", dash: "7,4" },
-      hist_gbdt: { color: "#8a6d3b", dash: "2,3" },
-      regularized_rf: { color: "#6b4c7a", dash: "8,3,2,3" }
-    };
-    for (const [name, vals] of Object.entries(ray.per_learner)) {
-      let d = "";
-      vals.forEach((v, i) => {
-        d += `${i === 0 ? "M" : " L"} ${xAt(i).toFixed(1)} ${yAt(v).toFixed(1)}`;
-      });
-      const st = styleByLearner[name] || { color: "#656c68", dash: "none" };
-      svg.appendChild(svgEl("path", { d, fill: "none", stroke: st.color, "stroke-width": "1.45", "stroke-dasharray": st.dash, opacity: "0.84" }));
-    }
-
-    // SuperLearner ensemble curve
-    let slD = "";
-    ray.mean_risk.forEach((v, i) => {
-      slD += `${i === 0 ? "M" : " L"} ${xAt(i).toFixed(1)} ${yAt(v).toFixed(1)}`;
-    });
-    svg.appendChild(svgEl("path", { d: slD, fill: "none", stroke: stackColor, "stroke-width": "2.7" }));
-
-    // Moving caution-adjusted upper risk bound (p_SL + lambda_MD * sigma_MD)
-    if (lam > 0.001) {
-      let cautD = "";
-      steps.forEach((_, i) => {
-        const u = ray.mean_risk[i] + lam * ray.sigma_md[i];
-        cautD += `${i === 0 ? "M" : " L"} ${xAt(i).toFixed(1)} ${yAt(u).toFixed(1)}`;
-      });
-      svg.appendChild(
-        svgEl("path", {
-          d: cautD,
-          fill: "none",
-          stroke: stackColor,
-          "stroke-width": "1.9",
-          "stroke-dasharray": "4,3"
-        })
-      );
-    }
-
-    const last = steps.length - 1;
-    const meanEnd = ray.mean_risk[last];
-    const sdEnd = ray.sigma_md[last];
-    const essEnd = ray.ess[last];
-    const upperEnd = meanEnd + lam * sdEnd;
-    const learnerEntries = Object.values(ray.per_learner);
-    const nLearners = learnerEntries.length;
-    const learnerEnds = learnerEntries.map((arr) => arr[last]);
-    const minL = Math.min(...learnerEnds);
-    const maxL = Math.max(...learnerEnds);
-    const spreadPP = (maxL - minL) * 100;
-    const meetsEss = essEnd >= ESS_FLOOR;
-    const clearsUpper = upperEnd <= tau;
-
-    // Direct visual callout badge on the chart
-    const essFormatted = essEnd >= 10 ? essEnd.toFixed(0) : essEnd.toFixed(1);
-    const badgeText = `${essFormatted} comparable files · ${nLearners} models span ${spreadPP.toFixed(spreadPP < 5 ? 1 : 0)} pp`;
-    svg.appendChild(
-      svgEl(
-        "text",
-        {
-          x: W - padR - 4,
-          y: 20,
-          "text-anchor": "end",
-          "font-family": "DM Sans, sans-serif",
-          "font-size": "11.5",
-          "font-weight": "600",
-          fill: clearsUpper ? "#075d65" : "#a83a10"
-        },
-        badgeText
-      )
-    );
-
-    svg.appendChild(svgEl("line", { x1: padL, y1: padT + ph, x2: W - padR, y2: padT + ph, stroke: "#242a29", "stroke-width": "1.2" }));
-    svg.appendChild(svgEl("line", { x1: padL, y1: padT, x2: padL, y2: padT + ph, stroke: "#242a29", "stroke-width": "1.2" }));
-    svg.appendChild(svgEl("text", { x: padL + pw / 2, y: H - 6, "text-anchor": "middle", "font-size": "11.5", fill: "#656c68" }, "Step along proposed change (from File 04 observed profile at left to full proposal at right)"));
-    svg.appendChild(svgEl("text", { x: 16, y: padT + ph / 2, "text-anchor": "middle", "font-size": "11.5", fill: "#656c68", transform: `rotate(-90 16 ${padT + ph / 2})` }, "Predicted 12m default risk"));
-
-    const where = which === "capre" ? "Along the supported repayment plan" : "Along the full-file alert and inquiry shortcut";
-    const obsEl = document.getElementById("md-observation");
-    if (!obsEl) return;
-
-    if (which === "capre") {
-      const clearIdx = ray.mean_risk.findIndex((mVal, i) => mVal + lam * ray.sigma_md[i] <= tau);
-      const clearNote =
-        clearIdx >= 0
-          ? `clearing the ${(tau * 100).toFixed(1)}% cutoff by the ${Math.round(steps[clearIdx] * 100)}% step (${ray.ess[clearIdx].toFixed(1)} comparable files)`
-          : `approaching the ${(tau * 100).toFixed(1)}% cutoff`;
-      obsEl.textContent = `${where}, the ${nLearners} learners stay tightly aligned (${(minL * 100).toFixed(1)}% to ${(maxL * 100).toFixed(1)}% at 100%, ensemble ${(meanEnd * 100).toFixed(1)}%, caution bound ${(upperEnd * 100).toFixed(1)}%), ${clearNote} before local density tapers to ${essFormatted} files at the outer end.`;
-    } else if (!clearsUpper) {
-      obsEl.textContent = `${where}, the ${nLearners} learners fan apart across ${spreadPP.toFixed(0)} percentage points (${(minL * 100).toFixed(1)}% on boosted trees vs. ${(maxL * 100).toFixed(1)}% on logistic regression, with ${essFormatted} kernel-weighted files); the caution-adjusted bound (${(upperEnd * 100).toFixed(1)}%) stays above the ${(tau * 100).toFixed(1)}% cutoff.`;
-    } else {
-      obsEl.textContent = `${where}, the ${nLearners} learners still span ${spreadPP.toFixed(0)} percentage points (${(minL * 100).toFixed(1)}% to ${(maxL * 100).toFixed(1)}%, with ${essFormatted} kernel-weighted files); only at low caution (${lam.toFixed(2)}) does the upper bound (${(upperEnd * 100).toFixed(1)}%) dip below the ${(tau * 100).toFixed(1)}% cutoff.`;
-    }
-  };
-
-  buttons.forEach((b) => {
-    b.addEventListener("click", () => {
-      which = b.dataset.mdRay;
-      render(true);
-    });
-  });
-  slLambda.addEventListener("input", () => render(true));
-  render(false);
-}
-
 // Section #class-kit Disclosure: Accessible Code Tabs
 function initCodeTabs() {
   const tablist = document.querySelector(".code-tablist");
@@ -1601,7 +1395,6 @@ async function boot() {
   safeInit("codeTabs", initCodeTabs);
   const cohort = await loadCohortData();
   safeInit("wardTable", () => initWardTable(cohort));
-  safeInit("modelDependence", () => initModelDependenceLab(cohort));
 }
 
 boot();

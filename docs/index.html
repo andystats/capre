@@ -16,8 +16,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=IBM+Plex+Mono:wght@400;600&family=Libre+Caslon+Display&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=040">
-  <link rel="stylesheet" href="./intro.css?v=040">
+  <link rel="stylesheet" href="./style.css?v=041">
+  <link rel="stylesheet" href="./intro.css?v=041">
   <style>.hud-bar::after{inset-inline-start:calc(35.62% / .75)}@media (min-width:721px){.intro-hud{inline-size:268px}}</style>
 </head>
 <body>
@@ -66,14 +66,13 @@
       </div>
     </section>
 
-    <!-- Quiet Non-Jumping 6-Part Story Map -->
-    <ol class="chapter-nav" aria-label="Six parts of Maya's inquiry">
+    <!-- Quiet Non-Jumping 5-Part Story Map -->
+    <ol class="chapter-nav" aria-label="Five parts of Maya's inquiry">
       <li><span>00</span> The intuition</li>
       <li><span>01</span> The shortcut</li>
       <li><span>02</span> Causes and effort</li>
       <li><span>03</span> Interactive lab</li>
-      <li><span>04</span> Model agreement</li>
-      <li><span>05</span> What can she say?</li>
+      <li><span>04</span> What can she say?</li>
     </ol>
 
     <!-- EDITABLE TEXT: PART 00 (FLAGSHIP INTUITION) -->
@@ -586,153 +585,15 @@
       </div>
     </section>
 
-    <!-- EDITABLE TEXT: PART 04 (WHEN MODELS DISAGREE) -->
-    <section class="reading-wide section" id="model-dependence" aria-labelledby="king-title">
-      <div class="section-lead">
-        <p class="eyebrow">Part 04 · When models disagree</p>
-        <h2 id="king-title">Do different models agree on the proposed plan?</h2>
-        <p>
-          Political scientists Gary King and Langche Zeng showed that statistical models which fit observed records equally well can give conflicting predictions for an unusual combination of features that rarely appeared in past data. The further a counterfactual proposal strays from coherent credit profiles, the more its predicted risk reflects each model's functional assumptions rather than observed borrowers.
-        </p>
-        <p>
-          On our travel-time map, historical applications mark the surveyed ground. Moving Maya's applicant (File 04) along a <strong>supported repayment plan</strong> of automated principal paydown and reserve transfers updates utilization and cushion in tandem: logistic regression, cubic splines, boosted trees and random forests (combined in a cross-validated <em>SuperLearner</em> ensemble) clear the 35.6% cutoff together with 18 to 26 comparable files in the clearing zone (spanning 14 percentage points even at the far outer end, where local support thins to 8.0 files). By contrast, when the eight-feature model scores an <strong>alert and inquiry shortcut</strong> while card utilization stays stuck at 83%, the four model families fan apart across 42 percentage points, and File 04's single-step alert shortcut falls to 13.5 comparable files.
-        </p>
-        <p>
-          CAPRE runs two checks on every candidate plan. It counts comparable historical files near the proposal (requiring at least 15 by default), and it tests whether the plan still clears the cutoff after adding a caution margin for inter-model spread. Set the slider to 0 to judge by the blended ensemble curve alone, or raise it to require agreement near the top of the spread.
-        </p>
-      </div>
-
-      <figure class="king-workbench" aria-labelledby="king-caption">
-        <div class="counterfactual-controls">
-          <div class="mode-buttons" role="group" aria-label="Proposed counterfactual journey">
-            <button type="button" data-md-ray="capre" aria-pressed="true">Supported repayment plan (paydown + reserve)</button>
-            <button type="button" data-md-ray="proxy" aria-pressed="false">Unusual shortcut (full-file alert/inquiry cut)</button>
-          </div>
-          <div class="range-field king-slider">
-            <label for="sl-lambda"><span>Disagreement caution</span><output id="val-lambda" for="sl-lambda">0.50</output></label>
-            <input type="range" id="sl-lambda" min="0.0" max="1.5" step="0.10" value="0.50">
-          </div>
-        </div>
-
-        <div class="svg-card figure-scroll">
-          <svg id="svg-md" viewBox="0 0 680 308" role="img" aria-label="Predicted 12-month loan default risk across four distinct model families from Maya's observed application File 04 to the proposed target"></svg>
-        </div>
-
-        <div class="legend-row">
-          <span><i class="legend-swatch swatch-stack" id="sl-swatch"></i>SuperLearner ensemble</span>
-          <span><i class="legend-swatch swatch-glm"></i>Logistic curve (solid)</span>
-          <span><i class="legend-swatch swatch-gam"></i>Cubic spline (dashed)</span>
-          <span><i class="legend-swatch swatch-gbdt"></i>Boosted trees (dotted)</span>
-          <span><i class="legend-swatch swatch-rf"></i>Random forest (dash-dot)</span>
-        </div>
-
-        <div class="lesson-observation king-observation">
-          <span aria-hidden="true">↳</span>
-          <p id="md-observation" aria-live="polite"></p>
-        </div>
-
-        <figcaption id="king-caption">
-          Four model families evaluated along two candidate paths for File 04. The shaded band marks one standard deviation of inter-model spread around the SuperLearner curve, and the dashed upper line adds your chosen caution multiple.
-        </figcaption>
-      </figure>
-
-      <div class="section-lead">
-        <details id="king-math">
-          <summary>Equations: SuperLearner disagreement bound and effective sample size</summary>
-          <div class="detail-body">
-            <p>
-              Instead of trusting a single parametric or tree learner on an unusual credit profile, CAPRE fits a cross-validated <code>SuperLearner</code> ensemble across <em>K</em> = 4 functional families and requires candidate plans to pass both an inter-model agreement check and a local data-overlap check:
-            </p>
-
-            <figure class="equation-card">
-              <div class="math-scroll" tabindex="0" role="region" aria-label="SuperLearner conservative upper risk bound">
-                <math display="block">
-                  <mrow>
-                    <msub><mover accent="true"><mi>p</mi><mo stretchy="false">^</mo></mover><mtext>SL</mtext></msub>
-                    <mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>&prime;</mo></msup><mo form="postfix" stretchy="false">)</mo>
-                    <mo>+</mo>
-                    <msub><mi>&lambda;</mi><mtext>MD</mtext></msub>
-                    <msub><mi>&sigma;</mi><mtext>MD</mtext></msub>
-                    <mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>&prime;</mo></msup><mo form="postfix" stretchy="false">)</mo>
-                    <mo>&le;</mo>
-                    <msup><mi>&tau;</mi><mrow><mo lspace="0" rspace="0">&lowast;</mo></mrow></msup>
-                  </mrow>
-                </math>
-                <math display="block">
-                  <mrow>
-                    <msub><mi>&sigma;</mi><mtext>MD</mtext></msub>
-                    <mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>&prime;</mo></msup><mo form="postfix" stretchy="false">)</mo>
-                    <mo>=</mo>
-                    <msqrt>
-                      <mrow>
-                        <munderover><mo movablelimits="false">&sum;</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mi>K</mi></munderover>
-                        <msub><mi>&omega;</mi><mi>k</mi></msub>
-                        <msup>
-                          <mrow>
-                            <mo fence="true" form="prefix">(</mo>
-                            <msub><mi>p</mi><mi>k</mi></msub><mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>&prime;</mo></msup><mo form="postfix" stretchy="false">)</mo>
-                            <mo>&minus;</mo>
-                            <msub><mover accent="true"><mi>p</mi><mo stretchy="false">&macr;</mo></mover><mi>&omega;</mi></msub><mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>&prime;</mo></msup><mo form="postfix" stretchy="false">)</mo>
-                            <mo fence="true" form="postfix">)</mo>
-                          </mrow>
-                          <mn>2</mn>
-                        </msup>
-                      </mrow>
-                    </msqrt>
-                  </mrow>
-                </math>
-              </div>
-              <figcaption class="equation-caption">
-                <strong>Model-dependence risk bound:</strong> At candidate profile <math><msup><mi>x</mi><mo>&prime;</mo></msup></math>, <math><msub><mi>p</mi><mi>k</mi></msub><mo stretchy="false">(</mo><msup><mi>x</mi><mo>&prime;</mo></msup><mo stretchy="false">)</mo></math> is the predicted default probability from learner family <math><mi>k</mi><mo>&in;</mo><mo stretchy="false">{</mo><mn>1</mn><mo>,</mo><mo>&hellip;</mo><mo>,</mo><mi>K</mi><mo stretchy="false">}</mo></math> (<math><mi>K</mi><mo>=</mo><mn>4</mn></math>), combined using non-negative out-of-fold log-loss weights <math><msub><mi>w</mi><mi>k</mi></msub><mo>&ge;</mo><mn>0</mn></math> (<math><munderover><mo>&sum;</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mi>K</mi></munderover><msub><mi>w</mi><mi>k</mi></msub><mo>=</mo><mn>1</mn></math>) into ensemble prediction <math><msub><mover accent="true"><mi>p</mi><mo stretchy="false">^</mo></mover><mtext>SL</mtext></msub><mo stretchy="false">(</mo><msup><mi>x</mi><mo>&prime;</mo></msup><mo stretchy="false">)</mo><mo>=</mo><munderover><mo>&sum;</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mi>K</mi></munderover><msub><mi>w</mi><mi>k</mi></msub><msub><mi>p</mi><mi>k</mi></msub><mo stretchy="false">(</mo><msup><mi>x</mi><mo>&prime;</mo></msup><mo stretchy="false">)</mo></math> against underwriting cutoff <math><msup><mi>&tau;</mi><mrow><mo lspace="0" rspace="0">&lowast;</mo></mrow></msup></math>. Blended weights <math><msub><mi>&omega;</mi><mi>k</mi></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><msub><mi>w</mi><mi>k</mi></msub><mo>+</mo><mfrac><mn>1</mn><mrow><mn>2</mn><mi>K</mi></mrow></mfrac></math> around mean <math><msub><mover accent="true"><mi>p</mi><mo stretchy="false">&macr;</mo></mover><mi>&omega;</mi></msub><mo stretchy="false">(</mo><msup><mi>x</mi><mo>&prime;</mo></msup><mo stretchy="false">)</mo><mo>=</mo><munderover><mo>&sum;</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mi>K</mi></munderover><msub><mi>&omega;</mi><mi>k</mi></msub><msub><mi>p</mi><mi>k</mi></msub><mo stretchy="false">(</mo><msup><mi>x</mi><mo>&prime;</mo></msup><mo stretchy="false">)</mo></math> ensure every learner family contributes to disagreement spread <math><msub><mi>&sigma;</mi><mtext>MD</mtext></msub><mo stretchy="false">(</mo><msup><mi>x</mi><mo>&prime;</mo></msup><mo stretchy="false">)</mo></math>, scaled by user-selected caution <math><msub><mi>&lambda;</mi><mtext>MD</mtext></msub><mo>&ge;</mo><mn>0</mn></math>.
-              </figcaption>
-            </figure>
-
-            <figure class="equation-card">
-              <div class="math-scroll" tabindex="0" role="region" aria-label="Kish effective sample size for local historical support">
-                <math display="block">
-                  <mrow>
-                    <mtext>ESS</mtext><mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>&prime;</mo></msup><mo form="postfix" stretchy="false">)</mo>
-                    <mo>=</mo>
-                    <mfrac>
-                      <msup>
-                        <mrow>
-                          <mo fence="true" form="prefix">(</mo>
-                          <munderover><mo movablelimits="false">&sum;</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover>
-                          <msub><mi>a</mi><mi>i</mi></msub><mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>&prime;</mo></msup><mo form="postfix" stretchy="false">)</mo>
-                          <mo fence="true" form="postfix">)</mo>
-                        </mrow>
-                        <mn>2</mn>
-                      </msup>
-                      <mrow>
-                        <munderover><mo movablelimits="false">&sum;</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover>
-                        <msubsup><mi>a</mi><mi>i</mi><mn>2</mn></msubsup><mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>&prime;</mo></msup><mo form="postfix" stretchy="false">)</mo>
-                      </mrow>
-                    </mfrac>
-                  </mrow>
-                </math>
-              </div>
-              <figcaption class="equation-caption">
-                <strong>Local historical support (Kish effective sample size):</strong> Across <math><mi>n</mi></math> training files indexed by <math><mi>i</mi><mo>=</mo><mn>1</mn><mo>,</mo><mo>&hellip;</mo><mo>,</mo><mi>n</mi></math>, each file receives Gaussian kernel similarity weight <math><msub><mi>a</mi><mi>i</mi></msub><mo stretchy="false">(</mo><msup><mi>x</mi><mo>&prime;</mo></msup><mo stretchy="false">)</mo><mo>=</mo><mi>exp</mi><mo stretchy="false">(</mo><mo>&minus;</mo><msubsup><mi>d</mi><mi>i</mi><mn>2</mn></msubsup><mo>/</mo><mn>2</mn><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false">)</mo></math>, where <math><msub><mi>d</mi><mi>i</mi></msub></math> is ridge-stabilized Mahalanobis distance to candidate <math><msup><mi>x</mi><mo>&prime;</mo></msup></math> and <math><mi>h</mi></math> is the Gaussian bandwidth scale in Mahalanobis units. When dozens of past loan files resemble <math><msup><mi>x</mi><mo>&prime;</mo></msup></math>, <math><mtext>ESS</mtext><mo stretchy="false">(</mo><msup><mi>x</mi><mo>&prime;</mo></msup><mo stretchy="false">)</mo></math> stays comfortably above CAPRE's 15-file floor; in sparse corners of the feature space, weight concentrates on a handful of files and <math><mtext>ESS</mtext><mo stretchy="false">(</mo><msup><mi>x</mi><mo>&prime;</mo></msup><mo stretchy="false">)</mo></math> drops toward <math><mn>1</mn></math>.
-              </figcaption>
-            </figure>
-
-            <p class="json-download-note">
-              <a download href="./data/worked_cohort.json">Download the precomputed cohort trajectories (JSON) ↓</a>
-            </p>
-          </div>
-        </details>
-      </div>
-    </section>
-
-    <!-- EDITABLE TEXT: PART 05 (CONCLUSION) -->
-    <section class="reading section" id="conclusion" aria-labelledby="part5-title">
-      <p class="eyebrow">Part 05 · What can she say?</p>
-      <h2 id="part5-title">What can she now say?</h2>
+    <!-- EDITABLE TEXT: PART 04 (CONCLUSION) -->
+    <section class="reading section" id="conclusion" aria-labelledby="part4-title">
+      <p class="eyebrow">Part 04 · What can she say?</p>
+      <h2 id="part4-title">What can she now say?</h2>
       <p>
-        Maya can offer the applicant behind File 04 monthly principal-paydown and reserve plans that act on upstream causes of default and fit within realistic household effort. Each candidate updates revolving utilization and liquid reserve automatically and clears the underwriting cutoff across four distinct model families.
+        Maya can offer the applicant behind File 04 monthly principal-paydown and reserve plans that act on upstream causes of default and fit within realistic household effort. Each candidate updates revolving utilization and liquid reserve automatically instead of gaming recording counts.
       </p>
       <p>
-        In this 1,400-applicant synthetic benchmark, refitting the risk model on the six upstream causes removes inquiry and alert shortcuts while keeping held-out test discrimination nearly unchanged (area under the ROC curve 0.8955 versus 0.8998 on all eight credit-file inputs). Even so, an observational risk model paired with a working causal diagram does not substitute for longitudinal intervention evaluation.
+        In this 1,400-applicant synthetic benchmark, refitting the risk model on the six upstream causes removes inquiry and alert shortcuts while keeping held-out test discrimination nearly unchanged (area under the ROC curve 0.8955 versus 0.8998 on all eight credit-file inputs). For how CAPRE also checks inter-model agreement and historical data support before returning a plan, see <a href="./tour/04-risk-models-disagreement-and-overlap.html">Part 4 of the package tour</a> and <a href="./vignettes/capre-superlearner-model-dependence.pdf">Vignette 2 (PDF)</a>. Even so, an observational risk model paired with a working causal diagram does not substitute for longitudinal intervention evaluation.
       </p>
 
       <details id="for-whom">
@@ -942,7 +803,7 @@ theorem elasticBall_iff_cost
     <p>AI assistance: OpenAI Codex, Anthropic Claude and Google Gemini. The authors are responsible for the scientific content. <a href="https://github.com/andystats/capre/blob/main/python/LICENSE">MIT license</a>.</p>
   </footer>
 
-  <script src="./intro.js?v=040" defer></script>
-  <script type="module" src="./app.mjs?v=040"></script>
+  <script src="./intro.js?v=041" defer></script>
+  <script type="module" src="./app.mjs?v=041"></script>
 </body>
 </html>

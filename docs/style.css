@@ -239,7 +239,7 @@ h1 em, h2 em {
   text-decoration: none;
 }
 
-/* Calm Non-Jumping 6-Column Story Map */
+/* Calm Non-Jumping 5-Column Story Map */
 .chapter-nav {
   list-style: none;
   max-inline-size: 1160px;
@@ -248,7 +248,7 @@ h1 em, h2 em {
   padding: 22px 34px;
   border-block: 1px solid var(--line);
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 12px;
   font-size: 13.5px;
 }
