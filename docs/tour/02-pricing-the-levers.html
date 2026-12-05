@@ -261,7 +261,7 @@ round(c(paydown_alone = c_pay, savings_alone = c_sav,
 </svg>
         </div>
         <figcaption>
-          Equal-effort contours for <code>auto_paydown_usd</code> and <code>savings_transfer_usd</code> on applicant 1739 (shared budget setup <code>0.45</code>). Plans <code>A</code> (+$330 paydown, +$37 savings), <code>B</code> (+$198 paydown, +$191 savings) and <code>C</code> (+$69 paydown, +$306 savings) each cost <code>4.45</code>, so in warped coordinates all three sit on the circle of radius <math><mrow><msqrt><mrow><mn>4.45</mn><mo>−</mo><mn>0.45</mn></mrow></msqrt><mo>=</mo><mn>2.00</mn></mrow></math>.
+          Equal-effort contours for <code>auto_paydown_usd</code> and <code>savings_transfer_usd</code> on applicant 1739 (shared budget setup <code>0.45</code>). Plans <code>A</code> (+$330 paydown, +$37 savings), <code>B</code> (+$198 paydown, +$191 savings) and <code>C</code> (+$69 paydown, +$306 savings) each cost about <code>4.45</code>, so in warped coordinates all three sit on the circle of radius <math><mrow><msqrt><mrow><mn>4.45</mn><mo>−</mo><mn>0.45</mn></mrow></msqrt><mo>=</mo><mn>2.00</mn></mrow></math>.
         </figcaption>
       </figure>
 
@@ -280,9 +280,9 @@ round(z[z != 0], 4)
 round(c(setup = 0.45, squared_norm = sum(z^2),
         reconstructed = 0.45 + sum(z^2), total_cost = c_both), 4)</code></pre>
 <pre class="code-output" tabindex="0" role="region" aria-label="Printed output">    auto_paydown_usd savings_transfer_usd
-               1.047                1.046
+              1.0471               1.0459
         setup  squared_norm reconstructed    total_cost
-         0.45          2.19          2.64          2.64</pre>
+       0.4500        2.1903        2.6403        2.6403</pre>
 </div>
 
         <h3>Why <code>allowed_features</code> is there.</h3>
@@ -305,9 +305,9 @@ round(capre_elastic_warp(
   allowed_features = c(&quot;auto_paydown_usd&quot;, &quot;savings_transfer_usd&quot;, &quot;extra_work_hours&quot;)
 )[c(&quot;savings_transfer_usd&quot;, &quot;cushion_months&quot;)], 4)</code></pre>
 <pre class="code-output" tabindex="0" role="region" aria-label="Printed output">savings_transfer_usd       cushion_months
-               1.046                  Inf
+            1.045859                  Inf
 savings_transfer_usd       cushion_months
-               1.046                0.000</pre>
+              1.0459               0.0000</pre>
 </div>
       </div>
     </section>

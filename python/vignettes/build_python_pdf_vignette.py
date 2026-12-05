@@ -37,7 +37,7 @@ def tex_escape(text: str) -> str:
 
 def main() -> None:
     # ------------------------------------------------------------------
-    # Part 1: Four-mode diagnostic-proxy ablation & effort-isometric warp
+    # Part 1: Four-mode recording-shortcut ablation & effort-isometric warp
     # ------------------------------------------------------------------
     demo = make_credit_default_demo(n=2000, gamma_u=1.0, seed=42)
     train_df = demo.df.iloc[:1500].reset_index(drop=True)
@@ -363,7 +363,7 @@ res = explainer.explain(
 )
 \end{{lstlisting}}
 
-Table~\ref{{tab:py_sl}} reports the 5-fold cross-validated weights and held-out dispersion audit across ${n_flagged}$ flagged test applications ($\tau^* = {tau_sl:.3f}$), and Figure~\ref{{fig:py_ray}} plots the four learner trajectories along the leading \texttt{{CAPRE}} repayment ray. Across the ${n_flagged}$ flagged applications (${len(unp_md)}/{n_flagged}$ flipped under \texttt{{flat\_unpriced}}, ${len(cap_md)}/{n_flagged}$ under conservative \texttt{{CAPRE}}), conservative \texttt{{CAPRE}} cuts mean inter-learner standard deviation $\sigma_{{\mathrm{{MD}}}}$ from ${float(np.mean(unp_md)):.4f}$ to ${float(np.mean(cap_md)):.4f}$ while raising median six-ancestor local support from $\mathrm{{ESS}} = {float(np.median(unp_ess)):.1f}$ to ${float(np.median(cap_ess)):.1f}$ comparable training applicants \citep{{kish1965survey}}.
+Table~\ref{{tab:py_sl}} reports the 5-fold cross-validated weights and held-out dispersion audit across ${n_flagged}$ flagged test applications ($\tau^* = {tau_sl:.3f}$), and Figure~\ref{{fig:py_ray}} plots the four learner trajectories along the leading \texttt{{CAPRE}} repayment ray. Across the ${n_flagged}$ flagged applications (${len(unp_md)}/{n_flagged}$ flipped under \texttt{{flat\_unpriced}}, ${len(cap_md)}/{n_flagged}$ under conservative \texttt{{CAPRE}}), mean inter-learner standard deviation $\sigma_{{\mathrm{{MD}}}}$ is ${float(np.mean(unp_md)):.4f}$ under the plain search and ${float(np.mean(cap_md)):.4f}$ under conservative \texttt{{CAPRE}}, and median six-ancestor local support is $\mathrm{{ESS}} = {float(np.median(unp_ess)):.1f}$ and ${float(np.median(cap_ess)):.1f}$ comparable training applicants \citep{{kish1965survey}}.
 
 \begin{{table}}[ht]
 \centering

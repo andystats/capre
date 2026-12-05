@@ -1,6 +1,6 @@
 """Vignette 01: Getting Started with CAPRE (Causal Price-Elastic Recourse).
 
-Runs the four-mode diagnostic-proxy ablation on the built-in two-pathway credit
+Runs the four-mode recording-shortcut ablation on the built-in two-pathway credit
 underwriting cohort (`n = 2000`, ~10% default rate) and writes a rendered Markdown
 vignette alongside this script.
 """

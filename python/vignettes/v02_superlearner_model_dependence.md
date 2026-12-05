@@ -12,11 +12,11 @@ King and Zeng (*Political Analysis* 2006) showed that functional forms with near
 | `regularized_rf` | 0.229 | 0.1893 |
 | **SuperLearner Ensemble** | **1.000** | **0.1824** |
 
-## 2. Empirical Reduction in Model Disagreement and Off-Support Extrapolation (`n = 40` Flagged Applicants, $`\tau^* = 0.081`$)
+## 2. Model Disagreement and Local Support under the Plain Search and CAPRE (`n = 40` Flagged Applicants, $`\tau^* = 0.081`$)
 
 | Counterfactual Regime | Returned Options | Mean Inter-Learner SD ($`\sigma_{\mathrm{MD}}`$) | Median 6-Ancestor Kish `ESS` |
 | :--- | :---: | :---: | :---: |
-| Unstructured `flat_unpriced` (8 features, no DAG) | `40/40` | 0.0577 | 37.5 |
+| Plain search `flat_unpriced` (8 features, no DAG) | `40/40` | 0.0577 | 37.5 |
 | Conservative `CAPRE` (`lambda_md = 0.5`, spline SCM) | `35/40` | 0.0203 | 138.6 |
 
 Enforcing $`\hat{p}_{\mathrm{SL}}(x') + \lambda_{\mathrm{MD}} \sigma_{\mathrm{MD}}(x') \le \tau^*`$ alongside `min_overlap_ess = 15.0` rejects counterfactuals that rely on single-learner extrapolation outside historical underwriting support.

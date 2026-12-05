@@ -122,13 +122,16 @@ query_3 &lt;- rbind(
   offmanifold = cf_offmanifold
 )
 ps_full &lt;- capre_predict_superlearner(sl_full, query_3)
-round(cbind(
+risk &lt;- cbind(
   mean_risk    = ps_full$mean_risk,
   disagreement = ps_full$model_disagreement,
   min_risk     = ps_full$min_risk,
   max_risk     = ps_full$max_risk
-), 4)
-round(ps_full$per_learner, 4)</code></pre>
+)
+per_learner &lt;- ps_full$per_learner
+rownames(risk) &lt;- rownames(per_learner) &lt;- rownames(query_3)
+round(risk, 4)
+round(per_learner, 4)</code></pre>
 <pre class="code-output" tabindex="0" role="region" aria-label="Printed output">            mean_risk disagreement min_risk max_risk
 factual        0.2465       0.0541   0.1457   0.3317
 realistic      0.0665       0.0295   0.0172   0.0929

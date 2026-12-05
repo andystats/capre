@@ -25,7 +25,7 @@
 \maketitle
 
 \begin{abstract}
-Statistical models with nearly identical cross-validated fit on observed cash-flow underwriting files can diverge substantially when queried at counterfactual borrower profiles outside historical data support \citep{king2006dangers}. This vignette documents how \texttt{capre} pairs structural causal constraints and nonlinear cubic-spline mediation with a cross-validated ensemble library (\texttt{capre\_superlearner()}, following \citealp{vanderlaan2007super}) and Mahalanobis Gaussian-kernel Kish Effective Sample Size (\texttt{capre\_overlap\_ess()}). Requiring candidate repayment plans to pass both an inter-learner disagreement bound $\hat{p}_{\mathrm{SL}}(x') + \lambda_{\mathrm{MD}}\sigma_{\mathrm{MD}}(x') \le \tau^*$ and a minimum local overlap floor prevents single-model extrapolation from driving default-risk recourse recommendations.
+Statistical models with nearly identical cross-validated fit on observed cash-flow underwriting files can diverge substantially when queried at counterfactual borrower profiles outside historical data support \citep{king2006dangers}. This vignette documents how \texttt{capre} pairs structural causal constraints and nonlinear cubic-spline mediation with a cross-validated ensemble library (\texttt{capre\_superlearner()}, following \citealp{vanderlaan2007super}) and Mahalanobis Gaussian-kernel Kish Effective Sample Size (\texttt{capre\_overlap\_ess()}). Candidate repayment plans must pass both an inter-learner disagreement bound $\hat{p}_{\mathrm{SL}}(x') + \lambda_{\mathrm{MD}}\sigma_{\mathrm{MD}}(x') \le \tau^*$ and a minimum local overlap floor, which rejects candidates whose passing score depends on one learner or on sparse local support.
 \end{abstract}
 
 <<setup, include=FALSE>>=
@@ -144,7 +144,14 @@ summarize_top <- function(r) {
 rbind(summarize_top(res_mean), summarize_top(res_cons))
 @
 
-At $\lambda_{\mathrm{MD}} = 0$, the lowest-effort candidate (\texttt{auto\_paydown\_usd} $= 425$) clears the $\tau^* = 0.10$ cutoff on the ensemble mean ($\hat{p}_{\mathrm{SL}} = \Sexpr{round(res_mean$options[[1]]$risk_after, 3)}$), whereas at $\lambda_{\mathrm{MD}} = 2$, its caution-adjusted bound ($\Sexpr{round(res_mean$options[[1]]$risk_after + 2 * res_mean$options[[1]]$model_disagreement, 3)} > 0.10$) is rejected in favor of a balanced two-pathway bundle (\texttt{auto\_paydown\_usd} $= 350$, \texttt{extra\_work\_hours} $= 6$) that doubles local training support ($\mathrm{ESS} = \Sexpr{round(res_cons$options[[1]]$overlap_ess, 1)}$ versus $\Sexpr{round(res_mean$options[[1]]$overlap_ess, 1)}$) and clears $\tau^*$ at the upper bound ($\Sexpr{round(res_cons$options[[1]]$risk_after + 2 * res_cons$options[[1]]$model_disagreement, 3)} \le 0.10$; Figure~\ref{fig:ray}).
+<<describe-actions, include=FALSE>>=
+fmt_actions <- function(opt) {
+  vals <- vapply(opt$actions, function(v) format(round(v, 2)), character(1))
+  paste(sprintf("\\texttt{%s} $= %s$", fmt_tex(names(opt$actions)), vals), collapse = ", ")
+}
+@
+
+At $\lambda_{\mathrm{MD}} = 0$, the lowest-effort candidate (\Sexpr{fmt_actions(res_mean$options[[1]])}) clears the $\tau^* = 0.10$ cutoff on the ensemble mean ($\hat{p}_{\mathrm{SL}} = \Sexpr{round(res_mean$options[[1]]$risk_after, 3)}$), whereas at $\lambda_{\mathrm{MD}} = 2$, its caution-adjusted bound ($\Sexpr{round(res_mean$options[[1]]$risk_after + 2 * res_mean$options[[1]]$model_disagreement, 3)} > 0.10$) is rejected in favor of a different plan (\Sexpr{fmt_actions(res_cons$options[[1]])}) that has more local training support ($\mathrm{ESS} = \Sexpr{round(res_cons$options[[1]]$overlap_ess, 1)}$ versus $\Sexpr{round(res_mean$options[[1]]$overlap_ess, 1)}$) and clears $\tau^*$ at the upper bound ($\Sexpr{round(res_cons$options[[1]]$risk_after + 2 * res_cons$options[[1]]$model_disagreement, 3)} \le 0.10$; Figure~\ref{fig:ray}).
 
 <<ray-plot, echo=FALSE, fig.cap="Individual learner predictions and \\texttt{capre\\_superlearner} disagreement band ($\\pm 1\\,\\sigma_{\\mathrm{MD}}$) along the conservative causal repayment ray for applicant 1568.\\label{fig:ray}">>=
 best_opt <- res_cons$options[[1]]

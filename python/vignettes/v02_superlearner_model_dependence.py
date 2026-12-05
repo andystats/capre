@@ -102,11 +102,11 @@ King and Zeng (*Political Analysis* 2006) showed that functional forms with near
 {weights_rows}
 | **SuperLearner Ensemble** | **1.000** | **{sl_anc.cv_logloss_['superlearner']:.4f}** |
 
-## 2. Empirical Reduction in Model Disagreement and Off-Support Extrapolation (`n = 40` Flagged Applicants, $`\\tau^* = {tau:.3f}`$)
+## 2. Model Disagreement and Local Support under the Plain Search and CAPRE (`n = 40` Flagged Applicants, $`\\tau^* = {tau:.3f}`$)
 
 | Counterfactual Regime | Returned Options | Mean Inter-Learner SD ($`\\sigma_{{\\mathrm{{MD}}}}`$) | Median 6-Ancestor Kish `ESS` |
 | :--- | :---: | :---: | :---: |
-| Unstructured `flat_unpriced` (8 features, no DAG) | `{len(unpriced_md)}/{len(flagged)}` | {float(np.mean(unpriced_md)):.4f} | {float(np.median(unpriced_ess)):.1f} |
+| Plain search `flat_unpriced` (8 features, no DAG) | `{len(unpriced_md)}/{len(flagged)}` | {float(np.mean(unpriced_md)):.4f} | {float(np.median(unpriced_ess)):.1f} |
 | Conservative `CAPRE` (`lambda_md = 0.5`, spline SCM) | `{len(capre_md)}/{len(flagged)}` | {float(np.mean(capre_md)):.4f} | {float(np.median(capre_ess)):.1f} |
 
 Enforcing $`\\hat{{p}}_{{\\mathrm{{SL}}}}(x') + \\lambda_{{\\mathrm{{MD}}}} \\sigma_{{\\mathrm{{MD}}}}(x') \\le \\tau^*`$ alongside `min_overlap_ess = 15.0` rejects counterfactuals that rely on single-learner extrapolation outside historical underwriting support.
