@@ -49,6 +49,9 @@
         <dd>Full CAPRE: excludes non-ancestors, prioritizes levers with local Causal-SHAP, propagates upstream lever bundles through <code>scm</code>, prices bundles with shared domain setup, and filters by model disagreement and overlap support.</dd>
       </dl>
       <p>
+        The development version adds a fifth mode, <code>causal_unpriced</code>, which keeps the graph and the propagation and drops the prices. It also makes <code>price_table</code> optional and sets the default to <code>mode = "auto"</code>, which chooses the search from the inputs supplied: a graph and a price table give <code>causal_priced</code>, a graph alone gives <code>causal_unpriced</code>, a price table alone gives <code>flat_priced</code>, and neither gives <code>flat_unpriced</code>. The comparison below names each of the four original modes.
+      </p>
+      <p>
         Run all four modes on held-out applicant 1739 at a realistic lending approval cutoff of <code>threshold = 0.10</code> (matching <code>sl_anc$oof_youden_threshold = 0.1047</code>) and effort <code>budget = 4.5</code>.
       </p>
 <div class="code-pair">

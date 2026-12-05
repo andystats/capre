@@ -51,6 +51,8 @@ result = explainer.explain(
 print(result.to_json())
 ```
 
+On `main` (`0.4.0.dev0`), only a predictor and training data are required. `price_table`, `dag` and `scm` are optional, and `explain()` defaults to `mode="auto"`, which chooses the search from the inputs supplied: a graph and a price table give `causal_priced`, a graph alone gives `causal_unpriced`, a price table alone gives `flat_priced`, and neither gives `flat_unpriced`.
+
 ## Vignettes and Interactive Companion
 
 - **Python PDF Vignette (LaTeX Mini-Manuscript):** https://andystats.github.io/capre/vignettes/capre-python-guide.pdf

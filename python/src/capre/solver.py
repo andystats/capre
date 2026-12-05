@@ -1,17 +1,23 @@
-"""CAPRE (Causal Price-Elastic Recourse) counterfactual solver supporting four modes:
+"""CAPRE (Causal Price-Elastic Recourse) counterfactual solver supporting five modes:
   1. 'flat_unpriced'        : Unstructured counterfactual search on flat predictor.
   2. 'flat_priced'          : Action-priced search WITHOUT a DAG (exposes proxy trap).
   3. 'flat_locked_priced'   : Action-priced search with non-ancestors manually locked,
                               WITHOUT SCM mediator propagation (isolates mediator starvation).
-  4. 'causal_priced'        : CAPRE: DAG ancestor gate + Causal-SHAP prioritization + SCM
+  4. 'causal_unpriced'      : DAG ancestor gate + SCM propagation WITHOUT a price table.
+                              Acts on upstream causes, cost in training standard deviations,
+                              no budget.
+  5. 'causal_priced'        : CAPRE: DAG ancestor gate + Causal-SHAP prioritization + SCM
                               Abduct-Act-Predict propagation + convex scope-subadditive budget
                               + optional SuperLearner model-dependence gating & overlap ESS.
+
+The default mode='auto' chooses among these from the inputs given to CapreExplainer.
 """
 
 from __future__ import annotations
 
 import itertools
 import math
+import warnings
 from typing import Callable, Dict, List, Optional, Sequence, Tuple, Union
 import numpy as np
 import pandas as pd
@@ -20,7 +26,10 @@ from .scm import LinearStructuralModel
 from .spec import CounterfactualOption, DAGSpec, PriceTable, RecourseResult
 from .superlearner import CapreSuperLearner, MahalanobisOverlapIndex
 
-VALID_MODES = ("flat_unpriced", "flat_priced", "flat_locked_priced", "causal_priced")
+VALID_MODES = ("flat_unpriced", "flat_priced", "flat_locked_priced", "causal_unpriced", "causal_priced")
+UNPRICED_MODES = ("flat_unpriced", "causal_unpriced")
+PROPAGATING_MODES = ("causal_unpriced", "causal_priced")
+GATED_MODES = ("causal_unpriced", "causal_priced", "flat_locked_priced")
 PredictorLike = Union[Callable[[pd.DataFrame], np.ndarray], CapreSuperLearner]
 
 
@@ -71,13 +80,44 @@ def _as_prob_callable(pred: PredictorLike) -> Callable[[pd.DataFrame], np.ndarra
 
 
 class CapreExplainer:
+    """Search for recourse options for one flagged row.
+
+    Only a predictor and training data are required. ``price_table``, ``dag``
+    and ``scm`` are optional, and ``explain(mode="auto")`` chooses the search
+    from what was supplied here.
+
+    Parameters
+    ----------
+    predict_proba_fn
+        Callable returning event probabilities by row, or a fitted
+        ``CapreSuperLearner``.
+    train_df
+        Training data holding ``feature_columns``.
+    feature_columns
+        Columns the search may read and change.
+    outcome
+        Name of the outcome node in ``dag``.
+    price_table
+        Optional ``PriceTable``. Without one the search is unpriced: cost is
+        absolute change in training standard deviations and no budget applies.
+    dag
+        Optional ``DAGSpec``, required for the ancestor-gated modes. A partial
+        graph from ``DAGSpec.from_tiers`` is enough.
+    scm
+        Optional fitted structural equations. With a ``dag`` and no ``scm``,
+        a model is fitted on ``train_df`` using ``scm_method``.
+    causal_predict_proba_fn
+        Optional predictor for the ancestor-gated modes, typically fitted on
+        observed ancestors of the outcome.
+    """
+
     def __init__(
         self,
         predict_proba_fn: PredictorLike,
         train_df: pd.DataFrame,
         feature_columns: Sequence[str],
         outcome: str,
-        price_table: PriceTable,
+        price_table: Optional[PriceTable] = None,
         dag: Optional[DAGSpec] = None,
         scm: Optional[LinearStructuralModel] = None,
         causal_predict_proba_fn: Optional[PredictorLike] = None,
@@ -91,7 +131,7 @@ class CapreExplainer:
         cols = list(feature_columns)
         if not cols or len(set(cols)) != len(cols) or any(c not in train_df.columns for c in cols):
             raise ValueError("Supply one or more distinct feature_columns present in train_df.")
-        if not isinstance(price_table, PriceTable):
+        if price_table is not None and not isinstance(price_table, PriceTable):
             raise TypeError("Expected a PriceTable instance for price_table.")
 
         self._raw_flat_model = predict_proba_fn
@@ -118,7 +158,9 @@ class CapreExplainer:
         self.train_df = train_df.copy()
         self.feature_columns = cols
         self.outcome = outcome
-        self.price_table = price_table
+        # Only a predictor and training data are required. Without a price table the search is unpriced.
+        self.has_price_table = price_table is not None
+        self.price_table = price_table if price_table is not None else PriceTable(levers={})
         self.dag = dag
         self.scm = scm
         if self.dag is not None and self.scm is None:
@@ -158,7 +200,7 @@ class CapreExplainer:
         train_df: pd.DataFrame,
         feature_columns: Sequence[str],
         outcome: str,
-        price_table: PriceTable,
+        price_table: Optional[PriceTable] = None,
         dag: Optional[DAGSpec] = None,
         scm: Optional[LinearStructuralModel] = None,
         flat_superlearner: Optional[CapreSuperLearner] = None,
@@ -181,7 +223,7 @@ class CapreExplainer:
         )
 
     def _uses_causal_model(self, mode: str) -> bool:
-        return mode in ("causal_priced", "flat_locked_priced")
+        return mode in GATED_MODES
 
     def _active_overlap_index(self, mode: str) -> MahalanobisOverlapIndex:
         if self._uses_causal_model(mode) and self._overlap_anc is not None:
@@ -285,7 +327,7 @@ class CapreExplainer:
         return float(r_arr[0]), float(d_arr[0]), float(e_arr[0])
 
     def _apply_actions(self, factual: Dict[str, float], actions: Dict[str, float], mode: str) -> Dict[str, float]:
-        if mode == "causal_priced" and self.scm is not None:
+        if mode in PROPAGATING_MODES and self.scm is not None:
             return self.scm.intervene(factual, actions, clip_to_observed=True, ancestors_only=True)
         out = dict(factual)
         for k, v in actions.items():
@@ -293,7 +335,7 @@ class CapreExplainer:
         return out
 
     def _action_cost(self, factual: Dict[str, float], actions: Dict[str, float], mode: str) -> float:
-        if mode == "flat_unpriced":
+        if mode in UNPRICED_MODES:
             return sum(abs(float(v) - float(factual[f])) / self._stds[f] for f, v in actions.items())
         return self.price_table.total_cost(factual, actions, scale_by=self._stds)
 
@@ -316,7 +358,7 @@ class CapreExplainer:
                 continue
             if v < lo - tol or v > hi + tol:
                 continue
-            if mode == "flat_unpriced":
+            if mode in UNPRICED_MODES:
                 valid.append(v)
             else:
                 cost = self.price_table.total_cost({feat: orig}, {feat: v}, scale_by=self._stds)
@@ -395,7 +437,7 @@ class CapreExplainer:
         query_row: pd.Series | Dict[str, float],
         threshold: float = 0.5,
         budget: float = 6.0,
-        mode: str = "causal_priced",
+        mode: str = "auto",
         total_cfs: int = 3,
         max_bundle_size: int = 3,
         max_anchor_levers: int = 8,
@@ -407,9 +449,46 @@ class CapreExplainer:
         dispersion_override: Optional[Callable[[pd.DataFrame], np.ndarray]] = None,
         causal_dispersion_override: Optional[Callable[[pd.DataFrame], np.ndarray]] = None,
     ) -> RecourseResult:
+        """Return up to ``total_cfs`` options that bring ``query_row`` under ``threshold``.
+
+        With ``mode="auto"`` (the default) the search follows the inputs given
+        to the constructor: a graph and a price table give ``"causal_priced"``,
+        a graph alone gives ``"causal_unpriced"``, a price table alone gives
+        ``"flat_priced"``, and neither gives ``"flat_unpriced"``. A
+        ``UserWarning`` names the mode whenever it is not ``"causal_priced"``.
+        Naming a mode yourself turns that warning off.
+
+        ``"causal_unpriced"`` keeps the graph and the propagation and drops the
+        prices. Because no price table says which causes are levers, it acts on
+        the upstream causes: observed ancestors of the outcome that have no
+        observed cause of their own among ``feature_columns``. Downstream
+        causes move through the structural equations.
+
+        ``budget`` is the maximum cost in priced modes and is ignored in
+        unpriced modes. In priced modes only inputs listed as modifiable in the
+        price table can move. A ``UserWarning`` is given when no input can move.
+
+        Raises ``ValueError`` when a named mode needs a price table or a graph
+        that was not supplied.
+        """
+        if mode == "auto":
+            # Choose the search from what was supplied: a graph gates and propagates, a price table prices.
+            if self.dag is not None:
+                mode = "causal_priced" if self.has_price_table else "causal_unpriced"
+            else:
+                mode = "flat_priced" if self.has_price_table else "flat_unpriced"
+            if mode != "causal_priced":
+                warnings.warn(
+                    f"CapreExplainer.explain: mode={mode!r} "
+                    f"({'with a' if self.dag is not None else 'no'} graph, "
+                    f"{'with a' if self.has_price_table else 'no'} price table).",
+                    stacklevel=2,
+                )
         if mode not in VALID_MODES:
-            raise ValueError(f"Unsupported mode: {mode!r}; expected one of {VALID_MODES}.")
-        if mode in ("causal_priced", "flat_locked_priced") and self.dag is None:
+            raise ValueError(f"Unsupported mode: {mode!r}; expected 'auto' or one of {VALID_MODES}.")
+        if mode in ("causal_priced", "flat_locked_priced", "flat_priced") and not self.has_price_table:
+            raise ValueError(f"mode={mode!r} requires a PriceTable. Leave mode unset to search without prices.")
+        if mode in GATED_MODES and self.dag is None:
             raise ValueError(f"mode={mode!r} requires a DAGSpec.")
 
         thr = float(threshold)
@@ -427,7 +506,7 @@ class CapreExplainer:
         max_bundle_size = int(max_bundle_size)
         max_anchor_levers = int(max_anchor_levers)
 
-        if mode == "flat_unpriced":
+        if mode in UNPRICED_MODES:
             eff_budget = math.inf
         else:
             eff_budget = float(budget)
@@ -467,13 +546,13 @@ class CapreExplainer:
         confounded_ancestors: List[str] = []
         causal_shap: Dict[str, float] = {c: 0.0 for c in self.feature_columns}
 
-        if mode in ("causal_priced", "flat_locked_priced") and self.dag is not None:
+        if mode in GATED_MODES and self.dag is not None:
             anc = self.dag.ancestors(self.outcome, observed_only=True)
             rejected_non_ancestors = sorted([c for c in self.feature_columns if c not in anc])
             confounded_ancestors = sorted(
                 [c for c in self.dag.confounded_ancestors(self.outcome) if c in self.feature_columns]
             )
-            if mode == "causal_priced" and self.scm is not None:
+            if mode in PROPAGATING_MODES and self.scm is not None:
                 shap_fn, _, _ = self._resolve_scorer(
                     mode=mode,
                     predict_override=predict_proba_override,
@@ -487,15 +566,33 @@ class CapreExplainer:
                     n_orders=20,
                     seed=seed,
                 )
-            candidate_pool = [
-                c for c in self.feature_columns
-                if c in anc and self.price_table.get(c).modifiable
-            ]
+            if mode == "causal_unpriced":
+                # No price table says which causes are levers, so act on the upstream ones:
+                # causes with no observed cause of their own among the features. The rest move by propagation.
+                anc_feats = [c for c in self.feature_columns if c in anc]
+                candidate_pool = [c for c in anc_feats if not (set(self.dag.parents(c)) & set(anc_feats))]
+            else:
+                candidate_pool = [
+                    c for c in self.feature_columns
+                    if c in anc and self.price_table.get(c).modifiable
+                ]
         else:
             candidate_pool = [
                 c for c in self.feature_columns
                 if (mode == "flat_unpriced" or self.price_table.get(c).modifiable)
             ]
+
+        if not candidate_pool:
+            warnings.warn(
+                f"No input can move in mode {mode!r}. "
+                + (
+                    "The graph leaves no observed cause of the outcome among feature_columns."
+                    if mode in UNPRICED_MODES
+                    else "The price table lists no modifiable input that this mode can use. "
+                    "Add LeverSpecs, or leave price_table unset to search without prices."
+                ),
+                stacklevel=2,
+            )
 
         lever_grids: Dict[str, List[float]] = {}
         all_admissible_levers: List[str] = []
@@ -580,6 +677,8 @@ class CapreExplainer:
                 min_dir = min(spec.cost_up, spec.cost_down)
                 denom = max(0.25, float(spec.setup_cost) + (1.0 if math.isinf(min_dir) else float(min_dir)))
                 return best_efficiency[feat] + 0.5 * (pos_shap / denom)
+            if mode == "causal_unpriced":
+                return best_efficiency[feat] + 0.5 * max(0.0, float(causal_shap.get(feat, 0.0)))
             return best_efficiency[feat]
 
         anchor_levers = sorted(all_admissible_levers, key=anchor_priority, reverse=True)[:max_anchor_levers]

@@ -796,13 +796,13 @@ capre_explain <- function(
   train_df,
   feature_columns,
   outcome,
-  price_table,
+  price_table = NULL,
   dag = NULL,
   scm = NULL,
   causal_predict_fn = NULL,
   threshold = 0.5,
   budget = 6.0,
-  mode = c("causal_priced", "flat_locked_priced", "flat_priced", "flat_unpriced"),
+  mode = c("auto", "causal_priced", "causal_unpriced", "flat_locked_priced", "flat_priced", "flat_unpriced"),
   total_cfs = 3L,
   max_bundle_size = 2L,
   max_anchor_levers = 8L,
@@ -819,16 +819,40 @@ capre_explain <- function(
   .check_scalar(total_cfs, "total_cfs", lower = 1, whole = TRUE)
   .check_scalar(max_bundle_size, "max_bundle_size", lower = 1, whole = TRUE)
   .check_scalar(max_anchor_levers, "max_anchor_levers", lower = 1, whole = TRUE)
-  if (mode != "flat_unpriced") .check_scalar(budget, "budget")
-  if (!inherits(price_table, "capre_price_table")) stop("Expected a capre_price_table object.")
+  if (!is.null(price_table) && !inherits(price_table, "capre_price_table")) {
+    stop("Expected a capre_price_table object.")
+  }
+  if (mode == "auto") {
+    # Choose the search from what was supplied: a graph gates and propagates, a price table prices.
+    mode <- if (!is.null(dag)) {
+      if (!is.null(price_table)) "causal_priced" else "causal_unpriced"
+    } else if (!is.null(price_table)) {
+      "flat_priced"
+    } else {
+      "flat_unpriced"
+    }
+    if (mode != "causal_priced") {
+      message(sprintf(
+        "capre_explain: mode = \"%s\" (%s graph, %s price table).", mode,
+        if (is.null(dag)) "no" else "with a", if (is.null(price_table)) "no" else "with a"
+      ))
+    }
+  }
+  if (mode %in% c("causal_priced", "flat_locked_priced", "flat_priced") && is.null(price_table)) {
+    stop(sprintf("mode = '%s' requires a capre_price_table object. Leave mode unset to search without prices.", mode))
+  }
+  if (is.null(price_table)) price_table <- capre_price_table(list())
+  unpriced <- mode %in% c("flat_unpriced", "causal_unpriced")
+  propagates <- mode %in% c("causal_priced", "causal_unpriced")
+  if (!unpriced) .check_scalar(budget, "budget")
   .feature_matrix(train_df, feature_columns)
-  if (mode %in% c("causal_priced", "flat_locked_priced") && is.null(dag)) {
+  if (mode %in% c("causal_priced", "causal_unpriced", "flat_locked_priced") && is.null(dag)) {
     stop(sprintf("mode = '%s' requires a capre_dag_spec object.", mode))
   }
-  if (mode == "causal_priced" && is.null(scm)) {
+  if (propagates && is.null(scm)) {
     scm <- capre_fit_scm(dag, train_df, outcome)
   }
-  uses_causal <- mode %in% c("causal_priced", "flat_locked_priced")
+  uses_causal <- propagates || mode == "flat_locked_priced"
   causal_model <- uses_causal && !is.null(causal_predict_fn)
   model <- if (causal_model) causal_predict_fn else predict_fn
   eff_fn <- capre_as_predictor(model)
@@ -847,7 +871,7 @@ capre_explain <- function(
     feature_columns
   }
   overlap_ref <- .overlap_reference(train_df, overlap_cols, ridge = 0.01)
-  eff_budget <- if (mode == "flat_unpriced") Inf else as.numeric(budget)
+  eff_budget <- if (unpriced) Inf else as.numeric(budget)
 
   stds <- stats::setNames(
     vapply(feature_columns, function(col) {
@@ -869,7 +893,7 @@ capre_explain <- function(
     }
   })
 
-  if (mode == "causal_priced") {
+  if (propagates) {
     state <- as.list(query_row)[intersect(names(query_row), scm$feature_order)]
     state[feature_columns] <- factual
     state <- .scm_state(scm, state, 1L)
@@ -908,7 +932,7 @@ capre_explain <- function(
     adjusted_risk(scores) <= threshold & scores$overlap_ess >= min_overlap_ess
   }
   apply_act <- function(act) {
-    if (mode == "causal_priced") {
+    if (propagates) {
       .scm_act(scm, state, residuals, act, TRUE, TRUE)
     } else {
       out <- factual
@@ -918,7 +942,7 @@ capre_explain <- function(
   }
 
   action_cost <- function(act) {
-    if (mode == "flat_unpriced") {
+    if (unpriced) {
       sum(vapply(names(act), function(f) abs(as.numeric(act[[f]]) - factual[[f]]) / stds[[f]], numeric(1)))
     } else {
       capre_total_cost(price_table, factual, act, scale_by = stds)
@@ -946,15 +970,30 @@ capre_explain <- function(
     anc <- capre_ancestors(dag, outcome, observed_only = TRUE)
     rejected_non_anc <- .sort_chr(setdiff(feature_columns, anc))
     confounded_anc <- .sort_chr(intersect(capre_confounded_ancestors(dag, outcome), feature_columns))
-    if (mode == "causal_priced") {
+    if (propagates) {
       cshap <- capre_causal_shap_local(scm, factual, eff_fn, train_df, feature_columns, n_orders = 20L, seed = seed)
     }
     pool <- intersect(feature_columns, anc)
-    pool <- pool[vapply(pool, function(f) !is.null(price_table[[f]]) && isTRUE(price_table[[f]]$modifiable), logical(1))]
+    if (mode == "causal_unpriced") {
+      # No price table says which causes are levers, so act on the upstream ones:
+      # causes with no observed cause of their own among the features. The rest move by propagation.
+      upstream <- vapply(pool, function(f) !length(intersect(capre_parents(dag, f), pool)), logical(1))
+      pool <- pool[upstream]
+    } else {
+      pool <- pool[vapply(pool, function(f) !is.null(price_table[[f]]) && isTRUE(price_table[[f]]$modifiable), logical(1))]
+    }
   } else {
     pool <- feature_columns[vapply(feature_columns, function(f) {
       mode == "flat_unpriced" || (!is.null(price_table[[f]]) && isTRUE(price_table[[f]]$modifiable))
     }, logical(1))]
+  }
+
+  if (!length(pool)) {
+    warning(sprintf(
+      "No input can move in mode '%s'. %s", mode,
+      if (unpriced) "The graph leaves no observed cause of the outcome among feature_columns."
+      else "The price table lists no modifiable input that this mode can use. Add lever specs, or leave price_table unset to search without prices."
+    ), call. = FALSE)
   }
 
   lever_grids <- list()
@@ -1042,6 +1081,8 @@ capre_explain <- function(
       min_d <- min(spec$cost_up, spec$cost_down)
       den <- max(0.25, spec$setup_cost + (if (is.infinite(min_d)) 1 else min_d))
       best_eff[[f]] + 0.5 * max(0, cshap[[f]]) / den
+    } else if (mode == "causal_unpriced") {
+      best_eff[[f]] + 0.5 * max(0, cshap[[f]])
     } else {
       best_eff[[f]]
     }

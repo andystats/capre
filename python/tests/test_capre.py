@@ -479,5 +479,67 @@ class TestCapre(unittest.TestCase):
             self.assertLessEqual(opt.total_cost, 5.0)
 
 
+    def test_explain_chooses_mode_from_supplied_inputs(self) -> None:
+        import warnings
+
+        demo = make_credit_default_demo(n=700, gamma_u=1.0, seed=11)
+        cols = list(demo.feature_columns)
+        tr = demo.df.iloc[:500].reset_index(drop=True)
+        te = demo.df.iloc[500:].reset_index(drop=True)
+        clf = LogisticRegression(max_iter=500).fit(tr[cols], tr["loan_default"])
+        fn = lambda X: clf.predict_proba(X[cols])[:, 1]
+        row = te.iloc[int(np.argmax(fn(te)))]
+        thr = float(np.quantile(fn(tr), 0.75))
+        counts = {"hard_inquiries_12m", "overdraft_alerts_12m"}
+        levers = {"auto_paydown_usd", "savings_transfer_usd", "extra_work_hours"}
+        base = dict(predict_proba_fn=fn, train_df=tr, feature_columns=cols, outcome="loan_default")
+
+        with self.assertWarnsRegex(UserWarning, "flat_unpriced"):
+            r0 = CapreExplainer(**base).explain(row, threshold=thr)
+        self.assertEqual(r0.mode, "flat_unpriced")
+        self.assertEqual(set(r0.admissible_levers), set(cols))
+
+        with self.assertWarnsRegex(UserWarning, "flat_priced"):
+            r1 = CapreExplainer(**base, price_table=demo.price_table).explain(row, threshold=thr, budget=4.5)
+        self.assertEqual(r1.mode, "flat_priced")
+
+        with self.assertWarnsRegex(UserWarning, "causal_unpriced"):
+            r2 = CapreExplainer(**base, dag=demo.dag).explain(row, threshold=thr)
+        self.assertEqual(r2.mode, "causal_unpriced")
+        self.assertEqual(set(r2.admissible_levers), levers | {"credit_history_years"})
+        self.assertEqual(set(r2.rejected_non_ancestors), counts)
+        for opt in r2.options:
+            self.assertFalse(set(opt.actions) & (counts | {"revolving_util_pct", "cushion_months"}))
+            self.assertLessEqual(opt.risk_after, thr)
+
+        tiers = DAGSpec.from_tiers(
+            "loan_default", sinks=counts, baseline=["credit_history_years"], levers=levers,
+            mediators=["revolving_util_pct", "cushion_months"],
+        )
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            self.assertEqual(CapreExplainer(**base, dag=tiers).explain(row, threshold=thr).mode, "causal_unpriced")
+
+        full = CapreExplainer(**base, dag=demo.dag, price_table=demo.price_table)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            r3 = full.explain(row, threshold=thr, budget=4.5)
+        self.assertEqual(r3.mode, "causal_priced")
+        r3b = full.explain(row, threshold=thr, budget=4.5, mode="causal_priced")
+        self.assertEqual([o.actions for o in r3.options], [o.actions for o in r3b.options])
+
+        with self.assertRaisesRegex(ValueError, "requires a PriceTable"):
+            CapreExplainer(**base, dag=demo.dag).explain(row, threshold=thr, mode="causal_priced")
+        with self.assertRaisesRegex(ValueError, "requires a DAGSpec"):
+            CapreExplainer(**base).explain(row, threshold=thr, mode="causal_unpriced")
+        with self.assertRaises(TypeError):
+            CapreExplainer(**base, price_table={})
+        with self.assertWarnsRegex(UserWarning, "No input can move"):
+            r4 = CapreExplainer(**base, dag=demo.dag, price_table=PriceTable(levers={})).explain(
+                row, threshold=thr, mode="causal_priced"
+            )
+        self.assertEqual(len(r4.options), 0)
+
+
 if __name__ == "__main__":
     unittest.main()

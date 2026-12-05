@@ -8,10 +8,10 @@ cost, risk reduction, disagreement among models and local training support.
 }
 \usage{
 capre_explain(query_row, predict_fn, train_df, feature_columns, outcome,
-  price_table, dag = NULL, scm = NULL, causal_predict_fn = NULL,
+  price_table = NULL, dag = NULL, scm = NULL, causal_predict_fn = NULL,
   threshold = 0.5, budget = 6.0,
-  mode = c("causal_priced", "flat_locked_priced", "flat_priced",
-           "flat_unpriced"),
+  mode = c("auto", "causal_priced", "causal_unpriced",
+           "flat_locked_priced", "flat_priced", "flat_unpriced"),
   total_cfs = 3L, max_bundle_size = 2L, max_anchor_levers = 8L,
   seed = 12345L, dispersion_fn = NULL, causal_dispersion_fn = NULL,
   lambda_md = 0, min_overlap_ess = 0)
@@ -29,16 +29,21 @@ capre_to_json(result)
   modes evaluate overlap over observed outcome ancestors within
   \code{feature_columns}; flat modes evaluate overlap over all supplied columns.}
   \item{outcome}{Name of the graph outcome.}
-  \item{price_table}{A \code{\link{capre_price_table}} object.}
-  \item{dag}{A \code{\link{capre_dag_spec}} object, required for both
-  ancestor-gated modes.}
+  \item{price_table}{Optional \code{\link{capre_price_table}} object. Without
+  one the search is unpriced: cost is absolute change in training standard
+  deviations and no budget applies.}
+  \item{dag}{Optional \code{\link{capre_dag_spec}} object, required for the
+  ancestor-gated modes. A partial graph from
+  \code{\link{capre_dag_from_tiers}} is enough.}
   \item{scm}{Optional fitted structural equations. Causal propagation uses
   a linear ridge fit on \code{train_df} by default.}
   \item{causal_predict_fn}{Optional predictor for either ancestor-gated mode,
   typically fitted on observed ancestors.}
   \item{threshold}{Maximum accepted risk including the disagreement penalty.}
-  \item{budget}{Maximum permitted cost in priced modes.}
-  \item{mode}{Search mode. See Details.}
+  \item{budget}{Maximum permitted cost in priced modes. Ignored in unpriced
+  modes.}
+  \item{mode}{Search mode. The default \code{"auto"} chooses from what was
+  supplied. See Details.}
   \item{total_cfs}{Maximum number of distinct options to return.}
   \item{max_bundle_size}{Maximum number of direct actions searched together.}
   \item{max_anchor_levers}{Maximum number of ranked levers used to form bundles.}
@@ -53,13 +58,28 @@ capre_to_json(result)
   \item{result}{A result from \code{capre_explain}.}
 }
 \details{
+Only a predictor and training data are required. With \code{mode = "auto"}
+the search follows the inputs: a graph and a price table give
+\code{"causal_priced"}, a graph alone gives \code{"causal_unpriced"}, a price
+table alone gives \code{"flat_priced"}, and neither gives
+\code{"flat_unpriced"}. A message names the mode whenever it is not
+\code{"causal_priced"}. Naming a mode yourself turns the message off.
+
 \code{"flat_unpriced"} searches feature changes using absolute distances in
 training standard deviations and ignores locks, directional prices and the
 budget. \code{"flat_priced"} enforces lever locks, prices and the budget.
 \code{"flat_locked_priced"} also restricts direct action to observed outcome
 ancestors. \code{"causal_priced"} adds residual-preserving propagation and
-uses local causal Shapley contributions to prioritize levers. Both gated modes
-score with \code{causal_predict_fn} when supplied.
+uses local causal Shapley contributions to prioritize levers.
+\code{"causal_unpriced"} keeps the graph and the propagation and drops the
+prices. Because no price table says which causes are levers, it acts on the
+upstream causes: observed ancestors of the outcome that have no observed
+cause of their own among \code{feature_columns}. Downstream causes move
+through the structural equations. All gated modes score with
+\code{causal_predict_fn} when supplied.
+
+In priced modes only inputs listed as modifiable in \code{price_table} can
+move. A warning is given when no input can move.
 
 A native ensemble supplies its weighted dispersion automatically. An explicit
 dispersion function for the selected predictor overrides that value. In gated

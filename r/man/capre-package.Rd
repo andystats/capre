@@ -38,10 +38,15 @@ A typical analysis has five steps.
   many training rows support a query.
   \item \strong{Search for recourse.} \code{\link{capre_explain}} evaluates
   single actions and bundles under a risk threshold and a cost budget. Its
-  four modes compare an unpriced search, a priced search on the full
-  prediction surface and two ancestor-gated searches.
-  \code{\link{capre_to_json}} serializes the result.
+  five modes cover an unpriced search, a priced search on the full
+  prediction surface, two priced ancestor-gated searches and an unpriced
+  search that keeps the graph. \code{\link{capre_to_json}} serializes the
+  result.
 }
+
+Only step 4 and the training data are required. The graph, the price table
+and the structural equations are optional, and \code{capre_explain} chooses
+its mode from the ones supplied.
 
 \code{\link{capre_credit_demo_data}} simulates a consumer and small-business
 credit underwriting cohort with a graph and a price table for trying these

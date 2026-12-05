@@ -520,3 +520,50 @@ test_that("pricing print/as.data.frame methods and edge-case validations hold", 
                                 c(turning_q2h_pct = 60),
                                 scale_by = c(turning_q2h_pct = -5)), "scale_by")
 })
+
+test_that("capre_explain chooses its mode from the inputs it is given", {
+  d <- capre_credit_demo_data(n = 700, seed = 11)
+  train <- d$df[seq_len(500), ]
+  fit <- stats::glm(stats::reformulate(d$feature_columns, d$outcome), data = train, family = stats::binomial())
+  pf <- function(df) as.numeric(stats::predict(fit, newdata = df, type = "response"))
+  risk <- pf(d$df[501:700, ])
+  row <- d$df[500L + which.max(risk), d$feature_columns]
+  thr <- as.numeric(stats::quantile(pf(train), 0.75))
+  run <- function(...) capre_explain(row, pf, train, d$feature_columns, d$outcome, threshold = thr, ...)
+  counts <- c("hard_inquiries_12m", "overdraft_alerts_12m")
+  levers <- c("auto_paydown_usd", "savings_transfer_usd", "extra_work_hours")
+
+  expect_message(r0 <- run(), "flat_unpriced")
+  expect_identical(r0$mode, "flat_unpriced")
+  expect_null(r0$budget)
+  expect_setequal(r0$admissible_levers, d$feature_columns)
+  expect_identical(suppressMessages(run(price_table = capre_price_table(list()), mode = "flat_unpriced"))$options, r0$options)
+
+  expect_message(r1 <- run(price_table = d$price_table, budget = 4.5), "flat_priced")
+  expect_identical(r1$mode, "flat_priced")
+
+  expect_message(r2 <- run(dag = d$dag), "causal_unpriced")
+  expect_identical(r2$mode, "causal_unpriced")
+  expect_null(r2$budget)
+  expect_setequal(r2$admissible_levers, c(levers, "credit_history_years"))
+  expect_setequal(r2$rejected_non_ancestors, counts)
+  for (o in r2$options) {
+    expect_false(any(names(o$actions) %in% c(counts, "revolving_util_pct", "cushion_months")))
+    expect_lte(o$risk_after, thr)
+  }
+
+  tiers <- capre_dag_from_tiers(d$outcome, sinks = counts, baseline = "credit_history_years",
+                                levers = levers, mediators = c("revolving_util_pct", "cushion_months"))
+  expect_identical(suppressMessages(run(dag = tiers))$mode, "causal_unpriced")
+
+  expect_silent(r3 <- run(dag = d$dag, price_table = d$price_table, budget = 4.5))
+  expect_identical(r3$mode, "causal_priced")
+  expect_identical(r3$options, run(dag = d$dag, price_table = d$price_table, budget = 4.5, mode = "causal_priced")$options)
+
+  expect_error(run(dag = d$dag, mode = "causal_priced"), "requires a capre_price_table")
+  expect_error(run(mode = "flat_priced"), "requires a capre_price_table")
+  expect_error(run(mode = "causal_unpriced"), "requires a capre_dag_spec")
+  expect_error(run(price_table = list()), "Expected a capre_price_table")
+  expect_warning(r4 <- run(dag = d$dag, price_table = capre_price_table(list()), mode = "causal_priced"), "No input can move")
+  expect_length(r4$options, 0L)
+})

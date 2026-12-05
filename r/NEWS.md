@@ -1,5 +1,8 @@
 # capre (development version)
 
+* `capre_explain()` now needs only a predictor and training data. `price_table` is optional, and the new default `mode = "auto"` chooses the search from what was supplied: a graph and a price table give `"causal_priced"`, a graph alone gives the new `"causal_unpriced"`, a price table alone gives `"flat_priced"`, and neither gives `"flat_unpriced"`. A message names the mode whenever it is not `"causal_priced"`. Calls that name a mode behave as before.
+* New mode `"causal_unpriced"`: ancestor gating and propagation with cost measured in training standard deviations and no budget. It acts on upstream causes (observed ancestors of the outcome with no observed cause of their own among the features).
+* `capre_explain()` now warns when no input can move, for example when the price table lists no modifiable cause of the outcome. Earlier it returned zero options without a message.
 * Added a package overview help page, so `?capre` and `help("capre")` open a summary of the workflow with links to the main functions and vignettes.
 * `capre_dag_from_dagitty()` now stops on a statement it cannot read. Earlier, a line such as `a => b` or `a to b` was reduced to its first word and the edge was dropped without a message.
 * `capre_dag_from_dagitty()` reads double-quoted node names, including names with spaces as exported by dagitty.net, and reads a quoted node marked `[latent]` as latent. The word "latent" inside a quoted attribute value no longer marks a node as latent.
