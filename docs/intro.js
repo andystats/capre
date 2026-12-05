@@ -196,7 +196,7 @@
 
   var CAPTIONS = [
     "File 04 is flagged. Score and true risk sit above the cutoff.",
-    "Mute overdraft alerts and the score drops under the cutoff.",
+    "Cut alerts and inquiries and the score drops under the cutoff.",
     "True default risk has not moved.",
     "Principal paydown lowers the score and true default risk."
   ];
@@ -236,7 +236,7 @@
     contour(fModel, 0.95, build);
     contour(fTrue, 0.35 + 0.60 * emph, build);
     if (W >= 720) label("CUTOFF 17%", a01, "right", rgba(skin.alert, build), -12, 0);
-    edgeLabel("fewer overdraft alerts", a11, a01, rgba(skin.muted, build), 17, true, false);
+    edgeLabel("fewer alerts & inquiries", a11, a01, rgba(skin.muted, build), 17, true, false);
     edgeLabel("more debt paydown", a10, a11, rgba(skin.muted, build), 17, true, false);
     if (W >= 720) {   /* on narrow stages the readout is the legend */
       label("MODEL SCORE", proj(0, 0, fModel(0, 0)), "right", rgba(skin.model, build), -10, 0);

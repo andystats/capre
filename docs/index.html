@@ -16,8 +16,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=IBM+Plex+Mono:wght@400;600&family=Libre+Caslon+Display&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=042">
-  <link rel="stylesheet" href="./intro.css?v=042">
+  <link rel="stylesheet" href="./style.css?v=043">
+  <link rel="stylesheet" href="./intro.css?v=043">
   <style>.hud-bar::after{inset-inline-start:calc(17.25% / .36)}@media (min-width:721px){.intro-hud{inline-size:268px}}</style>
 </head>
 <body>
@@ -36,7 +36,7 @@
          Percentages are File 04's values in ./data/worked_cohort.json (F4). -->
     <section class="intro reading-wide" aria-label="Intro animation">
       <div class="intro-stage" id="intro-stage" data-skin="light">
-        <canvas role="img" aria-label="Animated wireframe of two risk surfaces for one loan application, File 04: the model's score and true default risk. Muting overdraft alerts and inquiries slides the score from 27 percent to 15 percent, under the 17 percent underwriting cutoff, while true default risk holds at 21 percent and a gap opens between the two. Principal paydown lowers both, bringing the score to 13 percent and true default risk to 10 percent."></canvas>
+        <canvas role="img" aria-label="Animated wireframe of two risk surfaces for one loan application, File 04: the model's score and true default risk. Cutting overdraft alerts and inquiries slides the eight-input score from 27 percent to 15 percent, under the 17 percent cutoff, while true default risk holds at 21 percent and a gap opens between the two. Principal paydown lowers both, bringing the six-cause score to 13 percent and true default risk to 10 percent."></canvas>
         <div class="intro-hud" aria-hidden="true">
           <h2>File 04 · Small-Business Loan</h2>
           <div class="hud-row hud-model"><span class="k"><i></i>Model score</span><span class="v" id="hud-model">27%</span><div class="hud-bar"><b id="bar-model"></b></div></div>
@@ -46,7 +46,7 @@
         <p class="intro-caption" id="intro-caption" aria-hidden="true">File 04 is flagged. Score and true risk sit above the cutoff.</p>
         <button type="button" class="intro-toggle" id="intro-toggle" aria-label="Pause animation">Pause</button>
       </div>
-      <p class="intro-foot">Schematic surfaces. The File 04 percentages are the values in this site's worked credit cohort.</p>
+      <p class="intro-foot">Schematic surfaces. File 04 values from the worked cohort (eight-input score on the shortcut, six-cause score after paydown).</p>
     </section>
 
     <!-- EDITABLE TEXT: HERO OPENING -->
@@ -57,10 +57,10 @@
         </div>
         <div class="hero-opening">
           <p class="dek">
-            Maya counsels small-business applicants whose loan files are flagged by a 12-month default risk model. When she asks an explanation tool what small file change would move her flagged applicant below the underwriting cutoff, it suggests muting banking-app overdraft alerts.
+            Maya counsels small-business applicants whose loan files are flagged by a 12-month default risk model. When she asks an explanation tool what small file change would move her flagged applicant below the cutoff, it suggests cutting banking-app overdraft alerts and inquiry counts.
           </p>
           <p>
-            Follow that single application (File 04) from a misleading recording shortcut to a monthly repayment plan she can defend. Every applicant, credit record and causal relationship here is synthetic, with known truth underneath so each method can be tested directly.
+            We trace that synthetic loan file (File 04) as an intuitive, everyday map of the mechanics before returning to CAPRE's primary home in epidemiology and public health, where health records mix modifiable exposures with diagnostic utilization. Every record and causal relationship here is synthetic, with known truth underneath so each method can be tested directly.
           </p>
         </div>
       </div>
@@ -137,7 +137,7 @@
           That is Maya's underwriting question. A standard prediction model answers a different question: how often default followed similar credit files in the past.
         </p>
         <p id="comparison">
-          Credit files blend household balance-sheet health with distress-driven banking activity. Strained borrowers accumulate credit-bureau inquiries while shopping for relief and trigger banking-app overdraft alerts; comfortable borrowers trigger few. When a search tool scans all file inputs for the easiest way to lower the score, muting overdraft alerts or freezing inquiries mimics financial calm on paper while <em>revolving utilization</em> and <em>liquid reserve</em> stay unchanged. That overdraft alerts have no effect on default is set by construction in this synthetic cohort; a UK Financial Conduct Authority study (Occasional Paper 36) found that automatic overdraft alerts cut the charges customers incurred by about a quarter, so real alerts are not inert.
+          Credit files blend household balance-sheet health with distress-driven banking activity. Strained borrowers accumulate credit-bureau inquiries while shopping for relief and trigger banking-app overdraft alerts; comfortable borrowers trigger few. When a search tool scans all file inputs for the easiest way to lower the score, cutting overdraft alerts and inquiries mimics financial calm on paper while <em>revolving utilization</em> and <em>liquid reserve</em> stay unchanged (in this synthetic model, alert and inquiry counts have zero causal path to default by construction).
         </p>
       </div>
 
@@ -274,6 +274,9 @@
                 <tbody id="ward-tbody"></tbody>
               </table>
             </div>
+            <p class="table-footnote">
+              These six files were selected to show the contrast cleanly. Across all 57 held-out files flagged by both models, every cost-only plan leans on a recording count (30 of 30, moving 1 of 28 truly above-cutoff files below 17.3%), whereas CAPRE lowers true risk on all 52 above-cutoff files and moves 19 of 52 below the cutoff (unmeasured distress remains hidden from any observational score; out-of-fold Youden cutoffs also differ slightly between the Python and R ensemble libraries).
+            </p>
           </div>
         </details>
       </div>
@@ -587,26 +590,17 @@
 
     <!-- EDITABLE TEXT: PART 04 (CONCLUSION) -->
     <section class="reading section" id="conclusion" aria-labelledby="part4-title">
-      <p class="eyebrow">Part 04 · What can she say?</p>
-      <h2 id="part4-title">What can she now say?</h2>
+      <p class="eyebrow">Part 04 · From an everyday map to public health</p>
+      <h2 id="part4-title">What can she say, and why build this for epidemiology?</h2>
       <p>
-        Maya can offer the applicant behind File 04 monthly principal-paydown and reserve plans that act on upstream causes of default and fit within realistic household effort. Each candidate updates revolving utilization and liquid reserve automatically instead of gaming recording counts.
+        Maya can offer the applicant behind File 04 monthly principal-paydown and reserve plans that act on upstream causes and fit within realistic effort, updating utilization and reserve automatically instead of gaming recording counts. In this 2,000-applicant synthetic sample (9.0% sample default rate; 10% in the generating model), refitting on the six upstream causes removes recording shortcuts while keeping held-out test discrimination steady (AUC 0.9322 versus 0.9326 on all eight inputs; see <a href="./tour/04-risk-models-disagreement-and-overlap.html">Part 4 of the package tour</a> and <a href="./vignettes/capre-superlearner-model-dependence.pdf">Vignette 2</a> for ensemble agreement and data-support checks).
       </p>
       <p>
-        In this 2,000-applicant synthetic benchmark (1,500 training files and 500 held-out test files around a 9.4% baseline default rate), refitting the risk model on the six upstream causes removes inquiry and overdraft-alert shortcuts while keeping held-out test discrimination nearly unchanged (area under the ROC curve 0.9322 versus 0.9326 on all eight credit-file inputs). For how CAPRE also checks inter-model agreement and historical data support before returning a plan, see <a href="./tour/04-risk-models-disagreement-and-overlap.html">Part 4 of the package tour</a> and <a href="./vignettes/capre-superlearner-model-dependence.pdf">Vignette 2 (PDF)</a>. Even so, an observational risk model paired with a working causal diagram does not substitute for longitudinal intervention evaluation.
+        Household finances give an approachable picture of the geometry without domain jargon, yet CAPRE was built for <strong>epidemiology, public health and clinical research</strong>. Observational health cohorts routinely blend modifiable exposures and care (nutrition, physical activity, mobility, preventive therapies, environmental controls) with healthcare utilization tallies (laboratory draw frequency, clinic visit counts, diagnostic ordering) and biological mediators (biomarkers, blood pressure, organ function). Without a causal graph and realistic intervention effort, risk-score explanations recommend ordering fewer tests rather than changing upstream exposures; and because unmeasured severity and time-varying confounding still limit any single-decision model, CAPRE treats individual recourse plans as structured hypotheses alongside the Causal Roadmap and longitudinal modified treatment policies (<code>lmtp</code>, <code>ltmle</code>).
       </p>
-
-      <details id="for-whom">
-        <summary>When is a counterfactual a sensitivity projection instead of a guarantee?</summary>
-        <div class="detail-body">
-          <p>
-            In consumer and small-business credit records, statement snapshots blur paycheck timing within the month, and unmeasured revenue volatility or household shocks confound both cash-flow balances and loan performance. Flagging confounded ancestors reminds counselors and underwriters to read returned plans as structured cash-flow hypotheses alongside borrower review and longitudinal modified treatment policy studies.
-          </p>
-        </div>
-      </details>
 
       <p class="conclusion-question">
-        What strengthens algorithmic recourse most: a more complex classifier, a clearer causal map of cash flow and borrower effort, or time-stamped longitudinal repayment data?
+        In epidemiology and public health, what strengthens individualized recourse most: a more complex risk classifier, a clearer causal map of exposures and intervention effort, or longitudinal studies built for modified treatment policies?
       </p>
       <p class="method-link">
         <a href="https://ishuryak.github.io/causal-roadmap-primer/v2/#roadmap">Explore the Causal Roadmap Primer ↗</a>
@@ -725,20 +719,20 @@ theorem elasticBall_iff_cost
       <summary>Scope today and planned extensions</summary>
       <div class="detail-body">
         <p>
-          Version 0.3.0 (live on <a href="https://pypi.org/project/capre/">PyPI</a> and under initial review at CRAN) addresses single-decision recourse across credit-underwriting and clinical cohorts: partial or full causal graphs, shared setup and directional convex effort, additive ridge or spline mediator equations, ensemble disagreement, and local training support.
+          Version 0.3.0 (live on <a href="https://pypi.org/project/capre/">PyPI</a> and under initial review at CRAN) addresses single-decision recourse across epidemiological, clinical and tabular cohorts: partial or full causal graphs, shared setup and directional convex effort, additive ridge or spline mediator equations, ensemble disagreement, and local training support.
         </p>
         <ul class="source-list">
           <li>
-            <strong>Version 0.4.0 · Matched credit-default benchmark, graph plotting and package tour</strong>
-            <span>In active development on <code>main</code> (<code>0.3.0.9000</code> in R, <code>0.4.0.dev0</code> in Python): matched R and Python credit-default generators (<code>capre_credit_demo_data()</code> and <code>make_credit_default_demo()</code>), labeled causal recourse graph plotting (<code>plot(d$dag, ...)</code> and <code>capre_to_dagitty()</code> for <code>ggdag</code>), compact <code>print()</code> and <code>summary()</code> methods, and all six parts of the <a href="./tour/index.html">runnable package tour</a>.</span>
+            <strong>Version 0.4.0 · Graph plotting, console summaries, package tour and matched demo cohorts</strong>
+            <span>In active development on <code>main</code> (<code>0.3.0.9000</code> in R, <code>0.4.0.dev0</code> in Python): labeled causal recourse graph plotting (<code>plot(d$dag, ...)</code> and <code>capre_to_dagitty()</code> for <code>ggdag</code>), compact <code>print()</code> and <code>summary()</code> methods, all six parts of the <a href="./tour/index.html">runnable package tour</a>, and matched R and Python demo cohorts (alongside <code>capre_icu_demo_data()</code> and <code>make_icu_hapri_demo()</code>).</span>
           </li>
           <li>
-            <strong>Longitudinal multi-decision recourse (v0.5+)</strong>
-            <span>Extending single-period effort budgets across sequential repayment or clinical decisions under treatment-confounder feedback, connecting recourse search with longitudinal modified treatment policies (<code>lmtp</code> and <code>ltmle</code>).</span>
+            <strong>Longitudinal multi-decision recourse in epidemiology and public health (v0.5+)</strong>
+            <span>Extending single-period effort budgets across sequential public-health and clinical interventions under treatment-confounder feedback, connecting recourse search directly with longitudinal modified treatment policies (<code>lmtp</code> and <code>ltmle</code>).</span>
           </li>
           <li>
-            <strong>Empirical price calibration and mixed action sets (v0.5+)</strong>
-            <span>Estimating setup charges, directional slopes and convexity exponents from borrower or clinician Discrete Choice Experiments and time-motion logs, alongside native categorical action bundles and doubly robust counterfactual intervals.</span>
+            <strong>Empirical intervention-effort calibration and mixed exposures (v0.5+)</strong>
+            <span>Estimating setup charges, directional slopes and convexity exponents from public-health program records, Discrete Choice Experiments and time-motion logs, alongside categorical exposure regimes and doubly robust counterfactual intervals.</span>
           </li>
           <li>
             <a href="https://github.com/andystats/capre#roadmap">Follow development milestones on GitHub →</a>
@@ -807,7 +801,7 @@ theorem elasticBall_iff_cost
     <p>AI assistance: OpenAI Codex, Anthropic Claude and Google Gemini. The authors are responsible for the scientific content. <a href="https://github.com/andystats/capre/blob/main/python/LICENSE">MIT license</a>.</p>
   </footer>
 
-  <script src="./intro.js?v=042" defer></script>
-  <script type="module" src="./app.mjs?v=042"></script>
+  <script src="./intro.js?v=043" defer></script>
+  <script type="module" src="./app.mjs?v=043"></script>
 </body>
 </html>
