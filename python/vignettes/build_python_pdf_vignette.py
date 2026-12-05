@@ -260,7 +260,7 @@ def main() -> None:
 \maketitle
 
 \begin{{abstract}}
-Counterfactual explanation and recourse methods \citep{{mothilal2020dice,ustun2019actionable}} together with microeconomic cost theory inspired the \texttt{{capre}} Python package, which translates adverse default risk scores into budget-feasible interventional repayment plans. Applying counterfactual search to cash-flow credit underwriting files requires explicit \emph{{causal graph constraints}} (excluding non-causal bureau inquiry and banking-app overdraft alert counts while propagating upstream cash-flow actions through endogenous balance-sheet mediators) alongside \emph{{borrower effort elasticity}} (shared household budget setup costs and nonlinear marginal effort) and \emph{{counterfactual support diagnostics}} \citep{{king2006dangers,vanderlaan2007super}}. This executed Python user guide presents the mathematical specification and \texttt{{capre}} API across two worked credit-underwriting studies.
+The \texttt{{capre}} Python package builds on counterfactual explanation and recourse methods \citep{{mothilal2020dice,ustun2019actionable}} and on microeconomic cost theory. It translates adverse risk scores into budget-feasible interventional plans. To counterfactual search it adds explicit \emph{{causal graph constraints}} (excluding non-causal bureau inquiry and banking-app overdraft alert counts while propagating upstream cash-flow actions through endogenous balance-sheet mediators) alongside \emph{{borrower effort elasticity}} (shared household budget setup costs and nonlinear marginal effort) and \emph{{counterfactual support diagnostics}} \citep{{king2006dangers,vanderlaan2007super}}. This executed Python user guide presents the mathematical specification and \texttt{{capre}} API across two worked credit-underwriting studies.
 \end{{abstract}}
 
 \section{{Installation and Package Architecture}}
@@ -283,7 +283,7 @@ On the built-in two-pathway credit-default generator \texttt{{make\_credit\_defa
   \item \textbf{{Confounded ancestors ($\mathrm{{Anc}}_G^{{\mathrm{{conf}}}}(Y)$):}} {conf_list}.
 \end{{itemize}}
 
-Importantly, \texttt{{capre}} never requires a complete pairwise underwriting DAG (avoiding circularity when fine-grained balance-sheet wiring is unknown). Calling \texttt{{DAGSpec.from\_tiers(outcome="loan\_default", sinks=["hard\_inquiries\_12m", "overdraft\_alerts\_12m"], baseline=["credit\_history\_years"], levers=[...], mediators=["revolving\_util\_pct", "cushion\_months"])}} encodes either sink-only exclusions (knowing solely that inquiry and overdraft-alert tallies lie downstream of cash-flow distress, with zero causal path to default by construction) or coarse block tiers; by Frisch-Waugh-Lovell projection, linear Abduct-Act-Predict propagation of lever interventions $\mathrm{{do}}(A = a')$ on an edge-free mediator tier yields identically the same finite-sample counterfactual mediator state as any internal cascade $M_1 \to M_2$.
+\texttt{{capre}} never requires a complete pairwise underwriting DAG (avoiding circularity when fine-grained balance-sheet wiring is unknown). Calling \texttt{{DAGSpec.from\_tiers(outcome="loan\_default", sinks=["hard\_inquiries\_12m", "overdraft\_alerts\_12m"], baseline=["credit\_history\_years"], levers=[...], mediators=["revolving\_util\_pct", "cushion\_months"])}} encodes either sink-only exclusions (knowing solely that inquiry and overdraft-alert tallies lie downstream of cash-flow distress, with zero causal path to default by construction) or coarse block tiers; by Frisch-Waugh-Lovell projection, linear Abduct-Act-Predict propagation of lever interventions $\mathrm{{do}}(A = a')$ on an edge-free mediator tier yields identically the same finite-sample counterfactual mediator state as any internal cascade $M_1 \to M_2$.
 
 \begin{{lstlisting}}[style=pycapre]
 from sklearn.ensemble import RandomForestClassifier
@@ -333,7 +333,7 @@ Within each shared household domain $d$ with initiation cost $\kappa_d$ (where c
   \qquad
   \kappa_d + \|z\|_2^2 \;=\; C(x \to x'_S) \;\le\; B,
 \end{{equation}}
-stretching high-elasticity directions outward into an equal-effort \emph{{isochrone}} ball \citep{{tobler1993hiking}}, while \texttt{{CapreExplainer}} diversifies returned candidates across household budget and earnings domains.
+stretching high-elasticity directions outward into an equal-effort \emph{{isochrone}} ball \citep{{tobler1993hiking}}, while \texttt{{CapreExplainer}} returns the cheapest passing plan from each combination of effort domains.
 
 \section{{Study 2: Addressing Model Dependence with \texttt{{CapreSuperLearner}}}}
 

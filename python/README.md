@@ -1,4 +1,4 @@
-# `capre`: Causal Price-Elastic Recourse for Credit, Clinical, and Tabular Risk Models
+# `capre`: Causal Price-Elastic Recourse
 
 `capre` (**Causal Price-Elastic Recourse**) generates actionable, budget-feasible counterfactual recourse plans by combining:
 

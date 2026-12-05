@@ -243,7 +243,7 @@ for (i in seq_along(cp_safe$options)) {
       </p>
       <h3>When single levers are not enough: <code>max_bundle_size</code>.</h3>
       <p>
-        For severely distressed borrowers, no single lever within budget can pull risk below <code>0.10</code>. <code>max_bundle_size</code> (default <code>2L</code> in R) combines top candidate levers, automatically prunes redundant actions via <code>minimize_bundle</code>, and deduplicates the portfolio across distinct action domains up to <code>total_cfs</code>. Compare <code>max_bundle_size = 1L</code> and <code>2L</code> on high-risk held-out applicant 1861 (who defaulted, with <code>risk_before = 0.578</code> and true baseline default risk <code>0.665</code>).
+        For some high-risk applicants, no single lever within budget brings risk below <code>0.10</code>. <code>max_bundle_size</code> (default <code>2L</code> in R) combines top candidate levers, automatically prunes redundant actions via <code>minimize_bundle</code>, and deduplicates the portfolio across distinct action domains up to <code>total_cfs</code>. Compare <code>max_bundle_size = 1L</code> and <code>2L</code> on high-risk held-out applicant 1861 (who defaulted, with <code>risk_before = 0.578</code> and true baseline default risk <code>0.665</code>).
       </p>
 <div class="code-pair">
 <pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>app1861 &lt;- d$df[1861, d$feature_columns]
@@ -273,7 +273,7 @@ round(c(cost = b2$options[[1]]$total_cost, risk_after = b2$options[[1]]$risk_aft
     <section class="reading section" id="json">
       <h2>Exporting structured JSON.</h2>
       <p>
-        <code>capre_to_json()</code> serializes any <code>capre_recourse_result</code> into pretty-printed JSON via <code>jsonlite</code>, preserving scalar fields, array-typed lever lists, Causal-SHAP attributions, and each option's 11-step descent curve for adverse-action notices, audit logs or web interfaces.
+        <code>capre_to_json()</code> serializes any <code>capre_recourse_result</code> into pretty-printed JSON via <code>jsonlite</code>, preserving scalar fields, array-typed lever lists, Causal-SHAP attributions, and each option's 11-step descent curve.
       </p>
 <div class="code-pair">
 <pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>js &lt;- strsplit(as.character(capre_to_json(cp_safe)), &quot;\n&quot;)[[1]]

@@ -78,7 +78,7 @@ capre_lever_spec: auto_paydown_usd [domain: budget, modifiable]
         <dt>Two locked underwriting mediators</dt>
         <dd><code>revolving_util_pct</code> and <code>cushion_months</code> have <code>modifiable = FALSE</code>. An applicant cannot type a lower utilization ratio directly onto an underwriting screen; those balances move only when upstream payments, savings or earnings move (<a href="./03-structural-equations-and-propagation.html">Part 3</a>).</dd>
         <dt>One calendar-locked baseline</dt>
-        <dd><code>credit_history_years</code> is marked <code>modifiable = TRUE</code>, yet its setup charge alone is <code>6.00</code> and each standard deviation costs <code>20.00</code>. Under a typical recourse budget of <code>4.5</code>, aging a credit file is priced out before search begins.</dd>
+        <dd><code>credit_history_years</code> is marked <code>modifiable = TRUE</code>, yet its setup charge alone is <code>6.00</code> and each standard deviation costs <code>20.00</code>. Under the budget of <code>4.5</code> used in Part 5, aging a credit file is priced out before search begins.</dd>
         <dt>Two cheap recording counts</dt>
         <dd><code>hard_inquiries_12m</code> and <code>overdraft_alerts_12m</code> cost pennies to change (<code>setup = 0.04</code>, <code>up = down = 0.08</code>). They are priced cheaply on purpose so you can watch a graph-free search mute overdraft alerts or inquiries while a graph-gated search refuses both.</dd>
       </dl>
@@ -134,11 +134,11 @@ c_both &lt;- capre_total_cost(
 round(c(paydown_alone = c_pay, savings_alone = c_sav,
         sum_of_two = c_pay + c_sav, joint_budget = c_both), 4)</code></pre>
 <pre class="code-output" tabindex="0" role="region" aria-label="Printed output">paydown_alone savings_alone    sum_of_two  joint_budget
-        1.546         1.544         3.090         2.640</pre>
+       1.5465        1.5438        3.0903        2.6403</pre>
 </div>
 
       <p>
-        Pricing the two automatic transfers separately sums to <code>3.090</code>. Combining them costs <code>2.640</code>, saving exactly <code>0.450</code> because <code>auto_paydown_usd</code> and <code>savings_transfer_usd</code> share the <code>budget = 0.45</code> setup charge.
+        Pricing the two automatic transfers separately sums to <code>3.0903</code>. Combining them costs <code>2.6403</code>, saving exactly <code>0.45</code> because <code>auto_paydown_usd</code> and <code>savings_transfer_usd</code> share the <code>budget = 0.45</code> setup charge.
       </p>
       <p>
         Any move that breaks a specification rule evaluates to <code>Inf</code>: lowering a one-way lever, directly editing a locked underwriting mediator, or stepping past <code>bounds</code>. A zero shift (within <code>1e-7</code> scale units) incurs zero cost and activates no setup charge.
@@ -155,7 +155,7 @@ round(c(paydown_alone = c_pay, savings_alone = c_sav,
 
       <div class="tour-note is-caution">
         <strong>Pass scale_by when calling capre_total_cost() directly</strong>
-        Inside <code>capre_explain()</code>, shifts are divided by training standard deviations automatically. When calling <code>capre_total_cost()</code> directly, <code>scale_by</code> defaults to <code>NULL</code> (one natural unit). For <code>auto_paydown_usd</code>, omitting <code>scale_by = sds</code> treats a <code>$120</code> increase as <code>120</code> full scale units rather than <code>1.127</code> standard deviations, inflating the cost from <code>1.546</code> to <code>297.440</code>.
+        Inside <code>capre_explain()</code>, shifts are divided by training standard deviations automatically. When calling <code>capre_total_cost()</code> directly, <code>scale_by</code> defaults to <code>NULL</code> (one natural unit). For <code>auto_paydown_usd</code>, omitting <code>scale_by = sds</code> treats a <code>$120</code> increase as <code>120</code> full scale units rather than <code>1.127</code> standard deviations, inflating the cost from <code>1.547</code> to <code>297.440</code>.
       </div>
     </section>
 

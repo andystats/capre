@@ -1,8 +1,8 @@
 # CAPRE (`capre`): Causal Price-Elastic Recourse
 
-**CAPRE** (*Causal Price-Elastic Recourse*): Structural Graph Gating, Effort-Isometric Surface Warping, `SuperLearner` Model-Dependence Bounds, and Microeconomic Disutility for Counterfactual Recourse across Credit Underwriting and Clinical Risk Models.
+**CAPRE** (*Causal Price-Elastic Recourse*): Structural Graph Gating, Effort-Isometric Surface Warping, `SuperLearner` Model-Dependence Bounds, and Microeconomic Disutility for Counterfactual Recourse.
 
-This repository houses the formal mathematical arguments (with Lean 4 mechanization in `CapreFormal.lean`), submission-ready Python (`PyPI`) and R (`CRAN`) `capre` packages with vignettes, a flagship matched R and Python consumer and small-business credit-default generator (`capre_credit_demo_data()` / `make_credit_default_demo()`), a two-pathway synthetic ICU pressure-injury benchmark, an in-memory `Credence` + MIMIC-IV v3.1 semi-synthetic 48-hour Acute Kidney Injury (AKI) benchmark with seeded causal and difficulty truths, an empirical MIMIC-IV v3.1 + Causal Navigator HAPrI evaluation, an interactive visual primer (`docs/index.html`), standalone `TikZ` and `pgfplots` vector figures, and an Overleaf-ready LaTeX manuscript with full appendices.
+This repository houses the formal mathematical arguments (with Lean 4 mechanization in `CapreFormal.lean`), Python (`PyPI`) and R (`CRAN`) `capre` packages with vignettes, a matched R and Python credit-default generator (`capre_credit_demo_data()` / `make_credit_default_demo()`), a two-pathway synthetic ICU pressure-injury benchmark, an in-memory `Credence` + MIMIC-IV v3.1 semi-synthetic 48-hour Acute Kidney Injury (AKI) benchmark with seeded causal and difficulty truths, an empirical MIMIC-IV v3.1 + Causal Navigator HAPrI evaluation, an interactive visual primer (`docs/index.html`), standalone `TikZ` and `pgfplots` vector figures, and an Overleaf-ready LaTeX manuscript with full appendices.
 
 ## Core Idea
 
@@ -31,12 +31,12 @@ This repository houses the formal mathematical arguments (with Lean 4 mechanizat
 - **`v0.3.0` (Current release: live on PyPI, under initial review at CRAN):** Point-in-time causal ancestor and partial-tier gating (`DAGSpec.from_tiers` / `capre_dag_from_tiers`), directional convex and shared-domain effort pricing, additive ridge and natural-spline structural propagation, Interventional Causal Shapley lever ranking, `SuperLearner` disagreement bounds, and Mahalanobis Kish `ESS` support diagnostics.
 - **`v0.4.0` (In development on `main` as `0.3.0.9000` in R and `0.4.0.dev0` in Python):**
   - Matched R and Python credit-default generator (`capre_credit_demo_data()` and `make_credit_default_demo()`) powering the interactive visual primer, vignettes, and classroom kit alongside `capre_icu_demo_data()` / `make_icu_hapri_demo()`,
-  - Native labeled causal recourse graph plotting and `dagitty` / `ggdag` export (`plot(dag, ...)`, `capre_plot_dag()`, `capre_dag_layout()`, and `capre_to_dagitty()`, with Python parity),
+  - Native labeled causal recourse graph plotting and `dagitty` / `ggdag` export (`plot(dag, ...)`, `capre_plot_dag()`, `capre_dag_layout()`, and `capre_to_dagitty()`),
   - Compact console `print()` and `summary()` methods for causal graphs, price tables, fitted structural models, and recourse portfolios,
   - Complete six-part runnable package tour ([`docs/tour/`](docs/tour/index.html)) covering every exported function family.
 - **Research horizons (`v0.5+`):**
-  - **Longitudinal multi-decision recourse:** Extending single-period effort budgets across sequential repayment or clinical decisions under treatment-confounder feedback, connecting recourse search with longitudinal modified treatment policies (`lmtp` and `ltmle`),
-  - **Empirical disutility calibration:** Routines to estimate `setup_cost`, directional slopes, and effort convexity directly from borrower or clinician Discrete Choice Experiments (DCEs) and activity-based costing logs,
+  - **Longitudinal multi-decision recourse:** Extending single-period effort budgets across sequential decisions under treatment-confounder feedback, connecting recourse search with longitudinal modified treatment policies (`lmtp` and `ltmle`),
+  - **Empirical disutility calibration:** Routines to estimate `setup_cost`, directional slopes, and effort convexity directly from Discrete Choice Experiments (DCEs) and activity-based costing logs,
   - **Mixed action types and counterfactual uncertainty:** Native categorical action bundles alongside doubly robust and conformal intervals around counterfactual risk reductions.
 
 ## Quick Verification

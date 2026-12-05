@@ -26,7 +26,7 @@
       <p class="eyebrow">Package tour · Part 6 of 6</p>
       <h1>R and Python <em>side by side</em>.</h1>
       <p class="tour-lead">
-        Teams often prototype causal graphs and statistical diagnostics in R and deploy scoring pipelines in Python, or vice versa. Both packages implement the same CAPRE mathematics, share an identical 2,000-applicant credit-default generator, and diverge only where each language's ecosystem calls for different defaults.
+        Both packages implement the same CAPRE mathematics, share an identical 2,000-applicant credit-default generator, and diverge only where each language's ecosystem calls for different defaults.
       </p>
       <p class="tour-covers">
         Compares R <code>capre</code> (<code>0.3.0.9000</code>, pure base R + <code>jsonlite</code>) with Python <code>capre</code> (<code>0.4.0.dev0</code>, <code>numpy</code> + <code>pandas</code> + <code>scikit-learn</code>).
@@ -36,7 +36,7 @@
     <section class="reading section" id="rosetta">
       <h2>The Rosetta table.</h2>
       <p>
-        R uses functional S3 generics (<code>capre_*</code>) while Python organizes state into frozen dataclasses and fitted estimator classes. Every core operation has a direct counterpart across the two libraries.
+        R uses functional S3 generics (<code>capre_*</code>) while Python organizes state into frozen dataclasses and fitted estimator classes. Most operations have a direct counterpart. The table marks the exceptions.
       </p>
       <div class="method-comparison tour-table" tabindex="0" role="region" aria-labelledby="rosetta-caption">
         <table>
@@ -221,7 +221,7 @@ print({k: round(cf_py[k], 6) for k in (&quot;revolving_util_pct&quot;, &quot;cus
         </p>
         <dl class="tour-terms">
           <dt>1. Built-in SuperLearner libraries</dt>
-          <dd>R's <code>capre_superlearner()</code> keeps zero compiled dependencies so it installs cleanly anywhere R runs: <code>glm_main</code>, <code>ridge_interactions</code>, <code>spline_glm</code> (<code>splines::ns</code>) and <code>quantile_smoother</code>. Python's <code>CapreSuperLearner</code> already depends on <code>scikit-learn</code>, so it stacks <code>elastic_glm</code>, <code>additive_gam</code> (<code>SplineTransformer</code>), <code>hist_gbdt</code> (with optional monotonic constraints <code>monotonic_cst</code>) and <code>regularized_rf</code>. Both compute <code>model_disagreement</code> with the identical <code>0.5 * w + 0.5 / M</code> dispersion formula.</dd>
+          <dd>R's <code>capre_superlearner()</code> has no compiled dependencies and needs no compiler: <code>glm_main</code>, <code>ridge_interactions</code>, <code>spline_glm</code> (<code>splines::ns</code>) and <code>quantile_smoother</code>. Python's <code>CapreSuperLearner</code> already depends on <code>scikit-learn</code>, so it stacks <code>elastic_glm</code>, <code>additive_gam</code> (<code>SplineTransformer</code>), <code>hist_gbdt</code> (with optional monotonic constraints <code>monotonic_cst</code>) and <code>regularized_rf</code>. Both compute <code>model_disagreement</code> with the identical <code>0.5 * w + 0.5 / M</code> dispersion formula.</dd>
           <dt>2. Random number streams</dt>
           <dd>Both credit generators default to <code>n = 2000</code>, integer counts and identical structural parameters, while drawing from each language's native RNG (R's Mersenne Twister vs NumPy's PCG64 <code>np.random.default_rng(42)</code>), so large-sample means and standard deviations match up to Monte Carlo noise. (By contrast, the legacy clinical helpers <code>capre_icu_demo_data()</code> and <code>make_icu_hapri_demo()</code> use separate equations.)</dd>
           <dt>3. Spline bases and overlap bandwidth conventions</dt>
