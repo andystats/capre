@@ -60,7 +60,7 @@
             Maya counsels small-business applicants whose loan files are flagged by a 12-month default risk model. When she asks an explanation tool what small file change would move her flagged applicant below the cutoff, it suggests cutting banking-app overdraft alerts and inquiry counts.
           </p>
           <p>
-            We trace that synthetic loan file (File 04) as an intuitive, everyday map of the mechanics before returning to CAPRE's primary home in epidemiology and public health, where health records mix modifiable exposures with diagnostic utilization. Every record and causal relationship here is synthetic, with known truth underneath so each method can be tested directly.
+            Follow that single application (File 04) from a misleading recording shortcut to a monthly repayment plan she can defend. Every record and causal relationship here is synthetic, with known truth underneath so each method can be tested directly.
           </p>
         </div>
       </div>
@@ -593,17 +593,17 @@
 
     <!-- EDITABLE TEXT: PART 04 (CONCLUSION) -->
     <section class="reading section" id="conclusion" aria-labelledby="part4-title">
-      <p class="eyebrow">Part 04 · From an everyday map to public health</p>
-      <h2 id="part4-title">What can she say, and why build this for epidemiology?</h2>
+      <p class="eyebrow">Part 04 · What can she say?</p>
+      <h2 id="part4-title">What can she now say?</h2>
       <p>
         Maya can offer the applicant behind File 04 monthly principal-paydown and reserve plans that act on upstream causes and fit within realistic effort, updating utilization and reserve automatically instead of gaming recording counts. In this 2,000-applicant synthetic sample (9.0% sample default rate; 10% in the generating model), refitting on the six upstream causes removes recording shortcuts while keeping held-out test discrimination steady (AUC 0.9322 versus 0.9326 on all eight inputs; see <a href="./tour/04-risk-models-disagreement-and-overlap.html">Part 4 of the package tour</a> and <a href="./vignettes/capre-superlearner-model-dependence.pdf">Vignette 2</a> for ensemble agreement and data-support checks).
       </p>
       <p>
-        Household finances give an approachable picture of the geometry without domain jargon, yet CAPRE was built for <strong>epidemiology, public health and clinical research</strong>. Observational health cohorts routinely blend modifiable exposures and care (nutrition, physical activity, mobility, preventive therapies, environmental controls) with healthcare utilization tallies (laboratory draw frequency, clinic visit counts, diagnostic ordering) and biological mediators (biomarkers, blood pressure, organ function). Without a causal graph and realistic intervention effort, risk-score explanations recommend ordering fewer tests rather than changing upstream exposures; and because unmeasured severity and time-varying confounding still limit any single-decision model, CAPRE treats individual recourse plans as structured hypotheses alongside the Causal Roadmap and longitudinal modified treatment policies (<code>lmtp</code>, <code>ltmle</code>).
+        The same trap appears in health records, which mix modifiable exposures and care with utilization counts such as laboratory draws and clinic visits. There, a score-only explanation recommends ordering fewer tests. Unmeasured severity and time-varying confounding still limit any single-decision model, so CAPRE treats a recourse plan as a structured hypothesis, alongside the Causal Roadmap and longitudinal modified treatment policies (<code>lmtp</code>, <code>ltmle</code>).
       </p>
 
       <p class="conclusion-question">
-        In epidemiology and public health, what strengthens individualized recourse most: a more complex risk classifier, a clearer causal map of exposures and intervention effort, or longitudinal studies built for modified treatment policies?
+        What strengthens individualized recourse most: a more complex risk classifier, a clearer causal map of exposures and intervention effort, or longitudinal studies built for modified treatment policies?
       </p>
       <p class="method-link">
         <a href="https://ishuryak.github.io/causal-roadmap-primer/v2/#roadmap">Explore the Causal Roadmap Primer ↗</a>
@@ -723,7 +723,7 @@ theorem elasticBall_iff_cost
       <summary>Scope today and planned extensions</summary>
       <div class="detail-body">
         <p>
-          Version 0.3.0 (live on <a href="https://pypi.org/project/capre/">PyPI</a> and under initial review at CRAN) addresses single-decision recourse across epidemiological, clinical and tabular cohorts: partial or full causal graphs, shared setup and directional convex effort, additive ridge or spline mediator equations, ensemble disagreement, and local training support.
+          Version 0.3.0 (live on <a href="https://pypi.org/project/capre/">PyPI</a> and under initial review at CRAN) addresses single-decision recourse across credit-underwriting and clinical cohorts: partial or full causal graphs, shared setup and directional convex effort, additive ridge or spline mediator equations, ensemble disagreement, and local training support.
         </p>
         <ul class="source-list">
           <li>
@@ -731,12 +731,12 @@ theorem elasticBall_iff_cost
             <span>In active development on <code>main</code> (<code>0.3.0.9000</code> in R, <code>0.4.0.dev0</code> in Python): labeled causal recourse graph plotting (<code>plot(d$dag, ...)</code> and <code>capre_to_dagitty()</code> for <code>ggdag</code>), compact <code>print()</code> and <code>summary()</code> methods, all six parts of the <a href="./tour/index.html">runnable package tour</a>, and matched R and Python demo cohorts (alongside <code>capre_icu_demo_data()</code> and <code>make_icu_hapri_demo()</code>).</span>
           </li>
           <li>
-            <strong>Longitudinal multi-decision recourse in epidemiology and public health (v0.5+)</strong>
-            <span>Extending single-period effort budgets across sequential public-health and clinical interventions under treatment-confounder feedback, connecting recourse search directly with longitudinal modified treatment policies (<code>lmtp</code> and <code>ltmle</code>).</span>
+            <strong>Longitudinal multi-decision recourse (v0.5+)</strong>
+            <span>Extending single-period effort budgets across sequential decisions under treatment-confounder feedback, connecting recourse search directly with longitudinal modified treatment policies (<code>lmtp</code> and <code>ltmle</code>).</span>
           </li>
           <li>
             <strong>Empirical intervention-effort calibration and mixed exposures (v0.5+)</strong>
-            <span>Estimating setup charges, directional slopes and convexity exponents from public-health program records, Discrete Choice Experiments and time-motion logs, alongside categorical exposure regimes and doubly robust counterfactual intervals.</span>
+            <span>Estimating setup charges, directional slopes and convexity exponents from program records, Discrete Choice Experiments and time-motion logs, alongside categorical exposure regimes and doubly robust counterfactual intervals.</span>
           </li>
           <li>
             <a href="https://github.com/andystats/capre#roadmap">Follow development milestones on GitHub →</a>
