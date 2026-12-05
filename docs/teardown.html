@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>CAPRE teardown: the search taken apart, part by part</title>
-  <meta name="description" content="An exploded-view schematic of the four parts of a CAPRE recourse search: counterfactual state, validity, proximity and diversity, each shown first in plain form and then as CAPRE builds it.">
+  <meta name="description" content="An exploded-view schematic of a CAPRE recourse search. A model and data are enough to start. A graph, several learners and a price table each rebuild one part, with the call and the math shown alongside.">
   <meta name="theme-color" content="#ffffff">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -27,33 +27,80 @@
       <p class="eyebrow">Side page · Teardown</p>
       <h1>CAPRE, taken apart <em>part by part</em>.</h1>
       <p class="tour-lead">
-        Four parts make up a CAPRE search: what a plan changes, when it counts, what it costs, and how the short list is chosen. The schematic shows each in plain form (no graph, no prices) and then as CAPRE builds it.
+        A model and data are enough to start. Each thing you bring after that rebuilds one part of the search: a graph, several learners, a price table. Switch them on and watch the parts, the call and the math change together.
       </p>
     </section>
 
     <!-- TEARDOWN ANIMATION. Styles in ./teardown.css, script in ./teardown.js. -->
     <section class="td reading-wide" aria-label="Teardown animation">
-      <div class="td-stage" id="td-stage">
+      <div class="td-stage" id="td-stage" data-graph="off" data-learners="off" data-prices="off">
         <div class="td-view">
-          <canvas role="img" aria-label="Animated exploded-view schematic. A stack of four plates labeled counterfactual state, validity, proximity and diversity starts assembled as a plain search and is pulled apart. Each plate is shown in a flat detail view where the plain part is replaced by the CAPRE part. State: a flat row of inputs that can each be edited becomes a wired graph in which levers move, mediators are carried along and recording counts are struck out. Validity: a decision line becomes a cutoff with a margin inside the cloud of past applicants. Proximity: equal-distance diamonds become priced-effort curves that only go upward and stop at a budget. Diversity: three near-identical answers become one pick from each kind of effort. The stack then closes again as CAPRE."></canvas>
-          <p class="td-caption" id="td-caption" aria-hidden="true">Start with a plain search.</p>
+          <canvas role="img" aria-label="Animated exploded-view schematic. A stack of four plates labeled counterfactual state, validity, proximity and diversity starts assembled as a plain search, which needs only a model and data, and is pulled apart. Bringing a graph rebuilds the state plate: a flat row of inputs that can each be edited becomes a wired graph in which levers move, mediators are carried along and recording counts are struck out. Bringing several learners rebuilds validity: a decision line becomes a cutoff with a margin inside the cloud of past applicants. Bringing a price table rebuilds proximity and diversity: equal-distance diamonds become priced-effort curves that only go upward and stop at a budget, and three near-identical answers become one pick from each kind of effort. The stack closes again as CAPRE."></canvas>
+          <p class="td-caption" id="td-caption" aria-hidden="true">Start with a model and data.</p>
           <button type="button" class="td-toggle" id="td-toggle" aria-label="Pause animation">Pause</button>
         </div>
         <div class="td-hud">
-          <h2>Parts list <span id="td-asm" data-state="plain">Plain</span></h2>
-          <ol>
-            <li><button type="button" class="td-part" data-state="plain"><span class="n">01</span><span class="nm">Counterfactual state</span><span class="tag" aria-hidden="true"></span></button></li>
-            <li><button type="button" class="td-part" data-state="plain"><span class="n">02</span><span class="nm">Validity</span><span class="tag" aria-hidden="true"></span></button></li>
-            <li><button type="button" class="td-part" data-state="plain"><span class="n">03</span><span class="nm">Proximity</span><span class="tag" aria-hidden="true"></span></button></li>
-            <li><button type="button" class="td-part" data-state="plain"><span class="n">04</span><span class="nm">Diversity</span><span class="tag" aria-hidden="true"></span></button></li>
-          </ol>
+          <h2>What you bring</h2>
+          <ul>
+            <li class="td-base"><span class="sw" aria-hidden="true"></span><span class="nm">A model and data</span><span class="pt">always</span></li>
+            <li><button type="button" class="td-in" data-input="0" aria-pressed="false"><span class="sw" aria-hidden="true"></span><span class="nm">A graph</span><span class="pt">part 01</span></button></li>
+            <li><button type="button" class="td-in" data-input="1" aria-pressed="false"><span class="sw" aria-hidden="true"></span><span class="nm">Several learners</span><span class="pt">part 02</span></button></li>
+            <li><button type="button" class="td-in" data-input="2" aria-pressed="false"><span class="sw" aria-hidden="true"></span><span class="nm">A price table</span><span class="pt">parts 03, 04</span></button></li>
+          </ul>
+          <p class="td-runs">runs <code class="td-mode-name">flat_unpriced</code></p>
         </div>
       </div>
-      <p class="td-foot">Schematic, not fitted to data. Select a part to jump to it.</p>
+      <p class="td-foot">Schematic, not fitted to data. Switch an input on or off to rebuild its part.</p>
     </section>
 
-    <section class="reading section" id="parts">
-      <h2>The four parts.</h2>
+    <section class="reading-wide section td-build" id="td-build" data-graph="off" data-learners="off" data-prices="off">
+      <h2>capre is simply:</h2>
+      <p class="td-chips">
+        <span>You bring</span>
+        <button type="button" class="td-in" data-input="0" aria-pressed="false"><span class="sw" aria-hidden="true"></span>A graph</button>
+        <button type="button" class="td-in" data-input="1" aria-pressed="false"><span class="sw" aria-hidden="true"></span>Several learners</button>
+        <button type="button" class="td-in" data-input="2" aria-pressed="false"><span class="sw" aria-hidden="true"></span>A price table</button>
+      </p>
+      <div class="td-build-grid">
+        <figure class="td-card">
+          <figcaption>The call</figcaption>
+<pre class="td-pre"><code><span class="ln">capre_explain(</span><span class="ln">  applicant,</span><span class="ln v-learners-off">  predict_fn = model,</span><span class="ln opt in-learners v-learners-on">  predict_fn = ensemble,     <i># 02 several learners</i></span><span class="ln">  train_df = past_applicants,</span><span class="ln">  feature_columns = inputs,</span><span class="ln">  outcome = "loan_default",</span><span class="ln">  threshold = 0.10,</span><span class="ln opt in-graph">  dag = graph,               <i># 01 a graph</i></span><span class="ln opt in-learners">  lambda_md = 1,             <i># 02 margin</i></span><span class="ln opt in-learners">  min_overlap_ess = 30,      <i># 02 similar past cases</i></span><span class="ln opt in-prices">  price_table = prices,      <i># 03 04 prices, domains</i></span><span class="ln opt in-prices">  budget = 4.5               <i># 03 effort allowed</i></span><span class="ln">)</span><span class="ln out">#&gt; mode: <b class="td-mode-name">flat_unpriced</b></span><span class="ln out">#&gt; plans: <b id="td-plans" data-plans="{&quot;000&quot;:{&quot;mode&quot;:&quot;flat_unpriced&quot;,&quot;plans&quot;:&quot;utilization | cushion | utilization + inquiries&quot;},&quot;001&quot;:{&quot;mode&quot;:&quot;flat_priced&quot;,&quot;plans&quot;:&quot;alerts | inquiries + paydown | inquiries + alerts&quot;},&quot;010&quot;:{&quot;mode&quot;:&quot;flat_unpriced&quot;,&quot;plans&quot;:&quot;cushion + alerts | utilization + alerts | history + alerts&quot;},&quot;011&quot;:{&quot;mode&quot;:&quot;flat_priced&quot;,&quot;plans&quot;:&quot;inquiries + alerts&quot;},&quot;100&quot;:{&quot;mode&quot;:&quot;causal_unpriced&quot;,&quot;plans&quot;:&quot;paydown | work hours | paydown + savings&quot;},&quot;101&quot;:{&quot;mode&quot;:&quot;causal_priced&quot;,&quot;plans&quot;:&quot;paydown | work hours | paydown + work hours&quot;},&quot;110&quot;:{&quot;mode&quot;:&quot;causal_unpriced&quot;,&quot;plans&quot;:&quot;work hours + paydown | paydown | paydown + savings&quot;},&quot;111&quot;:{&quot;mode&quot;:&quot;causal_priced&quot;,&quot;plans&quot;:&quot;paydown | paydown + work hours | paydown + savings&quot;}}">utilization | cushion | utilization + inquiries</b></span></code></pre>
+        </figure>
+        <figure class="td-card">
+          <figcaption>The math</figcaption>
+          <div class="td-math">
+            <div class="td-mrow m-graph"><span class="n">01</span><div class="v v-off"><math display="block"><mrow><msubsup><mi>x</mi><mi>a</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-sml-pad">′</mo></msubsup><mspace width="0.2778em"></mspace><mo>=</mo><mspace width="0.2778em"></mspace><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>a</mi><mo separator="true">,</mo><mspace width="0.2778em"></mspace><msub><mi>x</mi><mrow><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">−</mo><mi>a</mi></mrow></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math></div><div class="v v-on"><math display="block"><mrow><msubsup><mi>x</mi><mi>a</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-sml-pad">′</mo></msubsup><mspace width="0.2778em"></mspace><mo>=</mo><mspace width="0.2778em"></mspace><mover><mi>g</mi><mo stretchy="false" class="chr-sml wbk-sml-acc" style="math-depth:0;">ˆ</mo></mover><mo fence="false" symmetric="true" minsize="1.2em" maxsize="1.2em">(</mo><mi>x</mi><mo separator="true">,</mo><mtext> </mtext><mpadded lspace="0"><mi>do</mi></mpadded><mo form="prefix" stretchy="false">(</mo><mi>a</mi><mo form="postfix" stretchy="false">)</mo><mo fence="false" symmetric="true" minsize="1.2em" maxsize="1.2em">)</mo><mo separator="true">,</mo><mspace width="1em"></mspace><mi>a</mi><mo>⊆</mo><mpadded lspace="0"><mi>causes</mi></mpadded><mo form="prefix" stretchy="false">(</mo><mi>Y</mi><mo form="postfix" stretchy="false">)</mo></mrow></math></div></div>
+            <div class="td-mrow m-learners"><span class="n">02</span><div class="v v-off"><math display="block"><mrow><mi>r</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msubsup><mi>x</mi><mi>a</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-sml-pad">′</mo></msubsup><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mspace width="0.2778em"></mspace><mo>≤</mo><mspace width="0.2778em"></mspace><mi>τ</mi></mrow></math></div><div class="v v-on"><math display="block"><mrow><mi>r</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msubsup><mi>x</mi><mi>a</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-sml-pad">′</mo></msubsup><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><mi>λ</mi><mspace width="0.1667em"></mspace><mi>σ</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msubsup><mi>x</mi><mi>a</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-sml-pad">′</mo></msubsup><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mspace width="0.2778em"></mspace><mo>≤</mo><mspace width="0.2778em"></mspace><mi>τ</mi><mo separator="true">,</mo><mspace width="1em"></mspace><mpadded lspace="0"><mi>ESS</mi></mpadded><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msubsup><mi>x</mi><mi>a</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-sml-pad">′</mo></msubsup><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mspace width="0.2778em"></mspace><mo>≥</mo><mspace width="0.2778em"></mspace><mi>m</mi></mrow></math></div></div>
+            <div class="td-mrow m-prices"><span class="n">03</span><div class="v v-off"><math display="block"><mrow><mpadded lspace="0"><mi>cost</mi></mpadded><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>a</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mspace width="0.2778em"></mspace><mo>=</mo><mspace width="0.2778em"></mspace><mrow><munder><mo movablelimits="false">∑</mo><mrow><mi>j</mi><mo>∈</mo><mi>a</mi></mrow></munder></mrow><mrow><mo fence="true" form="prefix" stretchy="true">|</mo><mfrac><msub><mrow><mi mathvariant="normal">Δ</mi><mspace></mspace></mrow><mi>j</mi></msub><msub><mi>s</mi><mi>j</mi></msub></mfrac><mo fence="true" form="postfix" stretchy="true">|</mo></mrow></mrow></math></div><div class="v v-on"><math display="block"><mrow><mpadded lspace="0"><mi>cost</mi></mpadded><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>a</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mspace width="0.2778em"></mspace><mo>=</mo><mspace width="0.2778em"></mspace><mrow><munder><mo movablelimits="false">∑</mo><mrow><mi>j</mi><mo>∈</mo><mi>a</mi></mrow></munder></mrow><mrow><mo fence="true" form="prefix" stretchy="true">[</mo><msub><mi>κ</mi><mi>j</mi></msub><mo>+</mo><msubsup><mi>p</mi><mi>j</mi><mo form="prefix" stretchy="false" lspace="0em" rspace="0em" class="tml-med-pad">±</mo></msubsup><msup><mrow><mo fence="true" form="prefix" stretchy="true">|</mo><mfrac><msub><mrow><mi mathvariant="normal">Δ</mi><mspace></mspace></mrow><mi>j</mi></msub><msub><mi>s</mi><mi>j</mi></msub></mfrac><mo fence="true" form="postfix" stretchy="true">|</mo></mrow><msub><mi>γ</mi><mi>j</mi></msub></msup><mo fence="true" form="postfix" stretchy="true">]</mo></mrow><mo>+</mo><mrow><munder><mo movablelimits="false">∑</mo><mrow><mi>d</mi><mo>∈</mo><mi>D</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>a</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></munder></mrow><msub><mi>κ</mi><mi>d</mi></msub><mspace width="0.2778em"></mspace><mo>≤</mo><mspace width="0.2778em"></mspace><mi>B</mi></mrow></math></div></div>
+            <div class="td-mrow m-prices"><span class="n">04</span><div class="v v-off t">Short list: the nearest plan from each set of levers.</div><div class="v v-on t">Short list: the cheapest plan from each effort domain, followed by each set of levers.</div></div>
+          </div>
+        </figure>
+      </div>
+      <p class="td-legend">
+        A plan <math><mi>a</mi></math> sets new values for some inputs and <math><msubsup><mi>x</mi><mi>a</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-sml-pad">′</mo></msubsup></math> is the state that follows. <math><mi>r</mi></math> is the score, <math><mi>τ</mi></math> the cutoff, <math><mi>σ</mi></math> the disagreement between learners, ESS the effective number of similar past cases, <math><mi>s</mi></math> an input's standard deviation, <math><mi>κ</mi></math> a setup cost, <math><mi>p</mi></math> a price, <math><mi>γ</mi></math> a curve and <math><mi>B</mi></math> the budget. The plans are what the call returns for applicant 1739 of the demo cohort.
+      </p>
+    </section>
+
+    <section class="reading section" id="asks">
+      <h2>What each input can be.</h2>
+      <ul class="tour-list">
+        <li><strong>A graph.</strong> Full, or only tiers: which inputs are levers, mediators and recording counts (<code>capre_dag_from_tiers()</code>). With a graph and no prices, the search acts on upstream causes.</li>
+        <li><strong>Several learners.</strong> An ensemble from <code>capre_superlearner()</code>, or your own function for disagreement.</li>
+        <li><strong>A price table.</strong> Only the levers you list can move. A lever listed without prices costs one unit per standard deviation in either direction.</li>
+        <li><strong>Structural equations.</strong> Fitted for you from the graph and the data.</li>
+      </ul>
+      <p>
+        A plan still needs checking against what happens when people act on it.
+      </p>
+      <div class="tour-note">
+        <strong>Development version</strong>
+        Optional inputs and the automatic choice of mode are in the development version on GitHub. Release 0.3.0 needs a price table and a named mode.
+      </div>
+    </section>
+
+    <details class="reading source-disclosure" id="parts">
+      <summary>The four parts in one table</summary>
+      <div class="detail-body">
       <div class="method-comparison tour-table" tabindex="0" role="region" aria-labelledby="parts-caption">
         <table>
           <caption id="parts-caption">Each part in plain form and as CAPRE builds it</caption>
@@ -62,7 +109,7 @@
               <th scope="col">Part</th>
               <th scope="col">Plain search</th>
               <th scope="col">CAPRE</th>
-              <th scope="col">In the package</th>
+              <th scope="col">You bring</th>
             </tr>
           </thead>
           <tbody>
@@ -70,66 +117,48 @@
               <th scope="row"><span class="n">01</span>Counterfactual state</th>
               <td>Any input, edited on its own.</td>
               <td>Levers only. Fitted equations carry the change to mediators. Inputs that do not cause the outcome are left out.</td>
-              <td><code>dag</code>, <code>scm</code></td>
+              <td>A graph: <code>dag</code></td>
             </tr>
             <tr>
               <th scope="row"><span class="n">02</span>Validity</th>
               <td>Land across the decision line.</td>
               <td>Score plus a disagreement margin at or under the cutoff, with enough similar past cases.</td>
-              <td><code>threshold</code>, <code>lambda_md</code>, <code>min_overlap_ess</code></td>
+              <td>Several learners: <code>lambda_md</code>, <code>min_overlap_ess</code></td>
             </tr>
             <tr>
               <th scope="row"><span class="n">03</span>Proximity</th>
               <td>Scaled distance to the original.</td>
               <td>Priced effort: a price per direction, a curve for larger moves, shared setup costs, a budget.</td>
-              <td><code>capre_price_table()</code>, <code>budget</code></td>
+              <td>A price table: <code>price_table</code>, <code>budget</code></td>
             </tr>
             <tr>
               <th scope="row"><span class="n">04</span>Diversity</th>
               <td>The closest few, often near-copies.</td>
               <td>The cheapest passing plan from each combination of effort domains, followed by each lever set.</td>
-              <td><code>total_cfs</code>, lever <code>domain</code></td>
+              <td>The same table: each lever's <code>domain</code></td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p>
-        The plain search is in the package too: <code>mode = "flat_unpriced"</code>.
-      </p>
-    </section>
+      </div>
+    </details>
 
-    <section class="reading section" id="symbols">
-      <h2>In symbols.</h2>
-<figure class="equation-card">
-  <div class="math-scroll" tabindex="0" role="region" aria-label="CAPRE gates and cost">
-<math display="block"><mrow><msubsup><mi>x</mi><mi>a</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-sml-pad">′</mo></msubsup><mspace width="0.2778em"></mspace><mo>=</mo><mspace width="0.2778em"></mspace><mover><mi>g</mi><mo stretchy="false" class="chr-sml wbk-sml-acc" style="math-depth:0;">ˆ</mo></mover><mo fence="false" symmetric="true" minsize="1.2em" maxsize="1.2em">(</mo><mi>x</mi><mo separator="true">,</mo><mtext> </mtext><mpadded lspace="0"><mi>do</mi></mpadded><mo form="prefix" stretchy="false">(</mo><mi>a</mi><mo form="postfix" stretchy="false">)</mo><mo fence="false" symmetric="true" minsize="1.2em" maxsize="1.2em">)</mo></mrow></math>
-<math display="block"><mrow><mi>r</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msubsup><mi>x</mi><mi>a</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-sml-pad">′</mo></msubsup><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><msub><mi>λ</mi><mpadded lspace="0"><mi>MD</mi></mpadded></msub><mspace width="0.1667em"></mspace><msub><mi>σ</mi><mpadded lspace="0"><mi>MD</mi></mpadded></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msubsup><mi>x</mi><mi>a</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-sml-pad">′</mo></msubsup><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mspace width="0.2778em"></mspace><mo>≤</mo><mspace width="0.2778em"></mspace><mi>τ</mi><mo separator="true">,</mo><mspace width="2em"></mspace><mpadded lspace="0"><mi>ESS</mi></mpadded><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msubsup><mi>x</mi><mi>a</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-sml-pad">′</mo></msubsup><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mspace width="0.2778em"></mspace><mo>≥</mo><mspace width="0.2778em"></mspace><mi>m</mi><mo separator="true">,</mo><mspace width="2em"></mspace><mpadded lspace="0"><mi>cost</mi></mpadded><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>a</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mspace width="0.2778em"></mspace><mo>≤</mo><mspace width="0.2778em"></mspace><mi>B</mi></mrow></math>
-<math display="block"><mrow><mpadded lspace="0"><mi>cost</mi></mpadded><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>a</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mspace width="0.2778em"></mspace><mo>=</mo><mspace width="0.2778em"></mspace><mrow><munder><mo movablelimits="false">∑</mo><mrow><mi>j</mi><mo>∈</mo><mi>a</mi></mrow></munder></mrow><mrow><mo fence="true" form="prefix" stretchy="true">[</mo><msub><mi>κ</mi><mi>j</mi></msub><mo>+</mo><msubsup><mi>p</mi><mi>j</mi><mo form="prefix" stretchy="false" lspace="0em" rspace="0em" class="tml-med-pad">±</mo></msubsup><mspace width="0.1667em"></mspace><msup><mrow><mo fence="true" form="prefix" stretchy="true">|</mo><mfrac><msub><mrow><mi mathvariant="normal">Δ</mi><mspace></mspace></mrow><mi>j</mi></msub><msub><mi>s</mi><mi>j</mi></msub></mfrac><mo fence="true" form="postfix" stretchy="true">|</mo></mrow><msub><mi>γ</mi><mi>j</mi></msub></msup><mo fence="true" form="postfix" stretchy="true">]</mo></mrow><mspace width="0.2778em"></mspace><mo>+</mo><mspace width="0.2778em"></mspace><mrow><munder><mo movablelimits="false">∑</mo><mrow><mi>d</mi><mo>∈</mo><mi>D</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>a</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></munder></mrow><msub><mi>κ</mi><mi>d</mi></msub></mrow></math>
-  </div>
-  <figcaption class="equation-caption"><strong>From <a href="https://github.com/andystats/capre/blob/main/r/R/capre.R"><code>capre_explain()</code></a>.</strong> A plan <math><mi>a</mi></math> sets lever values. Fitted equations <math><mover><mi>g</mi><mo stretchy="false" class="chr-sml wbk-sml-acc" style="math-depth:0;">ˆ</mo></mover></math> carry it to a full state <math><msubsup><mi>x</mi><mi>a</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-sml-pad">′</mo></msubsup></math>, keeping the applicant's residuals. It passes if the score <math><mi>r</mi></math> plus the disagreement margin is at or under <math><mi>τ</mi></math>, at least <math><mi>m</mi></math> effective past cases are nearby, and effort is within <math><mi>B</mi></math>. Effort is a setup cost <math><msub><mi>κ</mi><mi>j</mi></msub></math> plus a curved, direction-specific price <math><msubsup><mi>p</mi><mi>j</mi><mo form="prefix" stretchy="false" lspace="0em" rspace="0em" class="tml-med-pad">±</mo></msubsup></math> per lever, plus one shared setup cost <math><msub><mi>κ</mi><mi>d</mi></msub></math> per domain used (a lever in such a domain has no setup cost of its own).</figcaption>
-</figure>
-    </section>
+    <details class="reading source-disclosure" id="diversity">
+      <summary>Does CAPRE reward diversity?</summary>
+      <div class="detail-body">
+        <p>
+          No. CAPRE requires variety by rule. It does not reward it.
+        </p>
+        <p>
+          The search has no variety term and no weight. Passing plans are ranked by effort, and the short list (<code>total_cfs</code>, three by default) is filled in two passes: the cheapest plan from each combination of effort domains, followed by the cheapest plan from each lever set not yet used.
+        </p>
+        <p>
+          So variety means kinds of effort, not spread. Two plans on the same levers never both appear, a plan from a new domain is listed ahead of a cheaper one from a domain already shown, and there is no dial for more or less variety. <a href="./tour/05-searching-for-recourse.html">Part 5 of the tour</a> shows it: applicant 1739 gets paydown, work hours, and a smaller move on both.
+        </p>
+      </div>
+    </details>
 
-    <section class="reading section" id="diversity">
-      <h2>Does CAPRE reward diversity?</h2>
-      <p class="td-answer">No. CAPRE requires variety by rule. It does not reward it.</p>
-      <p>
-        The search has no variety term and no weight. Passing plans are ranked by effort, and the short list (<code>total_cfs</code>, three by default) is filled in two passes:
-      </p>
-      <ol class="tour-list">
-        <li>The cheapest plan from each combination of effort domains.</li>
-        <li>Then the cheapest plan from each lever set not yet used.</li>
-      </ol>
-      <p>
-        So variety means kinds of effort, not spread. Two plans on the same levers never both appear, a plan from a new domain is listed ahead of a cheaper one from a domain already shown, and there is no dial for more or less variety. <a href="./tour/05-searching-for-recourse.html">Part 5 of the tour</a> shows it: applicant 1739 gets paydown, work hours, and a smaller move on both.
-      </p>
-    </section>
-
-    <section class="reading section" id="asks">
-      <h2>What it asks of you.</h2>
-      <p>
-        A causal diagram, a price table and fitted structural equations. Plans are only as good as those inputs, and they still need checking against what happens when people act on them.
-      </p>
+    <section class="reading section">
       <p class="tour-pager">
         <a href="./index.html">← Primer</a>
         <a href="./tour/index.html">Package tour →</a>

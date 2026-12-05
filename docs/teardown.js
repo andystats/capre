@@ -2,18 +2,24 @@
    An exploded stack of four plates, one per part of the search:
      01 counterfactual state, 02 validity, 03 proximity, 04 diversity.
    Each plate is pulled into a flat detail view, where the plain version of the part (navy)
-   is swapped for the CAPRE version (teal). Shapes are schematic. Nothing here is fitted to data. */
+   is swapped for the CAPRE version (teal). Three optional inputs drive the swaps:
+   a graph rebuilds part 01, several learners rebuild part 02, a price table rebuilds 03 and 04.
+   The same switches update the call and the math under the stage.
+   Shapes are schematic. Nothing here is fitted to data. */
 (function () {
   "use strict";
   var stage = document.getElementById("td-stage");
   if (!stage) return;
   var view = stage.querySelector(".td-view"), cv = view.querySelector("canvas"), ctx = cv.getContext("2d");
   var elCaption = document.getElementById("td-caption"), elToggle = document.getElementById("td-toggle");
-  var elAsm = document.getElementById("td-asm");
-  var rows = Array.prototype.slice.call(stage.querySelectorAll(".td-part"));
+  var build = document.getElementById("td-build");
+  var rows = Array.prototype.slice.call(document.querySelectorAll(".td-in"));
+  var modeEls = Array.prototype.slice.call(document.querySelectorAll(".td-mode-name"));
+  var elPlans = document.getElementById("td-plans"), PLANS = {};
+  try { PLANS = JSON.parse(elPlans.getAttribute("data-plans")); } catch (e) { PLANS = {}; }
 
   /* ---- clock ------------------------------------------------------------ */
-  var LOOP = 31, STILL = 26.2;
+  var LOOP = 31;
   var EX0 = 2.8, EX1 = 5.0, AS0 = 26.8, AS1 = 28.6;
   var PART_T = [5.2, 10.6, 16.0, 21.4], PART_LEN = 5.4;
   var NAMES = ["COUNTERFACTUAL STATE", "VALIDITY", "PROXIMITY", "DIVERSITY"];
@@ -25,18 +31,30 @@
     ["the nearest few answers", "rule: cheapest plan per kind of effort"]
   ];
   var CAPTIONS = [
-    "Start with a plain search.",
-    "Four parts.",
-    "Plain: edit any input. CAPRE: move a lever, and the graph carries it.",
-    "Plain: cross the line. CAPRE: clear the cutoff with a margin, inside the data.",
-    "Plain: shortest distance. CAPRE: least priced effort, within budget.",
-    "Plain: the closest few. CAPRE: one plan from each kind of effort.",
-    "Rebuilt for cause and cost."
+    "Start with a model and data.",
+    "That gives a plain search. Four parts.",
+    "Bring a graph: levers move, and the graph carries the change.",
+    "Bring several learners: clear the cutoff with a margin, inside the data.",
+    "Bring a price table: least priced effort, within budget.",
+    "The table also names kinds of effort: one plan from each.",
+    "Bring all three: CAPRE."
+  ];
+  /* three optional inputs, the parts each one rebuilds, and what to say when it is switched */
+  var INPUT_PARTS = [[0], [1], [2, 3]];
+  var CAP_ON = [
+    "With a graph: only causes move, and the change is carried forward.",
+    "With several learners: clear the cutoff with a margin, inside the data.",
+    "With a price table: least priced effort within budget, one plan per kind of effort."
+  ];
+  var CAP_OFF = [
+    "Without a graph: any input can be edited.",
+    "With one model: crossing the cutoff is enough.",
+    "Without prices: shortest distance, nearest plans first."
   ];
   var SPEC = [
-    { title: "Plain search", sub: "NO GRAPH, NO PRICES",
+    { title: "Plain search", sub: "YOU BRING: A MODEL AND DATA",
       lines: ["Find a few changed inputs", "that flip the prediction,", "as close to the original as possible,", "the nearest ones first."] },
-    { title: "CAPRE", sub: "CAUSAL PRICE-ELASTIC RECOURSE",
+    { title: "CAPRE", sub: "YOU BRING: A GRAPH, LEARNERS, PRICES",
       lines: ["Find a few action plans", "that clear the cutoff with room to spare,", "at the least priced effort,", "one from each kind of effort."] }
   ];
 
@@ -384,20 +402,49 @@
   }
   var GLYPH = [glyphState, glyphValid, glyphProx, glyphDiv];
 
-  /* ---- frame ------------------------------------------------------------- */
-  var lastCap = -1, lastState = "", lastAsm = "";
-  function draw(t) {
-    yaw = 0.50 + 0.09 * Math.sin((t / LOOP) * 6.2832);
-    var fade = Math.min(seg(t, 0, 0.7), 1 - seg(t, LOOP - 0.9, LOOP - 0.1));
-    var explode = ease(seg(t, EX0, EX1)) * (1 - ease(seg(t, AS0, AS1)));
-    var gap = lerp(0.10, GAP, explode);
-    var focus = [], morph = [], fAny = 0, k, i;
+  /* ---- state: either the timed loop, or the switches ------------------------ */
+  function autoState(t) {
+    var st = { t: t, morph: [], focus: [] }, k;
+    st.yaw = 0.50 + 0.09 * Math.sin((t / LOOP) * 6.2832);
+    st.fade = Math.min(seg(t, 0, 0.7), 1 - seg(t, LOOP - 0.9, LOOP - 0.1));
+    st.explode = ease(seg(t, EX0, EX1)) * (1 - ease(seg(t, AS0, AS1)));
     for (k = 0; k < 4; k++) {
-      var s = PART_T[k];
-      focus[k] = ease(seg(t, s, s + 0.5)) * (1 - ease(seg(t, s + PART_LEN - 0.4, s + PART_LEN)));
-      morph[k] = seg(t, s + 1.5, s + 3.1);
-      fAny = Math.max(fAny, focus[k]);
+      var p0 = PART_T[k];
+      st.focus[k] = ease(seg(t, p0, p0 + 0.5)) * (1 - ease(seg(t, p0 + PART_LEN - 0.4, p0 + PART_LEN)));
+      st.morph[k] = seg(t, p0 + 1.5, p0 + 3.1);
     }
+    st.bookA = seg(t, 0.4, 1.3) * (1 - seg(t, PART_T[0] - 0.7, PART_T[0] - 0.1));
+    st.bookZ = seg(t, AS0 + 0.2, AS0 + 1.1);
+    st.cap = CAPTIONS[t < EX0 ? 0 : t < PART_T[0] ? 1 : t >= AS0 ? 6 : 2 + Math.min(3, Math.floor((t - PART_T[0]) / PART_LEN))];
+    st.on = [st.morph[0] > 0.5, st.morph[1] > 0.5, st.morph[2] > 0.5];
+    st.active = st.focus[0] > 0.5 ? 0 : st.focus[1] > 0.5 ? 1 : (st.focus[2] > 0.5 || st.focus[3] > 0.5) ? 2 : -1;
+    return st;
+  }
+  var man = { on: [0, 0, 0], morph: [0, 0, 0, 0], focus: [0, 0, 0, 0], last: 0, since: 0, clock: 0 };
+  function toward(v, target, step) { return v < target ? Math.min(target, v + step) : Math.max(target, v - step); }
+  function manualState(dt) {
+    var k, part = INPUT_PARTS[man.last][0];
+    if (man.last === 2 && (man.since % 8) >= 4) part = 3;
+    man.clock += Math.min(dt, 0.1); man.since += dt;
+    for (k = 0; k < 4; k++) {
+      man.morph[k] = toward(man.morph[k], man.on[k < 2 ? k : 2], dt / 1.2);
+      man.focus[k] = toward(man.focus[k], k === part ? 1 : 0, dt / 0.45);
+    }
+    return {
+      t: man.clock, yaw: 0.50 + 0.09 * Math.sin(man.clock * 0.2), fade: 1, explode: 1,
+      morph: man.morph.slice(), focus: man.focus.map(ease), bookA: 0, bookZ: 0,
+      cap: man.on[man.last] ? CAP_ON[man.last] : CAP_OFF[man.last],
+      on: [!!man.on[0], !!man.on[1], !!man.on[2]], active: man.last
+    };
+  }
+
+  /* ---- frame ------------------------------------------------------------- */
+  var lastCap = "", lastKey = "";
+  function render(st) {
+    var t = st.t, fade = st.fade, explode = st.explode, focus = st.focus, morph = st.morph, k, i, fAny = 0;
+    yaw = st.yaw;
+    var gap = lerp(0.10, GAP, explode);
+    for (k = 0; k < 4; k++) fAny = Math.max(fAny, focus[k]);
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
@@ -462,9 +509,8 @@
     }
 
     /* bookends: what the assembled thing does, in one sentence */
-    var aD = seg(t, 0.4, 1.3) * (1 - seg(t, PART_T[0] - 0.7, PART_T[0] - 0.1)), aC = seg(t, AS0 + 0.2, AS0 + 1.1);
     for (k = 0; k < 2; k++) {
-      var al = k ? aC : aD; if (al <= 0.01) continue;
+      var al = k ? st.bookZ : st.bookA; if (al <= 0.01) continue;
       var sp = SPEC[k], col = k ? C.capre : C.plain, y0 = dy + dS * 0.17, tx = dx + 6;
       text(sp.title, tx, y0, C.ink, al, { font: fitFont(sp.title, 400, Math.round(dS * 0.165), SERIF, dS - 12, "-1px"), base: "alphabetic", ls: "-1px" });
       text(sp.sub, tx, y0 + dS * 0.075, col, al, { font: fitFont(sp.sub, 600, 10, MONO, dS - 12, "1.5px"), ls: "1.5px" });
@@ -476,42 +522,68 @@
     }
     ctx.globalAlpha = 1;
 
-    /* parts list and caption */
-    var cap = t < EX0 ? 0 : t < PART_T[0] ? 1 : t >= AS0 ? 6 : 2 + Math.min(3, Math.floor((t - PART_T[0]) / PART_LEN));
-    if (cap !== lastCap) { elCaption.textContent = CAPTIONS[cap]; lastCap = cap; }
-    var st = "";
-    for (k = 0; k < 4; k++) st += (morph[k] > 0.5 ? "c" : "d") + (focus[k] > 0.5 ? "!" : "");
-    if (st !== lastState) {
-      for (k = 0; k < 4; k++) {
-        rows[k].setAttribute("data-state", morph[k] > 0.5 ? "capre" : "plain");
-        rows[k].classList.toggle("is-active", focus[k] > 0.5);
-      }
-      lastState = st;
+    /* caption, switches, the call and the math */
+    if (st.cap !== lastCap) { elCaption.textContent = st.cap; lastCap = st.cap; }
+    var key = (st.on[0] ? "1" : "0") + (st.on[1] ? "1" : "0") + (st.on[2] ? "1" : "0");
+    if (key + st.active !== lastKey) {
+      var mode = st.on[0] ? (st.on[2] ? "causal_priced" : "causal_unpriced") : (st.on[2] ? "flat_priced" : "flat_unpriced");
+      rows.forEach(function (row) {
+        var n = +row.getAttribute("data-input");
+        row.setAttribute("aria-pressed", st.on[n] ? "true" : "false");
+        row.classList.toggle("is-active", n === st.active);
+      });
+      [stage, build].forEach(function (el) {
+        if (!el) return;
+        el.setAttribute("data-graph", st.on[0] ? "on" : "off");
+        el.setAttribute("data-learners", st.on[1] ? "on" : "off");
+        el.setAttribute("data-prices", st.on[2] ? "on" : "off");
+      });
+      modeEls.forEach(function (el) { el.textContent = mode; });
+      if (elPlans && PLANS[key]) elPlans.textContent = PLANS[key].plans;
+      lastKey = key + st.active;
     }
-    var asm = morph[3] > 0.5 ? "CAPRE" : morph[0] > 0.5 ? "Plain \u2192 CAPRE" : "Plain";
-    if (asm !== lastAsm && elAsm) { elAsm.textContent = asm; elAsm.setAttribute("data-state", asm === "CAPRE" ? "capre" : "plain"); lastAsm = asm; }
   }
 
   /* ---- playback ---------------------------------------------------------- */
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var playing = !reduce, visible = true, t0 = 0, tNow = reduce ? STILL : 0, raf = 0;
+  var manual = reduce, playing = !reduce, visible = true, tNow = 0, lastMs = 0, raf = 0;
+  if (reduce) { man.on = [1, 1, 1]; man.last = 2; }
   function setToggle() {
-    elToggle.textContent = playing ? "Pause" : "Play";
-    elToggle.setAttribute("aria-label", playing ? "Pause animation" : "Play animation");
+    var label = manual ? (reduce ? "Reset" : "Replay") : playing ? "Pause" : "Play";
+    elToggle.textContent = label;
+    elToggle.setAttribute("aria-label", label + " animation");
   }
+  function once() { render(manual ? manualState(reduce ? 30 : 0) : autoState(tNow)); }
   function frame(ms) {
     raf = 0;
-    if (!playing || !visible) return;
-    if (!t0) t0 = ms - tNow * 1000;
-    tNow = ((ms - t0) / 1000) % LOOP;
-    draw(tNow);
+    if (!visible) return;
+    var dt = lastMs ? Math.min(0.25, (ms - lastMs) / 1000) : 0; lastMs = ms;
+    if (manual) render(manualState(dt));
+    else if (playing) { tNow = (tNow + dt) % LOOP; render(autoState(tNow)); }
+    else return;
     raf = requestAnimationFrame(frame);
   }
-  function kick() { t0 = 0; if (playing && visible && !raf) raf = requestAnimationFrame(frame); else if (!playing) draw(tNow); }
-  elToggle.addEventListener("click", function () { playing = !playing; setToggle(); kick(); });
-  rows.forEach(function (row, k) {
+  function kick() {
+    lastMs = 0;
+    if (visible && !raf && !reduce && (manual || playing)) raf = requestAnimationFrame(frame);
+    else if (!raf) once();
+  }
+  elToggle.addEventListener("click", function () {
+    if (manual && reduce) { man.on = [1, 1, 1]; man.last = 2; }
+    else if (manual) { manual = false; playing = true; tNow = 0; }
+    else playing = !playing;
+    setToggle(); kick();
+  });
+  rows.forEach(function (row) {
     row.addEventListener("click", function () {
-      if (reduce) { tNow = PART_T[k] + 4.4; playing = false; } else { tNow = PART_T[k] + 0.05; playing = true; }
+      var n = +row.getAttribute("data-input");
+      if (!manual) {                        /* pick up from whatever the loop was showing */
+        var st = autoState(tNow);
+        man.on = [st.on[0] ? 1 : 0, st.on[1] ? 1 : 0, st.on[2] ? 1 : 0];
+        man.morph = [man.on[0], man.on[1], man.on[2], man.on[2]];
+        man.focus = [0, 0, 0, 0]; man.clock = tNow; manual = true;
+      }
+      man.on[n] = man.on[n] ? 0 : 1; man.last = n; man.since = 0;
       setToggle(); kick();
     });
   });
@@ -519,12 +591,17 @@
     new IntersectionObserver(function (e) { visible = e[0].isIntersecting; kick(); }, { threshold: 0.05 }).observe(view);
   }
   document.addEventListener("visibilitychange", function () { visible = !document.hidden; kick(); });
-  function refresh() { readSkin(); resize(); draw(tNow); }
+  function refresh() { readSkin(); resize(); once(); }
   if ("ResizeObserver" in window) new ResizeObserver(refresh).observe(view); else window.addEventListener("resize", refresh);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { draw(tNow); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(once);
 
-  /* small hook: seek to a time (used to export stills) */
-  stage.tdSeek = function (sec) { playing = false; tNow = sec; setToggle(); refresh(); };
+  /* small hooks for exporting stills: seek the loop, or set the three switches */
+  stage.tdSeek = function (sec) { manual = false; playing = false; tNow = sec; setToggle(); refresh(); };
+  stage.tdSet = function (g, l, p, last) {
+    manual = true; man.on = [g ? 1 : 0, l ? 1 : 0, p ? 1 : 0]; man.last = last || 0; man.since = 0;
+    man.morph = [man.on[0], man.on[1], man.on[2], man.on[2]]; man.focus = [0, 0, 0, 0];
+    setToggle(); readSkin(); resize(); render(manualState(30));
+  };
 
   setToggle(); refresh(); kick();
 })();
