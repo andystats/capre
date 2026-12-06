@@ -6,7 +6,7 @@ This repository houses the formal mathematical arguments (with Lean 4 mechanizat
 
 ## Core Idea
 
-**CAPRE** builds on counterfactual explanations (Mothilal, Sharma & Tan, 2020) and microeconomic cost theory, adding the **causal structural constraints** and **effort elasticity** needed when observational records mix true risk drivers with administrative or distress-driven tallies. Without an explicit causal graph, adding operational cost weights on an associative prediction surface $`\hat{f}(x')`$ creates a **Diagnostic-Proxy Goodhart Trap**: in credit underwriting, muting banking-app overdraft alerts (`overdraft_alerts_12m`) or freezing credit-shopping inquiries (`hard_inquiries_12m`), and in electronic health records, withholding a routine laboratory draw (`lab_count_48h`, `creatinine_draws_48h`), carries tiny effort cost and flips observational risk scores by mimicking stability on paper, while changing true interventional outcome risk $`P(Y^{\mathrm{do}(X_S = x'_S)} = 1 \mid X = x)`$ by **identically zero** ($`100.0\%`$ [`25/25`] primary proxy reliance in MIMIC-IV HAPrI and $`66.7\%`$ in `Credence`-MIMIC AKI under cost-only search without a DAG).
+**CAPRE** builds on counterfactual explanations (Mothilal, Sharma & Tan, 2020) and microeconomic cost theory, adding the **causal structural constraints** and **effort elasticity** needed when observational records mix true risk drivers with administrative or distress-driven tallies. Without an explicit causal graph, adding operational cost weights on an associative prediction surface $`\hat{f}(x')`$ creates a **Diagnostic-Proxy Goodhart Trap**: in credit underwriting, muting banking-app overdraft alerts (`overdraft_alerts_12m`) or freezing credit-shopping inquiries (`hard_inquiries_12m`), and in electronic health records, withholding a routine laboratory draw (`lab_count_48h`), carries tiny effort cost and flips observational risk scores by mimicking stability on paper, while changing true interventional outcome risk $`P(Y^{\mathrm{do}(X_S = x'_S)} = 1 \mid X = x)`$ by **identically zero**.
 
 `capre` integrates three pillars:
 1. **Partial-Knowledge Ancestor Gate (`DAGSpec.from_tiers` / `capre_dag_from_tiers`), Extrema-Collider Protection, and Abduct-Act-Predict Propagation:** Accepts either a domain `dagitty` graph or coarse partial knowledge (knowing solely that recording counts are downstream `sinks`, or partitioning `(baseline, levers, mediators, sinks)` without internal mediator wiring via Frisch-Waugh-Lovell reduced-form invariance), excludes non-ancestor recording counts ($`\mathcal{D}_G = V \setminus \mathrm{Anc}_G(Y)`$), prioritizes levers via marginal-residual Interventional Causal Shapley efficiency, propagates interventions through ridge or cubic-spline mediator equations, and reports `confounded_ancestors` ($`\mathrm{Anc}_G^{\mathrm{conf}}(Y)`$).
@@ -32,7 +32,7 @@ This repository houses the formal mathematical arguments (with Lean 4 mechanizat
 - **`v0.4.0` (In development on `main` as `0.3.0.9000` in R and `0.4.0.dev0` in Python):**
   - Matched R and Python credit-default generator (`capre_credit_demo_data()` and `make_credit_default_demo()`) powering the interactive visual primer, vignettes, and classroom kit alongside `capre_icu_demo_data()` / `make_icu_hapri_demo()`,
   - Native labeled causal recourse graph plotting and `dagitty` / `ggdag` export (`plot(dag, ...)`, `capre_plot_dag()`, `capre_dag_layout()`, and `capre_to_dagitty()`),
-  - Compact console `print()` and `summary()` methods for causal graphs, price tables, fitted structural models, and recourse portfolios,
+  - Compact console `print()` methods for causal graphs, price tables, fitted structural models, ensembles and search results, and a `predict()` method for the ensemble,
   - Complete six-part runnable package tour ([`docs/tour/`](docs/tour/index.html)) covering every exported function family.
 - **Research horizons (`v0.5+`):**
   - **Longitudinal multi-decision recourse:** Extending single-period effort budgets across sequential decisions under treatment-confounder feedback, connecting recourse search with longitudinal modified treatment policies (`lmtp` and `ltmle`),
@@ -58,7 +58,7 @@ python scripts/export_tutorial_data.py
 
 # 3. CRAN R package build & check (use R.exe in PowerShell)
 R.exe CMD build r
-R.exe CMD check --as-cran capre_0.3.0.tar.gz
+R.exe CMD check --as-cran capre_0.3.0.9000.tar.gz
 
 # 4. Rebuild classroom kit (PDFs, R/Python lab smoke tests, provenance & ZIP) and verify contracts
 python scripts/package_classroom_kit.py
