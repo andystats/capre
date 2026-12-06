@@ -605,3 +605,79 @@
 
   setToggle(); refresh(); kick();
 })();
+
+/* Partial-graph tier tabs (#td-tiers): selection follows focus, hidden="until-found" + beforematch sync. */
+(function () {
+  "use strict";
+  var root = document.getElementById("td-tiers");
+  if (!root) return;
+  var tablist = root.querySelector('[role="tablist"]');
+  var tabs = Array.prototype.slice.call(root.querySelectorAll('[role="tab"]'));
+  var panels = Array.prototype.slice.call(root.querySelectorAll('[role="tabpanel"]'));
+  if (!tablist || !tabs.length || tabs.length !== panels.length) return;
+
+  function selectTab(idx, focusTab) {
+    idx = (idx + tabs.length) % tabs.length;
+    for (var i = 0; i < tabs.length; i++) {
+      var on = i === idx;
+      tabs[i].setAttribute("aria-selected", on ? "true" : "false");
+      tabs[i].setAttribute("tabindex", on ? "0" : "-1");
+      tabs[i].toggleAttribute("focusgroupstart", on);
+      if (on) {
+        panels[i].removeAttribute("hidden");
+        panels[i].setAttribute("tabindex", "0");
+      } else {
+        panels[i].hidden = "until-found";
+        panels[i].removeAttribute("tabindex");
+      }
+    }
+    if (focusTab) tabs[idx].focus();
+    if (tabs[idx].scrollIntoView) {
+      try {
+        tabs[idx].scrollIntoView({ block: "nearest", inline: "nearest", container: "nearest" });
+      } catch (e) {
+        tabs[idx].scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
+    }
+  }
+
+  tabs.forEach(function (tab, idx) {
+    tab.addEventListener("click", function () { selectTab(idx, false); });
+  });
+
+  tablist.addEventListener("keydown", function (e) {
+    var cur = tabs.indexOf(document.activeElement);
+    if (cur < 0) return;
+    var next = -1;
+    if (e.key === "ArrowRight") next = cur + 1;
+    else if (e.key === "ArrowLeft") next = cur - 1;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = tabs.length - 1;
+    if (next >= 0) {
+      e.preventDefault();
+      selectTab(next, true);
+    }
+  });
+
+  root.addEventListener("beforematch", function (e) {
+    for (var i = 0; i < panels.length; i++) {
+      if (panels[i] === e.target || panels[i].contains(e.target)) {
+        selectTab(i, false);
+        break;
+      }
+    }
+  });
+
+  if (typeof CSS !== "undefined" && CSS.supports && !CSS.supports("animation-timeline", "scroll()") && "IntersectionObserver" in window) {
+    var first = tablist.firstElementChild, last = tablist.lastElementChild;
+    if (first && last) {
+      var obs = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          tablist.classList.toggle(entry.target === first ? "more-start" : "more-end", entry.intersectionRatio < 1);
+        });
+      }, { root: tablist, threshold: 1, rootMargin: "1px" });
+      obs.observe(first);
+      obs.observe(last);
+    }
+  }
+})();

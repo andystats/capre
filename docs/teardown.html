@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=IBM+Plex+Mono:wght@400;600&family=Libre+Caslon+Display&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./tour/tour.css">
-  <link rel="stylesheet" href="./teardown.css?v=002">
+  <link rel="stylesheet" href="./teardown.css?v=003">
 </head>
 <body class="tour teardown">
   <header class="site-header">
@@ -81,6 +81,389 @@
       </p>
     </section>
 
+    <section class="reading-wide section td-causal" id="causal">
+      <div class="section-lead">
+        <p class="eyebrow">Causal roadmap · Identifiability before estimation</p>
+        <h2>Why is this causal?</h2>
+
+        <h3>What is causal?</h3>
+        <p>
+          At the heart of causal inference is one question: <strong>what intervention?</strong> Which input can and should a person reasonably change so that the outcome itself moves?
+        </p>
+        <div class="td-seeing-doing" role="group" aria-label="Seeing versus doing">
+          <div class="td-sd-col is-seeing">
+            <span class="td-sd-tag">Seeing · passive sorting</span>
+            <p class="td-sd-eq"><math><mrow><mi>Pr</mi><mo form="prefix" stretchy="false">(</mo><mi>Y</mi><mo>=</mo><mn>1</mn><mo>∣</mo><mi>X</mi><mo>=</mo><mi>x</mi><mo form="postfix" stretchy="false">)</mo></mrow></math></p>
+            <p>Asks who defaulted among past files that happened to show <math><mi>x</mi></math>. Borrowers with zero overdraft alerts rarely defaulted because quiet accounts belonged to borrowers without cash strain.</p>
+          </div>
+          <div class="td-sd-col is-doing">
+            <span class="td-sd-tag">Doing · active intervention</span>
+            <p class="td-sd-eq"><math><mrow><mi>Pr</mi><mo form="prefix" stretchy="false">(</mo><msup><mi>Y</mi><mrow><mpadded lspace="0"><mi>do</mi></mpadded><mo form="prefix" stretchy="false">(</mo><mi>a</mi><mo form="postfix" stretchy="false">)</mo></mrow></msup><mo>=</mo><mn>1</mn><mo>∣</mo><mi>X</mi><mo>=</mo><mi>x</mi><mo form="postfix" stretchy="false">)</mo></mrow></math></p>
+            <p>Reaches into one file, sets a lever to <math><mi>a</mi></math>, and asks what follows downstream. Switching off alerts changes phone settings and leaves the cash strain untouched.</p>
+          </div>
+        </div>
+        <p>
+          Algorithmic recourse is that intervention question run in reverse as a search: find small, affordable moves <math><mrow><mpadded lspace="0"><mi>do</mi></mpadded><mo form="prefix" stretchy="false">(</mo><mi>a</mi><mo form="postfix" stretchy="false">)</mo></mrow></math> whose resulting state clears the cutoff.
+        </p>
+
+        <h3>Identifiability grants permission; estimation bakes the cake.</h3>
+        <p>
+          A common mistake is to assume that fitting an estimator makes a result causal. Swapping a logistic regression for random forests, gradient boosting, or an ensemble does not turn a column edit into an intervention.
+        </p>
+        <p>
+          In the Causal Roadmap (Petersen and van der Laan, 2014), causality comes from <strong>identifiability</strong> before any model is fit. Domain structure (a graph or role tiers) and three checks decide whether the unseen counterfactual question can be written as a recipe in observed data: the move acts on real upstream causes of <math><mi>Y</mi></math>, no unblocked backdoor path confounds the effect (where no adjustment is possible, <code>capre_confounded_ancestors()</code> flags the lever), and similar past cases exist near the proposed state (<math><mrow><mpadded lspace="0"><mi>ESS</mi></mpadded><mo>≥</mo><mi>m</mi></mrow></math>).
+        </p>
+        <p>
+          Meeting those conditions grants <strong>permission to estimate</strong>. Only after the gate writes a valid recipe do you step into the kitchen, where structural equations and <code>capre_superlearner()</code> bake that recipe and attach a disagreement margin <math><mi>σ</mi></math>. Skipping the gate bakes a sharper estimate of the wrong recipe.
+        </p>
+      </div>
+
+      <figure class="td-card td-schematic" id="td-gate-fig">
+        <figcaption>Illustration A · The gate before the kitchen</figcaption>
+        <svg class="td-gate-svg" viewBox="0 0 1040 364" role="img" aria-labelledby="td-gate-title td-gate-desc">
+          <title id="td-gate-title">The identifiability gate precedes estimation</title>
+          <desc id="td-gate-desc">Two-track schematic. Along the upper causal roadmap track, an intervention question Pr(Y do(a) = 1 | x) passes through an identifiability gate checking upstream causes, backdoor adjustment, and local overlap ESS before reaching the estimation kitchen, which outputs paydown $180 to $375 and lowers synthetic true default risk to 3.3 percent. Along the lower shortcut track, flat observational columns bypass the gate straight into a fancier estimator, silencing alerts and inquiries while synthetic true risk stays at 17.0 percent.</desc>
+          <defs>
+            <marker id="arr-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+              <path d="M1,1.5 L8.5,5 L1,8.5" fill="none" stroke="#087e8b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </marker>
+            <marker id="arr-caution" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+              <path d="M1,1.5 L8.5,5 L1,8.5" fill="none" stroke="#a83a10" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </marker>
+          </defs>
+
+          <!-- Upper track: Causal Roadmap -->
+          <text x="28" y="24" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" letter-spacing="1.4" fill="#075d65">CAUSAL ROADMAP · IDENTIFIABILITY GRANTS PERMISSION TO ESTIMATE</text>
+
+          <!-- Step 01: Intervention Question -->
+          <rect x="28" y="38" width="236" height="142" fill="#ffffff" stroke="#087e8b" stroke-width="1.25"/>
+          <text x="44" y="60" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" letter-spacing="1.1" fill="#075d65">01 · INTERVENTION</text>
+          <text x="44" y="92" font-family="Libre Caslon Display, Georgia, serif" font-size="23" fill="#242a29">Pr( Y<tspan dy="-8" font-family="IBM Plex Mono, monospace" font-size="12.5">do(a)</tspan><tspan dy="8"> = 1 | x )</tspan></text>
+          <line x1="44" y1="106" x2="248" y2="106" stroke="#dcded5" stroke-width="1"/>
+          <text x="44" y="128" font-family="DM Sans, sans-serif" font-size="13" fill="#242a29">What lever move a lowers</text>
+          <text x="44" y="147" font-family="DM Sans, sans-serif" font-size="13" fill="#242a29">default risk for file x?</text>
+          <text x="44" y="167" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#656c68">unseen counterfactual</text>
+
+          <!-- Arrow 01 -> 02 -->
+          <line x1="264" y1="109" x2="320" y2="109" stroke="#087e8b" stroke-width="1.4" marker-end="url(#arr-teal)"/>
+          <text x="292" y="92" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#075d65">graph</text>
+          <text x="292" y="126" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#075d65">or tiers</text>
+
+          <!-- Step 02: Identifiability Gate -->
+          <rect x="324" y="34" width="344" height="150" fill="#fafcfb" stroke="#087e8b" stroke-width="1.8"/>
+          <line x1="330" y1="34" x2="330" y2="184" stroke="#087e8b" stroke-width="0.8"/>
+          <line x1="662" y1="34" x2="662" y2="184" stroke="#087e8b" stroke-width="0.8"/>
+          <text x="344" y="57" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" letter-spacing="1.1" fill="#075d65">02 · IDENTIFIABILITY GATE</text>
+          <text x="648" y="57" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="#087e8b">THE RECIPE</text>
+          <line x1="344" y1="68" x2="648" y2="68" stroke="#dcded5" stroke-width="1"/>
+          <text x="344" y="90" font-family="DM Sans, sans-serif" font-size="13" fill="#242a29">&#x2713; Ancestry: a &#x2286; causes(Y), consistent</text>
+          <text x="344" y="112" font-family="DM Sans, sans-serif" font-size="13" fill="#242a29">&#x2713; Exchangeability: backdoor paths blocked</text>
+          <text x="344" y="134" font-family="DM Sans, sans-serif" font-size="13" fill="#242a29">&#x2713; Positivity: similar past files (ESS &#x2265; m)</text>
+          <line x1="344" y1="147" x2="648" y2="147" stroke="#dcded5" stroke-width="1"/>
+          <text x="344" y="168" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#075d65">observed functional: r( g(x, do(a)) )</text>
+
+          <!-- Gate rejection chute -->
+          <line x1="430" y1="184" x2="430" y2="207" stroke="#a83a10" stroke-width="1.2" marker-end="url(#arr-caution)"/>
+          <text x="442" y="205" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#a83a10">&#x2715; turns away alerts &amp; inquiries (non-causes)</text>
+
+          <!-- Arrow 02 -> 03 -->
+          <line x1="668" y1="109" x2="738" y2="109" stroke="#087e8b" stroke-width="1.5" marker-end="url(#arr-teal)"/>
+          <text x="703" y="92" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="#075d65">permission</text>
+          <text x="703" y="126" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#075d65">to bake</text>
+
+          <!-- Step 03: Estimation Kitchen -->
+          <rect x="742" y="38" width="270" height="142" fill="#ffffff" stroke="#087e8b" stroke-width="1.25"/>
+          <text x="758" y="60" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" letter-spacing="1.1" fill="#075d65">03 · ESTIMATION (&quot;BAKING&quot;)</text>
+          <line x1="758" y1="70" x2="996" y2="70" stroke="#dcded5" stroke-width="1"/>
+          <text x="758" y="93" font-family="DM Sans, sans-serif" font-size="13" fill="#242a29">Fit SCM g&#x0302; on parent tiers</text>
+          <text x="758" y="114" font-family="DM Sans, sans-serif" font-size="13" fill="#242a29">Fit ensemble r&#x0302;(x&#x2032;) + &#x03BB;&#x00B7;&#x03C3;(x&#x2032;)</text>
+          <line x1="758" y1="128" x2="996" y2="128" stroke="#dcded5" stroke-width="1"/>
+          <text x="758" y="149" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#075d65">paydown $180 &#x2192; $375</text>
+          <text x="758" y="167" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#075d65">true risk: 17.0% &#x2192; 3.3%</text>
+
+          <!-- Divider -->
+          <line x1="28" y1="228" x2="1012" y2="228" stroke="#dcded5" stroke-width="1" stroke-dasharray="3,4"/>
+
+          <!-- Lower track: Common Mistake -->
+          <text x="28" y="251" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" letter-spacing="1.4" fill="#a83a10">COMMON MISTAKE · SKIPPING IDENTIFIABILITY AND GOING STRAIGHT TO ESTIMATION</text>
+
+          <!-- Flat columns -->
+          <rect x="28" y="264" width="236" height="74" fill="#ffffff" stroke="#17365d" stroke-width="1.2"/>
+          <text x="44" y="286" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" letter-spacing="1.1" fill="#17365d">FLAT COLUMNS</text>
+          <text x="44" y="308" font-family="DM Sans, sans-serif" font-size="13" fill="#242a29">All 8 inputs treated alike;</text>
+          <text x="44" y="325" font-family="DM Sans, sans-serif" font-size="13" fill="#656c68">no causal roles supplied</text>
+
+          <!-- Bypass line skipping the gate -->
+          <line x1="264" y1="301" x2="738" y2="301" stroke="#a83a10" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#arr-caution)"/>
+          <rect x="372" y="287" width="248" height="28" fill="#ffffff" stroke="#a83a10" stroke-width="1"/>
+          <text x="496" y="305" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" letter-spacing="0.8" fill="#a83a10">BYPASSES GATE · WRONG RECIPE</text>
+
+          <!-- Bigger estimator alone -->
+          <rect x="742" y="264" width="270" height="74" fill="#ffffff" stroke="#a83a10" stroke-width="1.2"/>
+          <text x="758" y="286" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" letter-spacing="1.1" fill="#a83a10">ESTIMATION ALONE</text>
+          <text x="758" y="307" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#a83a10">alerts 12 &#x2192; 2, inq 10 &#x2192; 1</text>
+          <text x="758" y="325" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#656c68">score 4.8% · true risk still 17.0%</text>
+        </svg>
+        <p class="td-fig-note">
+          Numbers from synthetic credit applicant 1739 under the ensemble, cutoff 10.0%, and effort budget 4.5. The bottom track uses the same ensemble and price table without a graph (<code>011</code>); the top track adds the four-tier graph (<code>111</code>).
+        </p>
+      </figure>
+
+      <div class="section-lead">
+        <h3>Why partial graphs (tiers) are enough.</h3>
+        <p>
+          Drawing every arrow across dozens of columns stops most projects before they reach the gate. In underwriting, teams rarely know whether revolving utilization drives liquid cushion or liquid cushion drives utilization.
+        </p>
+        <p>
+          They do not need to decide. <code>capre_dag_from_tiers()</code> in R and <code>DAGSpec.from_tiers()</code> in Python build the gate from coarse role buckets. Naming <code>sinks</code> alone already blocks silencing the alarm. Grouping the remaining inputs into <code>baseline</code>, <code>levers</code>, and <code>mediators</code> restores downstream propagation too: under linear Abduct-Act-Predict, adding or omitting an arrow inside the mediator tier changes the propagated state by zero (<code>0.000</code>), because regressing each mediator on the upstream tiers already captures the total linear lever-to-mediator shift.
+        </p>
+      </div>
+
+      <div class="td-card td-tiers" id="td-tiers">
+        <div class="td-tiers-head">
+          <span class="td-tiers-kicker">Illustration B · How little graph you need (applicant 1739, synthetic cohort)</span>
+          <div class="td-tablist" role="tablist" focusgroup="tablist nomemory" aria-label="Causal structure supplied">
+            <button type="button" role="tab" id="tier-tab-0" aria-selected="true" tabindex="0" focusgroupstart><span class="n">01</span>No graph</button>
+            <button type="button" role="tab" id="tier-tab-1" aria-selected="false" tabindex="-1"><span class="n">02</span>Sinks only</button>
+            <button type="button" role="tab" id="tier-tab-2" aria-selected="false" tabindex="-1"><span class="n">03</span>Role tiers (partial DAG)</button>
+          </div>
+        </div>
+
+        <div class="td-tier-panels">
+          <!-- Panel 01: No graph -->
+          <div role="tabpanel" id="tier-panel-0" aria-labelledby="tier-tab-0" tabindex="0">
+            <div class="td-panel-inner">
+              <div class="td-tier-grid">
+                <svg class="td-tier-svg" viewBox="0 0 580 252" role="img" aria-labelledby="tier0-title">
+                  <title id="tier0-title">No graph: eight flat columns feed the score</title>
+                  <text x="18" y="24" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" letter-spacing="1.2" fill="#17365d">FLAT SHELF · EVERY PRICED INPUT CAN MOVE ON ITS OWN</text>
+                  <!-- Row 1 -->
+                  <rect x="18" y="44" width="104" height="52" fill="#ffffff" stroke="#17365d" stroke-width="1.1"/>
+                  <text x="70" y="66" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#242a29">paydown</text>
+                  <text x="70" y="83" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#656c68">$180</text>
+
+                  <rect x="134" y="44" width="104" height="52" fill="#ffffff" stroke="#17365d" stroke-width="1.1"/>
+                  <text x="186" y="66" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#242a29">savings</text>
+                  <text x="186" y="83" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#656c68">$162</text>
+
+                  <rect x="250" y="44" width="104" height="52" fill="#ffffff" stroke="#17365d" stroke-width="1.1"/>
+                  <text x="302" y="66" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#242a29">work hours</text>
+                  <text x="302" y="83" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#656c68">5 hrs</text>
+
+                  <rect x="366" y="44" width="104" height="52" fill="#ffffff" stroke="#656c68" stroke-width="1" stroke-dasharray="3,3"/>
+                  <text x="418" y="66" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#656c68">history</text>
+                  <text x="418" y="83" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#656c68">1.3 yrs</text>
+
+                  <!-- Row 2 -->
+                  <rect x="18" y="116" width="104" height="52" fill="#ffffff" stroke="#656c68" stroke-width="1" stroke-dasharray="3,3"/>
+                  <text x="70" y="138" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#656c68">utilization</text>
+                  <text x="70" y="155" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#656c68">69.8% (locked)</text>
+
+                  <rect x="134" y="116" width="104" height="52" fill="#ffffff" stroke="#656c68" stroke-width="1" stroke-dasharray="3,3"/>
+                  <text x="186" y="138" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#656c68">cushion</text>
+                  <text x="186" y="155" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#656c68">1.71m (locked)</text>
+
+                  <rect x="250" y="116" width="104" height="52" fill="#fbefe8" stroke="#a83a10" stroke-width="1.6"/>
+                  <text x="302" y="137" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#a83a10">inquiries</text>
+                  <text x="302" y="155" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" fill="#a83a10">10 &#x2192; 1</text>
+
+                  <rect x="366" y="116" width="104" height="52" fill="#fbefe8" stroke="#a83a10" stroke-width="1.6"/>
+                  <text x="418" y="137" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#a83a10">alerts</text>
+                  <text x="418" y="155" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" fill="#a83a10">12 &#x2192; 2</text>
+
+                  <!-- Score node -->
+                  <line x1="470" y1="142" x2="496" y2="122" stroke="#a83a10" stroke-width="1.3"/>
+                  <circle cx="526" cy="108" r="30" fill="#ffffff" stroke="#17365d" stroke-width="1.3"/>
+                  <text x="526" y="104" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" fill="#17365d">SCORE</text>
+                  <text x="526" y="119" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#a83a10">4.8%</text>
+
+                  <text x="18" y="204" font-family="DM Sans, sans-serif" font-size="13" fill="#a83a10">Cheapest move edits recording counts ($0.08 per step).</text>
+                  <text x="18" y="224" font-family="DM Sans, sans-serif" font-size="13" fill="#656c68">Utilization (69.8%) and cushion (1.71 months) never budge.</text>
+                </svg>
+
+                <div class="td-tier-meta">
+                  <pre class="td-tier-code"><code># No graph supplied (mode = "flat_priced")
+capre_explain(
+  applicant, predict_fn = ensemble,
+  train_df = past_applicants,
+  price_table = prices, budget = 4.5
+)</code></pre>
+                  <dl class="td-kv">
+                    <div><dt>Graph knowledge</dt><dd>None (0 edges)</dd></div>
+                    <div><dt>Plan on file 1739</dt><dd class="is-caution"><code>inquiries: 10 &#x2192; 1</code>, <code>alerts: 12 &#x2192; 2</code> (effort 0.42)</dd></div>
+                    <div><dt>Ensemble score</dt><dd>24.7% &#x2192; 4.8% (7.0% with margin, ESS 117)</dd></div>
+                    <div><dt>Synthetic true risk</dt><dd class="is-caution"><strong>17.0% &#x2192; 17.0%</strong> (silencing the alarm)</dd></div>
+                  </dl>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel 02: Sinks only -->
+          <div role="tabpanel" id="tier-panel-1" aria-labelledby="tier-tab-1" hidden="until-found">
+            <div class="td-panel-inner">
+              <div class="td-tier-grid">
+                <svg class="td-tier-svg" viewBox="0 0 580 252" role="img" aria-labelledby="tier1-title">
+                  <title id="tier1-title">Sinks only: recording counts barred, but mediators stay frozen</title>
+                  <text x="18" y="24" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" letter-spacing="1.2" fill="#075d65">ONE FACT · RECORDING COUNTS SIT DOWNSTREAM OF RISK</text>
+
+                  <!-- Unwired non-sinks -->
+                  <rect x="18" y="42" width="102" height="36" fill="#ffffff" stroke="#087e8b" stroke-width="1.2"/>
+                  <text x="69" y="64" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#242a29">paydown</text>
+
+                  <rect x="18" y="88" width="102" height="36" fill="#ffffff" stroke="#087e8b" stroke-width="1.2"/>
+                  <text x="69" y="110" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#242a29">savings</text>
+
+                  <rect x="18" y="134" width="102" height="36" fill="#ffffff" stroke="#087e8b" stroke-width="1.2"/>
+                  <text x="69" y="156" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#242a29">work hours</text>
+
+                  <!-- Frozen mediators -->
+                  <rect x="158" y="54" width="114" height="44" fill="#fafcfb" stroke="#656c68" stroke-width="1" stroke-dasharray="3,3"/>
+                  <text x="215" y="74" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#656c68">utilization</text>
+                  <text x="215" y="89" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#656c68">frozen at 69.8%</text>
+
+                  <rect x="158" y="114" width="114" height="44" fill="#fafcfb" stroke="#656c68" stroke-width="1" stroke-dasharray="3,3"/>
+                  <text x="215" y="134" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#656c68">cushion</text>
+                  <text x="215" y="149" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#656c68">frozen at 1.71m</text>
+
+                  <text x="139" y="109" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="#a83a10">&#x2260;</text>
+
+                  <!-- Outcome Y -->
+                  <line x1="272" y1="76" x2="334" y2="98" stroke="#087e8b" stroke-width="1.1"/>
+                  <line x1="272" y1="136" x2="334" y2="112" stroke="#087e8b" stroke-width="1.1"/>
+                  <circle cx="364" cy="105" r="29" fill="#ffffff" stroke="#087e8b" stroke-width="1.5"/>
+                  <text x="364" y="102" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="#075d65">DEFAULT</text>
+                  <text x="364" y="116" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#075d65">Y</text>
+
+                  <!-- Downstream sinks struck out -->
+                  <line x1="393" y1="95" x2="452" y2="72" stroke="#a83a10" stroke-width="1.2" marker-end="url(#arr-caution)"/>
+                  <line x1="393" y1="115" x2="452" y2="138" stroke="#a83a10" stroke-width="1.2" marker-end="url(#arr-caution)"/>
+
+                  <rect x="456" y="48" width="106" height="42" fill="#ffffff" stroke="#656c68" stroke-width="1"/>
+                  <text x="509" y="73" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#656c68">inquiries</text>
+                  <line x1="462" y1="53" x2="556" y2="85" stroke="#a83a10" stroke-width="1.5"/>
+
+                  <rect x="456" y="118" width="106" height="42" fill="#ffffff" stroke="#656c68" stroke-width="1"/>
+                  <text x="509" y="143" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#656c68">alerts</text>
+                  <line x1="462" y1="123" x2="556" y2="155" stroke="#a83a10" stroke-width="1.5"/>
+
+                  <text x="18" y="204" font-family="DM Sans, sans-serif" font-size="13" fill="#075d65">Sinks are barred: silencing the alarm is now impossible.</text>
+                  <text x="18" y="224" font-family="DM Sans, sans-serif" font-size="13" fill="#656c68">Without lever-to-mediator tiers, cash-flow moves cannot update balances.</text>
+                </svg>
+
+                <div class="td-tier-meta">
+                  <pre class="td-tier-code"><code># Name only the downstream recording counts
+graph &lt;- capre_dag_from_tiers(
+  "loan_default",
+  sinks = c("hard_inquiries_12m",
+            "overdraft_alerts_12m"),
+  features = inputs
+)</code></pre>
+                  <dl class="td-kv">
+                    <div><dt>Graph knowledge</dt><dd>1 bucket (<code>sinks</code> barred as non-causes)</dd></div>
+                    <div><dt>Plan on file 1739</dt><dd><strong>0 passing plans</strong> within budget 4.5</dd></div>
+                    <div><dt>Why none pass</dt><dd><code>savings</code> and <code>hours</code> have no arrows into locked <code>utilization</code> or <code>cushion</code> yet</dd></div>
+                    <div><dt>Gate behavior</dt><dd class="is-good">Refuses fake recourse instead of editing <code>alerts</code></dd></div>
+                  </dl>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel 03: Role tiers (partial DAG) -->
+          <div role="tabpanel" id="tier-panel-2" aria-labelledby="tier-tab-2" hidden="until-found">
+            <div class="td-panel-inner">
+              <div class="td-tier-grid">
+                <svg class="td-tier-svg" viewBox="0 0 580 252" role="img" aria-labelledby="tier2-title">
+                  <title id="tier2-title">Four role tiers: levers carry through mediators without internal mediator arrows</title>
+                  <text x="18" y="22" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" letter-spacing="1.2" fill="#075d65">FOUR TIERS · INTERNAL MEDIATOR WIRING (?) NOT NEEDED</text>
+
+                  <!-- Tier column labels -->
+                  <text x="68" y="40" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" font-weight="600" letter-spacing="0.9" fill="#656c68">LEVERS + BASE</text>
+                  <text x="242" y="40" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" font-weight="600" letter-spacing="0.9" fill="#075d65">MEDIATORS</text>
+                  <text x="392" y="40" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" font-weight="600" letter-spacing="0.9" fill="#075d65">OUTCOME</text>
+                  <text x="512" y="40" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" font-weight="600" letter-spacing="0.9" fill="#a83a10">SINKS</text>
+
+                  <!-- Levers + Baseline -->
+                  <rect x="18" y="48" width="100" height="32" fill="#edf3ef" stroke="#087e8b" stroke-width="1.6"/>
+                  <text x="68" y="68" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="#075d65">paydown $375</text>
+
+                  <rect x="18" y="86" width="100" height="28" fill="#ffffff" stroke="#087e8b" stroke-width="1.1"/>
+                  <text x="68" y="104" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#242a29">savings</text>
+
+                  <rect x="18" y="120" width="100" height="28" fill="#ffffff" stroke="#087e8b" stroke-width="1.1"/>
+                  <text x="68" y="138" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#242a29">work hours</text>
+
+                  <rect x="18" y="154" width="100" height="28" fill="#ffffff" stroke="#656c68" stroke-width="1" stroke-dasharray="3,3"/>
+                  <text x="68" y="172" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#656c68">history (base)</text>
+
+                  <!-- Mediators container with unknown internal arrow (?) -->
+                  <rect x="176" y="50" width="132" height="130" fill="#fafcfb" stroke="#087e8b" stroke-width="1" stroke-dasharray="4,3"/>
+                  <rect x="188" y="58" width="108" height="38" fill="#ffffff" stroke="#087e8b" stroke-width="1.3"/>
+                  <text x="242" y="74" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="#075d65">utilization</text>
+                  <text x="242" y="88" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#075d65">69.8% &#x2192; 50.2%</text>
+
+                  <line x1="242" y1="98" x2="242" y2="130" stroke="#656c68" stroke-width="1" stroke-dasharray="2,2"/>
+                  <rect x="191" y="105" width="102" height="18" fill="#fafcfb"/>
+                  <text x="242" y="118" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="#656c68">? (0.000 diff)</text>
+
+                  <rect x="188" y="132" width="108" height="38" fill="#ffffff" stroke="#087e8b" stroke-width="1.3"/>
+                  <text x="242" y="148" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="#075d65">cushion</text>
+                  <text x="242" y="162" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#075d65">1.71 &#x2192; 2.21m</text>
+
+                  <!-- Tier bundle arrows: Levers -> Mediators -> Y -->
+                  <line x1="118" y1="64" x2="184" y2="75" stroke="#087e8b" stroke-width="1.4" marker-end="url(#arr-teal)"/>
+                  <line x1="118" y1="64" x2="184" y2="148" stroke="#087e8b" stroke-width="1.4" marker-end="url(#arr-teal)"/>
+                  <line x1="118" y1="100" x2="184" y2="150" stroke="#087e8b" stroke-width="0.9" opacity="0.55"/>
+                  <line x1="118" y1="134" x2="184" y2="82" stroke="#087e8b" stroke-width="0.9" opacity="0.55"/>
+
+                  <line x1="296" y1="77" x2="360" y2="103" stroke="#087e8b" stroke-width="1.3" marker-end="url(#arr-teal)"/>
+                  <line x1="296" y1="151" x2="360" y2="123" stroke="#087e8b" stroke-width="1.3" marker-end="url(#arr-teal)"/>
+
+                  <!-- Outcome Y -->
+                  <circle cx="392" cy="114" r="28" fill="#ffffff" stroke="#087e8b" stroke-width="1.6"/>
+                  <text x="392" y="111" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" font-weight="600" fill="#075d65">DEFAULT</text>
+                  <text x="392" y="124" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="#075d65">3.3%</text>
+
+                  <!-- Sinks struck out -->
+                  <line x1="420" y1="104" x2="462" y2="80" stroke="#a83a10" stroke-width="1.1" marker-end="url(#arr-caution)"/>
+                  <line x1="420" y1="124" x2="462" y2="148" stroke="#a83a10" stroke-width="1.1" marker-end="url(#arr-caution)"/>
+
+                  <rect x="466" y="58" width="94" height="36" fill="#ffffff" stroke="#656c68" stroke-width="1"/>
+                  <text x="513" y="80" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#656c68">inquiries</text>
+                  <line x1="471" y1="63" x2="555" y2="89" stroke="#a83a10" stroke-width="1.4"/>
+
+                  <rect x="466" y="132" width="94" height="36" fill="#ffffff" stroke="#656c68" stroke-width="1"/>
+                  <text x="513" y="154" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#656c68">alerts</text>
+                  <line x1="471" y1="137" x2="555" y2="163" stroke="#a83a10" stroke-width="1.4"/>
+
+                  <text x="18" y="206" font-family="DM Sans, sans-serif" font-size="13" fill="#075d65">Returns 3 diverse plans: paydown | paydown + hours | paydown + savings.</text>
+                  <text x="18" y="226" font-family="DM Sans, sans-serif" font-size="13" fill="#656c68">Full 14-edge graph picks paydown $180 &#x2192; $350 (effort 2.12, true risk 3.7%).</text>
+                </svg>
+
+                <div class="td-tier-meta">
+                  <pre class="td-tier-code"><code>graph &lt;- capre_dag_from_tiers(
+  "loan_default",
+  sinks = c("hard_inquiries_12m", "overdraft_alerts_12m"),
+  baseline = "credit_history_years",
+  levers = c("auto_paydown_usd",
+             "savings_transfer_usd", "extra_work_hours"),
+  mediators = c("revolving_util_pct", "cushion_months")
+)</code></pre>
+                  <dl class="td-kv">
+                    <div><dt>Graph knowledge</dt><dd>4 role buckets (no pairwise arrows needed inside a bucket)</dd></div>
+                    <div><dt>Cheapest of 3 plans</dt><dd class="is-good"><code>auto_paydown_usd: $180 &#x2192; $375</code> (effort 2.41)</dd></div>
+                    <div><dt>Ensemble score</dt><dd>24.7% &#x2192; 5.6% (8.6% with margin, ESS 160)</dd></div>
+                    <div><dt>Synthetic true risk</dt><dd class="is-good"><strong>17.0% &#x2192; 3.3%</strong> (carried via utilization &amp; cushion)</dd></div>
+                  </dl>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="reading section" id="asks">
       <h2>What each input can be.</h2>
       <ul class="tour-list">
@@ -93,8 +476,8 @@
         A plan still needs checking against what happens when people act on it.
       </p>
       <div class="tour-note">
-        <strong>Development version</strong>
-        Optional inputs and the automatic choice of mode are in the development version on GitHub. Release 0.3.0 needs a price table and a named mode.
+        <strong>Package versions</strong>
+        Optional inputs and automatic mode selection ship in Python <code>capre 0.4.0</code> on PyPI and in R <code>0.3.0.9000</code> on GitHub. R <code>0.3.0</code> requires a price table and a named mode.
       </div>
     </section>
 
@@ -170,6 +553,6 @@
     <p>CAPRE teardown. A schematic, with synthetic examples throughout.</p>
     <p><a href="https://github.com/andystats/capre">GitHub repository</a> · <a href="https://github.com/andystats/capre/blob/main/LICENSE">MIT license</a>.</p>
   </footer>
-  <script src="./teardown.js?v=002" defer></script>
+  <script src="./teardown.js?v=003" defer></script>
 </body>
 </html>
