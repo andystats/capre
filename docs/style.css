@@ -385,6 +385,17 @@ h1 em, h2 em {
   block-size: auto;
 }
 
+.comic-figure {
+  max-inline-size: 1180px;
+}
+
+.comic-figure img {
+  display: block;
+  inline-size: 100%;
+  min-inline-size: 760px;
+  block-size: auto;
+}
+
 #svg-md {
   min-inline-size: 520px;
 }

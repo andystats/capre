@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=IBM+Plex+Mono:wght@400;600&family=Libre+Caslon+Display&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=044">
+  <link rel="stylesheet" href="./style.css?v=045">
   <link rel="stylesheet" href="./intro.css?v=044">
   <style>.hud-bar::after{inset-inline-start:calc(17.25% / .36)}@media (min-width:721px){.intro-hud{inline-size:268px}}</style>
 </head>
@@ -66,75 +66,33 @@
       </div>
     </section>
 
+    <!-- EDITABLE TEXT: COMIC STRIP (hand-drawn; replace docs/comic/risk-score-comic.png to update) -->
+    <figure class="notebook-figure comic-figure">
+      <div class="figure-scroll">
+        <img
+          src="./comic/risk-score-comic.png"
+          alt="Hand-drawn three-panel sketch. One: a counselor points at a screen where the model ranks overdraft alerts as the most important feature. Two: reducing alerts and inquiries drops the model score from about 25% to about 10%, below a dashed cutoff line. Three: two gauges side by side show the model score has fallen while true risk did not move."
+          width="1818"
+          height="714">
+      </div>
+      <figcaption>
+        A risk model estimates a <em>conditional</em> expectation, <math><mi>&Eopf;</mi><mo stretchy="false">[</mo><mi>Y</mi><mo>&mid;</mo><mi>X</mi><mo>=</mo><mi>x</mi><mo stretchy="false">]</mo></math>: the default rate among borrowers whose files match. That number is <em>marginal</em> over hidden distress <math><mi>U</mi></math>, an average of each matching borrower's own risk. Advice needs an <em>interventional</em> expectation for this borrower, <math><mi>&Eopf;</mi><mo stretchy="false">[</mo><mi>Y</mi><mo>&mid;</mo><mi mathvariant="normal">do</mi><mo stretchy="false">(</mo><msub><mi>X</mi><mi>S</mi></msub><mo>=</mo><msubsup><mi>x</mi><mi>S</mi><mo>&prime;</mo></msubsup><mo stretchy="false">)</mo><mo>,</mo><mi>U</mi><mo>=</mo><mi>u</mi><mo stretchy="false">]</mo></math>: what follows when a feature is set and the distress behind it stays as it was. The two agree only when nothing unmeasured drives both the feature and default. Hand sketch of the synthetic File 04; its percentages are rounded.
+      </figcaption>
+    </figure>
+
     <!-- Quiet Non-Jumping 5-Part Story Map -->
     <ol class="chapter-nav" aria-label="Five parts of Maya's inquiry">
-      <li><span>00</span> The intuition</li>
-      <li><span>01</span> The shortcut</li>
+      <li><span>00</span> The shortcut</li>
+      <li><span>01</span> The intuition</li>
       <li><span>02</span> Causes and effort</li>
       <li><span>03</span> Interactive lab</li>
       <li><span>04</span> What can she say?</li>
     </ol>
 
-    <!-- EDITABLE TEXT: PART 00 (FLAGSHIP INTUITION) -->
-    <section class="reading-wide section" id="intuition" aria-labelledby="part0-title">
-      <div class="section-lead">
-        <p class="eyebrow">Part 00 · The intuition</p>
-        <h2 id="part0-title">One mile on a flat map can hide a cliff.</h2>
-        <p>
-          CAPRE builds on counterfactual explanations that offer a short menu of ways into a safer region (Mothilal, Sharma &amp; Tan, 2020) and on microeconomic cost theory.
-        </p>
-        <p>
-          Bringing that idea to observational records calls for two additions: explicit <em>causal constraints</em> (separating upstream cash-flow levers from bureau and app recording counts, while letting paydown, reserve transfers and extra work hours flow through revolving utilization and liquid reserve) and <em>effort elasticity</em> (shared household budget setup costs and steeper effort for demanding overtime commitments). To a climber at the base of Llanberis Pass, heading straight up the vertical wall (<strong>R<sub>2</sub></strong>) or traversing into an overhang (<strong>R<sub>1</sub></strong>) looks short on a flat map; redrawing coordinates onto an equal-effort scale highlights walkable gullies such as <strong>R<sub>3</sub></strong>.
-        </p>
-        <p class="method-link">
-          <a href="./teardown.html">See the four parts taken apart →</a>
-        </p>
-      </div>
-
-      <div class="intuition-gallery">
-        <figure class="flagship-figure crag-figure">
-          <picture>
-            <source
-              type="image/avif"
-              srcset="./assets/llanberis-routes-640w.avif 640w, ./assets/llanberis-routes-1024w.avif 1024w"
-              sizes="(max-width: 980px) calc(100vw - 40px), 940px">
-            <source
-              type="image/webp"
-              srcset="./assets/llanberis-routes-640w.webp 640w, ./assets/llanberis-routes-1024w.webp 1024w"
-              sizes="(max-width: 980px) calc(100vw - 40px), 940px">
-            <img
-              src="./assets/llanberis-routes-1024w.jpg"
-              alt="Granite crag in Llanberis Pass annotated with a climber at the base and three candidate routes: R1 traverses easy ground before hitting a steep cliff (over budget), R2 climbs straight up the vertical rock wall (over budget), and R3 curves up a climbable gully on the right (just right)."
-              width="1024"
-              height="682"
-              fetchpriority="high">
-          </picture>
-          <figcaption>
-            Three routes from the same starting point. <strong>R<sub>2</sub></strong> looks shortest on a flat paper map yet scales a vertical wall (over budget), <strong>R<sub>1</sub></strong> traverses easy ground before hitting a cliff (over budget), and <strong>R<sub>3</sub></strong> follows a graded gully that stays within climbing effort (just right). <span class="photo-credit">Base photograph: Mike Peel, Llanberis Pass (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>); route sketch by the authors.</span>
-          </figcaption>
-        </figure>
-
-        <figure class="flagship-figure warp-figure">
-          <picture>
-            <source media="(prefers-reduced-motion: reduce)" type="image/webp" srcset="./assets/capre-recourse-warp-static.webp">
-            <source type="image/webp" srcset="./assets/capre-recourse-warp.webp">
-            <img
-              src="./assets/capre-recourse-warp.gif"
-              alt="Animated comparison of Feature space and Effort space: paydown-led plan (P, 1.65 effort units), paydown plus reserve (P+R, 2.65 effort units), and overtime-heavy plan (H, 3.88 effort units) sit 1.00 ruler unit from the flagged file in feature space, while rescaling into effort space stretches H beyond the 3.20-unit monthly budget."
-              width="1400"
-              height="656">
-          </picture>
-          <figcaption>
-            Three repayment plans (<strong>P</strong>, <strong>P+R</strong> and <strong>H</strong>) sit 1.00 ruler unit from the flagged application and meet the same 11-percentage-point risk target. Rescaling coordinates by monthly borrower effort turns the 3.20-unit budget into a circular equal-effort arc (<em>isochrone</em>): the paydown-led plan (<strong>1.65</strong>) and paydown plus reserve (<strong>2.65</strong>) stay within reach, whereas the overtime-heavy plan (<strong>3.88</strong>) stretches past the monthly limit.
-          </figcaption>
-        </figure>
-      </div>
-    </section>
-
-    <!-- EDITABLE TEXT: PART 01 (THE SHORTCUT) -->
+    <!-- EDITABLE TEXT: PART 00 (THE SHORTCUT) -->
     <section class="reading-wide section" id="why-causal" aria-labelledby="part1-title">
       <div class="section-lead">
-        <p class="eyebrow">Part 01 · The shortcut</p>
+        <p class="eyebrow">Part 00 · The shortcut</p>
         <h2 id="part1-title">What would happen to this borrower if monthly cash flow changed?</h2>
         <p id="question">
           That is Maya's underwriting question. A standard prediction model answers a different question: how often default followed similar credit files in the past.
@@ -285,6 +243,68 @@
       </div>
     </section>
 
+    <!-- EDITABLE TEXT: PART 01 (FLAGSHIP INTUITION) -->
+    <section class="reading-wide section" id="intuition" aria-labelledby="part0-title">
+      <div class="section-lead">
+        <p class="eyebrow">Part 01 · The intuition</p>
+        <h2 id="part0-title">One mile on a flat map can hide a cliff.</h2>
+        <p>
+          Leaving out the recording shortcut does not finish the job. Changes that look the same size on paper can ask very different effort of a borrower.
+        </p>
+        <p>
+          To a climber at the base of Llanberis Pass, heading straight up the vertical wall (<strong>R<sub>2</sub></strong>) or traversing into an overhang (<strong>R<sub>1</sub></strong>) looks short on a flat map. Redrawing the map on an equal-effort scale shows the walkable gully, <strong>R<sub>3</sub></strong>.
+        </p>
+        <p>
+          CAPRE builds on counterfactual explanations that offer a short menu of ways into a safer region (Mothilal, Sharma &amp; Tan, 2020) and on microeconomic cost theory. It adds two things.
+        </p>
+        <ul>
+          <li><em>Causal constraints</em> separate upstream cash-flow levers from bureau and app recording counts, and let paydown, reserve transfers and extra work hours flow through revolving utilization and liquid reserve.</li>
+          <li><em>Effort elasticity</em> prices shared household budget setup costs and steeper effort for demanding overtime commitments.</li>
+        </ul>
+        <p class="method-link">
+          <a href="./teardown.html">See the four parts taken apart →</a>
+        </p>
+      </div>
+
+      <div class="intuition-gallery">
+        <figure class="flagship-figure crag-figure">
+          <picture>
+            <source
+              type="image/avif"
+              srcset="./assets/llanberis-routes-640w.avif 640w, ./assets/llanberis-routes-1024w.avif 1024w"
+              sizes="(max-width: 980px) calc(100vw - 40px), 940px">
+            <source
+              type="image/webp"
+              srcset="./assets/llanberis-routes-640w.webp 640w, ./assets/llanberis-routes-1024w.webp 1024w"
+              sizes="(max-width: 980px) calc(100vw - 40px), 940px">
+            <img
+              src="./assets/llanberis-routes-1024w.jpg"
+              alt="Granite crag in Llanberis Pass annotated with a climber at the base and three candidate routes: R1 traverses easy ground before hitting a steep cliff (over budget), R2 climbs straight up the vertical rock wall (over budget), and R3 curves up a climbable gully on the right (just right)."
+              width="1024"
+              height="682">
+          </picture>
+          <figcaption>
+            Three routes from the same starting point. <strong>R<sub>2</sub></strong> looks shortest on a flat paper map yet scales a vertical wall (over budget), <strong>R<sub>1</sub></strong> traverses easy ground before hitting a cliff (over budget), and <strong>R<sub>3</sub></strong> follows a graded gully that stays within climbing effort (just right). <span class="photo-credit">Base photograph: Mike Peel, Llanberis Pass (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>); route sketch by the authors.</span>
+          </figcaption>
+        </figure>
+
+        <figure class="flagship-figure warp-figure">
+          <picture>
+            <source media="(prefers-reduced-motion: reduce)" type="image/webp" srcset="./assets/capre-recourse-warp-static.webp">
+            <source type="image/webp" srcset="./assets/capre-recourse-warp.webp">
+            <img
+              src="./assets/capre-recourse-warp.gif"
+              alt="Animated comparison of Feature space and Effort space: paydown-led plan (P, 1.65 effort units), paydown plus reserve (P+R, 2.65 effort units), and overtime-heavy plan (H, 3.88 effort units) sit 1.00 ruler unit from the flagged file in feature space, while rescaling into effort space stretches H beyond the 3.20-unit monthly budget."
+              width="1400"
+              height="656">
+          </picture>
+          <figcaption>
+            Three repayment plans (<strong>P</strong>, <strong>P+R</strong> and <strong>H</strong>) sit 1.00 ruler unit from the flagged application and meet the same 11-percentage-point risk target. Rescaling coordinates by monthly borrower effort turns the 3.20-unit budget into a circular equal-effort arc (<em>isochrone</em>): the paydown-led plan (<strong>1.65</strong>) and paydown plus reserve (<strong>2.65</strong>) stay within reach, whereas the overtime-heavy plan (<strong>3.88</strong>) stretches past the monthly limit.
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
     <!-- EDITABLE TEXT: PART 02 (CAUSES AND EFFORT) -->
     <section class="reading-wide section" id="two-axes" aria-labelledby="part2-title">
       <div class="section-lead">
@@ -422,7 +442,7 @@
         <p class="eyebrow">Part 03 · Interactive lab</p>
         <h2 id="explore-title">Test the four routes on an elastic surface.</h2>
         <p>
-          In Part 00, three causal repayment plans separated once feature coordinates stretched by monthly borrower effort. The interactive surface below places those same three causal plans (<strong>P</strong>, <strong>P+R</strong> and <strong>H</strong>) alongside the fourth candidate from Maya's queue, muting alerts and inquiries (route <strong>S</strong>), all at 1.00 ruler unit from File 04's current profile <em>x</em>.
+          In Part 01, three causal repayment plans separated once feature coordinates stretched by monthly borrower effort. The interactive surface below places those same three causal plans (<strong>P</strong>, <strong>P+R</strong> and <strong>H</strong>) alongside the fourth candidate from Maya's queue, muting alerts and inquiries (route <strong>S</strong>), all at 1.00 ruler unit from File 04's current profile <em>x</em>.
         </p>
         <p>
           Drag the applicant marker <em>x'</em> to feel shared household budget adjustments against stiffer overtime hours, uncheck mediator propagation to watch indirect relief through revolving utilization and liquid reserve vanish, and switch between the unwarped feature-space map and the stretched equal-effort isochrone.
