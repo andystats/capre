@@ -1,0 +1,292 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 1600 480"
+     role="img" aria-labelledby="comic-title" aria-describedby="comic-desc"
+     font-family="system-ui, sans-serif" font-size="17" fill="#193D42"
+     stroke-linecap="round" stroke-linejoin="round">
+  <title id="comic-title">The risk score dropped. Is the borrower safer?</title>
+  <desc id="comic-desc">
+    In a synthetic small-business loan example, Maya sees overdraft alerts and hard inquiries
+    at the top of a chart, ahead of utilization and reserve. She wonders what matters to the
+    borrower. A printout says to cut alerts and inquiries. The borrower silences a phone.
+    The model score falls from 27% to below the 17% cutoff. The wallet is still empty and true
+    risk stays at 21%. A diagram connects paydown to utilization and utilization to default.
+    The crossed-out alerts box has no path to default. Monthly paydown takes 1.65 of the 3.20
+    effort budget. With that plan, both the model score and true risk fall below the cutoff.
+  </desc>
+
+  <defs>
+    <!-- The same borrower and belongings appear in both desk scenes. -->
+    <g id="borrower" stroke="#193D42" stroke-width="2.5" fill="white">
+      <path d="M35 49 L34 64 L27 71 L49 83 L61 69 L54 63 L55 51 Z"/>
+      <path d="M27 27 Q28 13 45 12 Q62 10 66 26 L66 31 L73 39
+               Q74 41 67 42 Q66 56 57 57 Q40 58 33 46 Q25 46 25 38 Q25 32 31 33"/>
+      <path d="M29 39 Q21 34 22 25 Q16 18 27 13 Q27 4 37 8
+               Q43 0 50 10 Q61 5 65 15 Q70 16 68 23 Q60 20 54 24
+               L48 20 Q44 29 34 30 L33 39 Z" fill="#EFF4F2"/>
+      <path d="M56 30 Q60 28 64 30 M58 48 Q62 49 65 47" fill="none" stroke-width="1.6"/>
+      <circle cx="61" cy="34" r="1.8" fill="#193D42" stroke="none"/>
+      <path d="M28 65 Q38 72 47 72 L57 65 Q72 69 78 82 Q85 102 88 147
+               Q49 149 5 147 L10 97 Q12 75 28 65 Z" fill="#EFF4F2"/>
+      <path d="M28 66 Q40 87 57 67" fill="none"/>
+      <path d="M10 123 Q45 128 85 122 M9 130 Q46 135 85 129"
+            fill="none" stroke="#087E83" stroke-width="2"/>
+    </g>
+
+    <g id="quiet-phone" stroke="#193D42" stroke-width="2.2" fill="white">
+      <rect width="31" height="49" rx="5"/>
+      <path d="M11 5 H20 M12 44 H19" fill="none" stroke-width="1.5"/>
+      <path d="M8 30 Q11 27 11 23 Q11 17 16 17 Q21 17 21 23 Q21 27 24 30 Z
+               M14 33 Q16 36 18 33" fill="#EFF4F2" stroke-width="1.6"/>
+      <path d="M6 35 L25 14" stroke="#087E83" stroke-width="2.8"/>
+    </g>
+
+    <g id="open-wallet" stroke="#193D42" stroke-width="2.2" fill="#EFF4F2">
+      <path d="M4 14 Q3 8 9 7 Q21 6 34 11 Q49 2 66 2 Q72 2 72 8
+               L74 38 Q75 42 70 44 L40 52 Q36 54 31 52 L10 47 Q5 46 5 40 Z"/>
+      <path d="M5 13 Q16 7 34 13 Q52 3 70 7 Q57 13 36 24 Q18 17 5 16 Z" fill="white"/>
+      <path d="M36 24 Q34 38 37 50 M10 28 Q18 36 28 32 L28 43 L11 39 Z"
+            fill="none" stroke-width="1.5"/>
+      <path d="M57 24 L74 19 Q78 18 78 23 L78 28 L58 34 Q54 34 54 29 Q54 25 57 24 Z"
+            fill="white" stroke-width="1.6"/>
+      <circle cx="61" cy="28" r="1.7" fill="#193D42" stroke="none"/>
+    </g>
+
+    <!-- Each vertical gauge uses the same scale and the same cutoff height. -->
+    <rect id="gauge-case" x="-16" width="32" height="118" rx="8"
+          fill="#EFF4F2" stroke="#53696A" stroke-width="1.5"/>
+    <g id="score-after-shortcut" fill="#087E83">
+      <path d="M-11 76 H11 V106 Q11 113 5 113 H-5 Q-11 113 -11 106 Z"/>
+      <path d="M-19 76 Q0 75 19 76" fill="none" stroke="#087E83" stroke-width="3"/>
+    </g>
+    <path id="cutoff-line" d="M107 339 H361" fill="none"
+          stroke="#193D42" stroke-width="1.5" stroke-dasharray="5 5"/>
+  </defs>
+
+  <rect width="1600" height="480" fill="white"/>
+
+  <!-- Panel one. Maya reads the chart. -->
+  <g id="panel-1" transform="translate(12 10)">
+    <rect width="385" height="460" fill="white" stroke="#193D42" stroke-width="1.3"/>
+    <g id="panel-1-caption" font-family="Georgia, serif" font-size="29">
+      <text x="20" y="44">Which features matter?</text>
+    </g>
+
+    <g id="panel-1-art" fill="none" stroke="#193D42" stroke-width="2.4">
+      <!-- Maya in profile, pointing at the screen. -->
+      <path d="M19 334 Q15 333 17 343 L21 389 Q22 396 29 396 L67 394
+               L67 386 L31 387 L27 340 Q26 333 19 334 Z" fill="#EFF4F2"/>
+      <path d="M32 396 L29 416 M59 395 L64 416" stroke-width="2"/>
+      <path d="M55 265 L55 280 L67 294 L79 283 L73 275 L75 260 Z" fill="white"/>
+      <path d="M46 242 Q45 225 59 218 Q80 210 90 228 Q93 235 92 240
+               L100 249 Q101 251 94 252 Q93 267 82 268 Q61 268 54 256 Z" fill="white"/>
+      <path d="M49 242 Q39 244 36 236 Q32 225 42 221 Q49 218 54 225
+               M49 249 Q40 238 46 226 Q51 213 65 212 Q83 209 91 226
+               Q76 222 66 231 Q59 238 59 249 L54 256 Z" fill="#EFF4F2"/>
+      <circle cx="85" cy="239" r="7" stroke-width="1.8"/>
+      <path d="M78 238 L61 234 M83 259 Q88 261 91 258" stroke-width="1.6"/>
+      <circle cx="88" cy="239" r="1.7" fill="#193D42" stroke="none"/>
+      <path d="M53 278 Q63 288 75 277 Q87 283 89 300 L84 382
+               L30 383 Q33 342 34 316 Q35 289 53 278 Z" fill="#EFF4F2"/>
+      <path d="M52 281 L61 296 L67 289 L75 295 L78 280" stroke-width="1.6"/>
+      <path d="M79 300 L87 317 L105 292 Q108 286 113 282 L119 278
+               Q122 278 120 282 L115 289 Q122 285 122 289 L115 300
+               L95 334 Q89 343 83 336 L69 315" fill="white"/>
+      <path d="M46 308 Q42 329 48 351 L85 365 L97 362 Q101 361 102 365
+               L114 369 Q118 373 110 375 L87 376 L39 363 Q33 361 33 355" fill="white"/>
+      <path d="M42 383 L81 383 Q88 383 94 391 L108 416 M75 387 L88 417"/>
+
+      <!-- Monitor, stand and bars. The chart lettering is in the labels group. -->
+      <path d="M133 193 Q239 191 356 193 Q364 193 364 201 L363 383
+               Q363 391 355 391 L135 392 Q126 392 126 384 L125 202 Q125 194 133 193 Z"
+            fill="#EFF4F2"/>
+      <path d="M134 201 Q244 200 356 202 L355 382 L135 383 Z" fill="white" stroke-width="1.2"/>
+      <path d="M145 231 Q247 230 346 231" stroke="#53696A" stroke-width="1"/>
+      <g stroke="#087E83" stroke-width="7.5">
+        <path d="M148 262 Q235 261 337 262"/>
+        <path d="M148 297 Q218 298 298 297"/>
+        <path d="M148 332 Q196 331 244 332"/>
+        <path d="M148 367 Q175 368 203 367"/>
+      </g>
+      <path d="M232 392 L230 407 L216 411 Q212 414 218 414 L278 414
+               Q281 412 277 410 L258 406 L257 391" fill="#EFF4F2"/>
+      <path d="M17 419 Q180 416 367 419" stroke-width="1.8"/>
+    </g>
+
+    <g id="panel-1-labels">
+      <text x="145" y="222" font-size="15.5" font-weight="600" fill="#53696A">Synthetic loan file</text>
+      <text x="145" y="252">Overdraft alerts</text>
+      <text x="145" y="287">Hard inquiries</text>
+      <text x="145" y="322">Utilization</text>
+      <text x="145" y="357">Reserve</text>
+      <text x="22" y="444" font-size="16" fill="#53696A">Maya, loan counselor</text>
+    </g>
+    <g id="panel-1-bubble" font-family="system-ui, sans-serif" font-size="19">
+      <path d="M56 75 Q177 70 320 75 Q357 76 360 99 Q365 124 349 139
+               Q338 150 314 150 L118 152 Q103 175 82 199 Q89 174 87 152
+               L55 152 Q24 151 22 126 Q16 101 28 86 Q38 76 56 75 Z"
+            fill="white" stroke="#193D42" stroke-width="2.3"/>
+      <text text-anchor="middle">
+        <tspan x="192" y="106">That is what the model uses.</tspan>
+        <tspan x="192" y="132">Does it matter to the borrower?</tspan>
+      </text>
+    </g>
+  </g>
+
+  <!-- Panel two. The borrower tries the shortcut. -->
+  <g id="panel-2" transform="translate(409 10)">
+    <rect width="385" height="460" fill="white" stroke="#193D42" stroke-width="1.3"/>
+    <g id="panel-2-caption" font-family="Georgia, serif" font-size="29">
+      <text x="20" y="44">What would flip the score?</text>
+    </g>
+
+    <g id="panel-2-art">
+      <use href="#borrower" x="18" y="92"/>
+      <g fill="white" stroke="#193D42" stroke-width="2.4">
+        <path d="M85 169 Q100 177 107 194 L132 183 L143 178 L151 183
+                 L155 190 Q155 194 149 195 L136 195 L108 211 Q103 214 97 209 L79 189"/>
+        <use href="#quiet-phone" transform="translate(132 139) rotate(9 15 25)"/>
+        <path d="M45 176 Q54 194 69 203 L118 171 Q123 166 130 165 L142 163
+                 Q147 163 144 167 L132 171 Q137 173 133 176 L124 181 L77 217
+                 Q71 222 64 217 Q44 207 35 190"/>
+        <path d="M153 129 L158 123 M161 136 L169 134" fill="none" stroke="#087E83" stroke-width="2"/>
+      </g>
+      <g fill="white" stroke="#193D42" stroke-width="2">
+        <path d="M190 79 L342 77 L361 94 L359 157 L351 153 L344 158 L336 154
+                 L329 159 L321 155 L314 159 L306 155 L299 160 L291 156 L283 160
+                 L274 156 L266 160 L258 156 L249 160 L241 156 L233 160 L225 156
+                 L217 160 L208 156 L200 160 L191 157 Z"/>
+        <path d="M342 78 L342 95 L359 94" fill="#EFF4F2" stroke-width="1.5"/>
+      </g>
+      <use href="#open-wallet" x="255" y="188"/>
+      <path d="M17 241 Q176 239 368 241" fill="none" stroke="#193D42" stroke-width="1.8"/>
+
+      <g transform="translate(187 275)">
+        <use href="#gauge-case"/>
+        <use href="#score-after-shortcut"/>
+        <path d="M-30 20 H-5" fill="none" stroke="#53696A" stroke-width="1.5"/>
+        <circle cy="20" r="5" fill="white" stroke="#193D42" stroke-width="2.3"/>
+      </g>
+      <use href="#cutoff-line"/>
+      <path d="M200 295 C237 294 244 331 211 350 M217 339 L210 351 L224 350"
+            fill="none" stroke="#087E83" stroke-width="2.8"/>
+    </g>
+
+    <g id="panel-2-labels">
+      <text font-size="20" font-weight="600">
+        <tspan x="205" y="111">Cut alerts and</tspan>
+        <tspan x="205" y="137">inquiries.</tspan>
+      </text>
+      <text x="149" y="302" text-anchor="end" font-size="21" font-weight="600">27%</text>
+      <text x="20" y="344" font-size="16" fill="#53696A">Cutoff 17%</text>
+      <text x="230" y="369" font-size="17" fill="#087E83">Now</text>
+      <text x="187" y="419" text-anchor="middle" font-size="18" font-weight="600">Model score</text>
+    </g>
+  </g>
+
+  <!-- Panel three. The same desk, after the phone goes quiet. -->
+  <g id="panel-3" transform="translate(806 10)">
+    <rect width="385" height="460" fill="white" stroke="#193D42" stroke-width="1.3"/>
+    <g id="panel-3-caption" font-family="Georgia, serif" font-size="29">
+      <text x="20" y="44">Did anything change?</text>
+    </g>
+
+    <g id="panel-3-art">
+      <use href="#borrower" x="18" y="92"/>
+      <path d="M85 169 Q98 177 108 190 L136 178 L149 180 L150 190 L111 206
+               Q105 210 99 204 L78 186" fill="white" stroke="#193D42" stroke-width="2.4"/>
+      <use href="#open-wallet" transform="translate(127 147) scale(1.23)"/>
+      <path d="M44 177 Q56 198 73 204 L125 191 Q130 185 137 182 Q142 181 140 186
+               L136 190 L149 187 Q156 185 152 191 L140 199 L128 202 L75 218
+               Q69 219 63 215 Q44 205 35 191" fill="white" stroke="#193D42" stroke-width="2.4"/>
+      <path d="M259 125 Q254 142 208 155" fill="none" stroke="#53696A" stroke-width="1.4"/>
+      <use href="#quiet-phone" transform="translate(271 193) rotate(69 15 25)"/>
+      <path d="M17 241 Q176 239 368 241" fill="none" stroke="#193D42" stroke-width="1.8"/>
+
+      <g transform="translate(146 275)">
+        <use href="#gauge-case"/>
+        <use href="#score-after-shortcut"/>
+      </g>
+      <g transform="translate(278 275)">
+        <use href="#gauge-case"/>
+        <path d="M-11 46 H11 V106 Q11 113 5 113 H-5 Q-11 113 -11 106 Z" fill="#B4532A"/>
+        <path d="M-19 46 Q0 45 19 46" fill="none" stroke="#B4532A" stroke-width="3"/>
+      </g>
+      <use href="#cutoff-line"/>
+    </g>
+
+    <g id="panel-3-labels">
+      <text x="235" y="116" font-size="17" fill="#53696A">Empty wallet</text>
+      <text x="20" y="344" font-size="16" fill="#53696A">Cutoff 17%</text>
+      <text x="306" y="326" font-size="21" font-weight="600" fill="#B4532A">21%</text>
+      <g text-anchor="middle" font-size="18" font-weight="600">
+        <text x="146" y="419">Model score</text>
+        <text x="278" y="419" fill="#B4532A">True risk</text>
+      </g>
+    </g>
+    <g id="panel-3-note" font-family="Georgia, serif" font-size="14.5" font-style="italic">
+      <text x="192" y="441" text-anchor="middle">The model was right about people like this.</text>
+      <text x="192" y="458" text-anchor="middle">It was never asked about this change.</text>
+    </g>
+  </g>
+
+  <!-- Panel four. The paydown plan reaches default through utilization. -->
+  <g id="panel-4" transform="translate(1203 10)">
+    <rect width="385" height="460" fill="white" stroke="#193D42" stroke-width="1.3"/>
+    <g id="panel-4-caption" font-family="Georgia, serif" font-size="29">
+      <text>
+        <tspan x="20" y="38">What can they do,</tspan>
+        <tspan x="20" y="70">and at what effort?</tspan>
+      </text>
+    </g>
+
+    <g id="panel-4-art">
+      <g stroke="#193D42" stroke-width="1.8" fill="white">
+        <path d="M22 96 L113 95 L114 132 L22 133 Z" fill="#EFF4F2"/>
+        <path d="M147 96 L244 97 L243 133 L146 132 Z"/>
+        <path d="M279 96 L362 95 L363 132 L278 133 Z"/>
+        <path d="M115 114 Q128 113 143 114 M136 109 L143 114 L136 119
+                 M245 114 Q259 115 275 114 M268 109 L275 114 L268 119" fill="none"/>
+        <path d="M23 148 L113 147 L114 178 L22 179 Z"/>
+        <path d="M24 144 Q69 163 113 182 M111 144 Q71 162 24 182"
+              fill="none" stroke="#B4532A" stroke-width="2.6"/>
+      </g>
+
+      <!-- A check on the plan card and a small effort tag. -->
+      <path d="M26 194 Q173 192 352 193 L359 200 L358 261 L25 262 Z"
+            fill="white" stroke="#193D42" stroke-width="1.8"/>
+      <path d="M38 205 L55 205 L55 222 L38 222 Z" fill="#EFF4F2" stroke="#193D42" stroke-width="1.4"/>
+      <path d="M41 213 L46 218 L56 204" fill="none" stroke="#087E83" stroke-width="2.6"/>
+      <path d="M77 229 L234 229 L235 254 L77 255 L65 242 Z"
+            fill="#EFF4F2" stroke="#53696A" stroke-width="1.2"/>
+      <circle cx="77" cy="242" r="2" fill="white" stroke="#53696A" stroke-width="1.2"/>
+
+      <g transform="translate(146 275)">
+        <use href="#gauge-case"/>
+        <path d="M-11 83 H11 V106 Q11 113 5 113 H-5 Q-11 113 -11 106 Z" fill="#087E83"/>
+        <path d="M-19 83 Q0 82 19 83" fill="none" stroke="#087E83" stroke-width="3"/>
+      </g>
+      <g transform="translate(278 275)">
+        <use href="#gauge-case"/>
+        <path d="M-11 95 H11 V106 Q11 113 5 113 H-5 Q-11 113 -11 106 Z" fill="#B4532A"/>
+        <path d="M-19 95 Q0 94 19 95" fill="none" stroke="#B4532A" stroke-width="3"/>
+      </g>
+      <use href="#cutoff-line"/>
+    </g>
+
+    <g id="panel-4-labels">
+      <g text-anchor="middle">
+        <text x="68" y="120">Paydown</text>
+        <text x="195" y="120">Utilization</text>
+        <text x="320" y="120">Default</text>
+        <text x="68" y="169" stroke="white" stroke-width="3" paint-order="stroke fill">Alerts</text>
+      </g>
+      <text x="65" y="219" font-size="20" font-weight="600">Monthly paydown</text>
+      <text x="87" y="248" font-size="16">Effort 1.65 of 3.20</text>
+      <text x="20" y="344" font-size="16" fill="#53696A">Cutoff 17%</text>
+      <g text-anchor="middle" font-size="18" font-weight="600">
+        <text x="146" y="419">Model score</text>
+        <text x="278" y="419" fill="#B4532A">True risk</text>
+      </g>
+    </g>
+  </g>
+</svg>
