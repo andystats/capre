@@ -1,14 +1,17 @@
-"""Reproducible generator for the Python `capre` LaTeX PDF mini-manuscript vignette.
+"""Reproducible generator for the Python `capre` LaTeX PDF user guide.
 
 Executes `capre` live on the synthetic two-pathway credit-default cohort (`n = 2000`,
 ~10% default rate), populates LaTeX `booktabs` tables and `pgfplots` vector figures
-with exact computed outputs, writes `capre-python-guide.tex`, and compiles
-`capre-python-guide.pdf` in two `pdflatex` passes.
+with exact computed outputs, writes `capre-python-guide.tex`, compiles
+`capre-python-guide.pdf` in two `pdflatex` passes, and verifies zero overfull or
+underfull boxes in the LaTeX log before copying to `docs/vignettes/`.
 """
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -35,9 +38,19 @@ def tex_escape(text: str) -> str:
     return text.replace("_", r"\_")
 
 
+def find_pdflatex() -> str:
+    found = shutil.which("pdflatex")
+    if found:
+        return found
+    miktex = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "MiKTeX" / "miktex" / "bin" / "x64" / "pdflatex.exe"
+    if miktex.is_file():
+        return str(miktex)
+    raise RuntimeError("pdflatex not found on PATH or standard MiKTeX path.")
+
+
 def main() -> None:
     # ------------------------------------------------------------------
-    # Part 1: Four-mode silenced-alarm ablation & effort-isometric warp
+    # Part 1: Four-mode silenced-alarm comparison & effort-isometric warp
     # ------------------------------------------------------------------
     demo = make_credit_default_demo(n=2000, gamma_u=1.0, seed=42)
     train_df = demo.df.iloc[:1500].reset_index(drop=True)
@@ -66,7 +79,7 @@ def main() -> None:
     )
 
     chosen_idx = 17
-    proxies = {"hard_inquiries_12m", "overdraft_alerts_12m"}
+    recording_counts = {"hard_inquiries_12m", "overdraft_alerts_12m"}
     applicant = test_df.iloc[chosen_idx]
 
     modes = ["flat_unpriced", "flat_priced", "flat_locked_priced", "causal_priced"]
@@ -83,26 +96,28 @@ def main() -> None:
         if res.options:
             top = res.options[0]
             acts = ", ".join(
-                rf"\texttt{{{tex_escape(k)}}}={v:.2f}".rstrip("0").rstrip(".")
+                rf"\nolinkurl{{{k}}}={f'{v:.2f}'.rstrip('0').rstrip('.')}"
                 for k, v in top.actions.items()
             )
             c_lbl = f"{top.total_cost:.2f} ($L_1$)" if m == "flat_unpriced" else f"{top.total_cost:.2f}"
             mode_rows_tex.append(
-                rf"\texttt{{{tex_escape(m)}}} & {surf} & {top.risk_before:.3f} & {top.risk_after:.3f} "
+                rf"\nolinkurl{{{m}}} & {surf} & {top.risk_before:.3f} & {top.risk_after:.3f} "
                 rf"& {c_lbl} & {acts} \\"
             )
         else:
             mode_rows_tex.append(
-                rf"\texttt{{{tex_escape(m)}}} & {surf} & {res.risk_before:.3f} & n/a & n/a & No feasible plan $\le B$ \\"
+                rf"\nolinkurl{{{m}}} & {surf} & {res.risk_before:.3f} & n/a & n/a & No feasible plan $\le B$ \\"
             )
 
     res_capre = mode_results["causal_priced"]
     top_capre = res_capre.options[0]
     fp_opts = mode_results["flat_priced"].options
     fp_sentence = (
-        "Without a causal graph, \\texttt{flat\\_priced} exploits overdraft alert and bureau inquiry counts"
-        if (fp_opts and (set(fp_opts[0].actions) & proxies))
-        else "Without mediator propagation and a causal graph, \\texttt{flat\\_priced} fails to find a valid repayment plan within budget $B$"
+        r"Without a causal graph, \nolinkurl{flat_priced} lowers the score by silencing the alarm, "
+        r"muting overdraft-alert and bureau-inquiry recording counts that have zero causal effect "
+        r"on default by construction in the simulation"
+        if (fp_opts and (set(fp_opts[0].actions) & recording_counts))
+        else r"Without mediator propagation and a causal graph, \nolinkurl{flat_priced} fails to find a valid repayment plan within budget $B$"
     )
 
     # ------------------------------------------------------------------
@@ -145,7 +160,7 @@ def main() -> None:
     sl_weight_rows = []
     for name, w in zip(sl_anc.learner_names_, sl_anc.weights_):
         sl_weight_rows.append(
-            rf"\texttt{{{tex_escape(name)}}} & {w:.3f} & {sl_anc.cv_logloss_[name]:.4f} \\"
+            rf"\nolinkurl{{{name}}} & {w:.3f} & {sl_anc.cv_logloss_[name]:.4f} \\"
         )
 
     p_te = sl_anc.predict_risk(te_sl)
@@ -215,7 +230,9 @@ def main() -> None:
 \usepackage{{lmodern}}
 \usepackage[margin=1in]{{geometry}}
 \usepackage{{amsmath,amssymb}}
+\usepackage{{array}}
 \usepackage{{booktabs}}
+\usepackage{{placeins}}
 \usepackage[round]{{natbib}}
 \usepackage{{microtype}}
 \usepackage{{listings}}
@@ -244,7 +261,11 @@ def main() -> None:
   columns=fullflexible,
   keepspaces=true,
   showstringspaces=false,
+  breaklines=true,
+  breakatwhitespace=true,
   upquote=true,
+  xleftmargin=2pt,
+  xrightmargin=2pt,
   aboveskip=0.7em,
   belowskip=0.7em
 }}
@@ -252,38 +273,53 @@ def main() -> None:
 \setlength{{\parskip}}{{0.45em}}
 \setlength{{\parindent}}{{0pt}}
 
-\title{{\textbf{{Causal Price-Elastic Recourse in Python (\texttt{{capre}} v{__version__}):\\Graph Gating, Warped Effort Surfaces, and \texttt{{SuperLearner}} Bounds}}}}
-\author{{Andrew Wilson\\Python Package Guide (\url{{https://andystats.github.io/capre/}})}}
+\title{{\textbf{{Causal Price-Elastic Recourse in Python:\\Graph Gating, Warped Effort Surfaces, and \texttt{{SuperLearner}} Bounds}}}}
+\author{{Andrew Wilson\\Package \texttt{{capre}} version \texttt{{{tex_escape(__version__)}}} (\url{{https://andystats.github.io/capre/}})}}
 \date{{December 2026}}
 
 \begin{{document}}
 \maketitle
 
 \begin{{abstract}}
-The \texttt{{capre}} Python package builds on counterfactual explanation and recourse methods \citep{{mothilal2020dice,ustun2019actionable}} and on microeconomic cost theory. It translates adverse risk scores into budget-feasible interventional plans. To counterfactual search it adds explicit \emph{{causal graph constraints}} (excluding non-causal bureau inquiry and banking-app overdraft alert counts while propagating upstream cash-flow actions through endogenous balance-sheet mediators) alongside \emph{{borrower effort elasticity}} (shared household budget setup costs and nonlinear marginal effort) and \emph{{counterfactual support diagnostics}} \citep{{king2006dangers,vanderlaan2007super}}. This executed Python user guide presents the mathematical specification and \texttt{{capre}} API across two worked credit-underwriting studies.
+The \texttt{{capre}} Python package builds on counterfactual explanation and recourse methods \citep{{mothilal2020dice,ustun2019actionable}} and on microeconomic cost theory. It translates adverse risk scores into budget-feasible interventional action plans. To counterfactual search it adds explicit \emph{{causal graph constraints}} (excluding non-causal bureau inquiry and banking-app overdraft alert counts while propagating upstream cash-flow actions through endogenous balance-sheet mediators) alongside \emph{{borrower effort elasticity}} (shared household budget setup costs and rising marginal effort) and \emph{{counterfactual support diagnostics}} \citep{{king2006dangers,vanderlaan2007super}}. This executed user guide presents the mathematical specification and \texttt{{capre}} Python API across two synthetic credit-underwriting studies.
 \end{{abstract}}
 
 \section{{Installation and Package Architecture}}
 
-\texttt{{capre}} requires Python $\ge 3.10$ with \texttt{{numpy}}, \texttt{{pandas}}, and \texttt{{scikit-learn}}, and exposes six primary abstractions:
+\texttt{{capre}} requires Python $\ge 3.10$ with \texttt{{numpy}}, \texttt{{pandas}}, and \texttt{{scikit-learn}}, and exposes five main components:
 \begin{{itemize}}
-  \item \texttt{{DAGSpec}}: Directed causal graph parser supporting \texttt{{dagitty}} import alongside partial-knowledge role tiers (\texttt{{DAGSpec.from\_tiers}}), ancestor identification $\mathrm{{Anc}}_G(Y)$, non-ancestor exclusion $\mathcal{{D}}_G$, and latent-confounding flags $\mathrm{{Anc}}_G^{{\mathrm{{conf}}}}(Y)$.
+  \item \texttt{{DAGSpec}}: Directed causal graph parser supporting \texttt{{dagitty}} strings (\nolinkurl{{DAGSpec.from_dagitty}}) and partial-knowledge role tiers (\nolinkurl{{DAGSpec.from_tiers}}), ancestor identification $\mathrm{{Anc}}_G(Y)$, non-ancestor exclusion $\mathcal{{D}}_G$, and confounding checks $\mathrm{{Anc}}_G^{{\mathrm{{conf}}}}(Y)$ that flag a cause when no observed adjustment set identifies its total effect \citep{{vanderzander2019separators}}.
   \item \texttt{{LeverSpec}} and \texttt{{PriceTable}}: Microeconomic disutility specification encoding shared household workflow setup costs $\kappa_d$, directional marginal slopes $(c_j^+, c_j^-)$, convexity exponents $\gamma_j \ge 1$, and effort-isometric coordinate warping $z = \Psi_x(x')$.
-  \item \texttt{{LinearStructuralModel}}: Unit-level Abduct-Act-Predict structural equation fitter (\texttt{{method="ridge"}} or \texttt{{"spline"}}) preserving factual residuals across topological interventions.
-  \item \texttt{{CapreSuperLearner}} and \texttt{{MahalanobisOverlapIndex}}: Cross-validated multi-family risk ensemble with inter-learner dispersion $\sigma_{{\mathrm{{MD}}}}(x')$ and Gaussian-kernel Kish Effective Sample Size $\mathrm{{ESS}}(x')$.
-  \item \texttt{{CapreExplainer}}: Unified solver supporting \texttt{{flat\_unpriced}}, \texttt{{flat\_priced}}, \texttt{{flat\_locked\_priced}}, and \texttt{{causal\_priced}} (\texttt{{CAPRE}}) regimes, returning JSON-serializable recourse portfolios.
+  \item \texttt{{LinearStructuralModel}}: Unit-level Abduct-Act-Predict structural equation fitter (\texttt{{"ridge"}} or \texttt{{"spline"}}) preserving individual residuals across topological interventions.
+  \item \texttt{{CapreSuperLearner}} and \texttt{{MahalanobisOverlapIndex}}: Cross-validated multi-family risk ensemble with inter-learner disagreement $\sigma_{{\mathrm{{MD}}}}(x')$ and Gaussian-kernel Kish Effective Sample Size $\mathrm{{ESS}}(x')$.
+  \item \texttt{{CapreExplainer}}: Counterfactual solver returning JSON-serializable \texttt{{RecourseResult}} portfolios. Only a predictor and training data are required; \nolinkurl{{price_table}}, \texttt{{dag}}, and \texttt{{scm}} are optional, and \texttt{{mode="auto"}} selects among \nolinkurl{{flat_unpriced}}, \nolinkurl{{flat_priced}}, \nolinkurl{{flat_locked_priced}}, \nolinkurl{{causal_unpriced}}, and \nolinkurl{{causal_priced}} (\texttt{{CAPRE}}) from the inputs supplied.
 \end{{itemize}}
 
 \section{{Study 1: Causal Ancestor Gating and Effort-Isometric Warping}}
 
-On the built-in two-pathway credit-default generator \texttt{{make\_credit\_default\_demo(n=2000, seed=42)}} ($1{{,}}500$ training applicants, $500$ held-out test applicants around a $9\%$ default rate; out-of-bag Youden lending cutoff $\tau^* = {tau_rf:.3f}$, monthly effort budget $B = 5.0$), \texttt{{DAGSpec}} partitions observed bureau and linked bank-account features into:
+On the synthetic two-pathway credit-default cohort generated by \nolinkurl{{make_credit_default_demo}} ($n = 2{{,}}000$ loan applications: $1{{,}}500$ training and $500$ held-out test around a $9\%$ default rate; out-of-bag Youden lending cutoff $\tau^* = {tau_rf:.3f}$, monthly effort budget $B = 5.0$), \texttt{{DAGSpec}} partitions observed bureau and linked bank-account features into:
 \begin{{itemize}}
   \item \textbf{{Observed causal ancestors ($\mathrm{{Anc}}_G(Y)$):}} {anc_list}.
-  \item \textbf{{Excluded inquiry and overdraft-alert proxies ($\mathcal{{D}}_G$):}} {non_anc_list}.
-  \item \textbf{{Confounded ancestors ($\mathrm{{Anc}}_G^{{\mathrm{{conf}}}}(Y)$):}} {conf_list}.
+  \item \textbf{{Excluded recording counts ($\mathcal{{D}}_G$):}} {non_anc_list}.
+  \item \textbf{{Confounded ancestors ($\mathrm{{Anc}}_G^{{\mathrm{{conf}}}}(Y)$):}} {conf_list} (observed causes for which no adjustment is possible).
 \end{{itemize}}
 
-\texttt{{capre}} never requires a complete pairwise underwriting DAG (avoiding circularity when fine-grained balance-sheet wiring is unknown). Calling \texttt{{DAGSpec.from\_tiers(outcome="loan\_default", sinks=["hard\_inquiries\_12m", "overdraft\_alerts\_12m"], baseline=["credit\_history\_years"], levers=[...], mediators=["revolving\_util\_pct", "cushion\_months"])}} encodes either sink-only exclusions (knowing solely that inquiry and overdraft-alert tallies lie downstream of cash-flow distress, with zero causal path to default by construction) or coarse block tiers; by Frisch-Waugh-Lovell projection, linear Abduct-Act-Predict propagation of lever interventions $\mathrm{{do}}(A = a')$ on an edge-free mediator tier yields identically the same finite-sample counterfactual mediator state as any internal cascade $M_1 \to M_2$.
+\texttt{{capre}} does not require a complete pairwise underwriting DAG, avoiding circularity when fine-grained balance-sheet wiring is unknown. Calling \nolinkurl{{DAGSpec.from_tiers}} encodes either sink-only exclusions (knowing solely that inquiry and overdraft-alert counts lie downstream of cash-flow distress) or coarse block tiers; by Frisch-Waugh-Lovell projection, linear Abduct-Act-Predict propagation of lever interventions $\mathrm{{do}}(A = a')$ on an edge-free mediator tier yields the same finite-sample counterfactual mediator state as any internal cascade $M_1 \to M_2$:
+
+\begin{{lstlisting}}[style=pycapre]
+from capre import DAGSpec
+
+dag_partial = DAGSpec.from_tiers(
+    outcome="loan_default",
+    sinks=["hard_inquiries_12m", "overdraft_alerts_12m"],
+    baseline=["credit_history_years"],
+    levers=["auto_paydown_usd", "savings_transfer_usd", "extra_work_hours"],
+    mediators=["revolving_util_pct", "cushion_months"],
+    latent_severity=True,
+)
+\end{{lstlisting}}
+
+Fitting a full-file predictor $\hat{{f}}_{{\mathrm{{full}}}}$ on all eight columns and an ancestor predictor $\hat{{f}}_{{\mathrm{{Anc}}}}$ on the six observed causes isolates the effect of effort pricing, graph gating, and structural propagation:
 
 \begin{{lstlisting}}[style=pycapre]
 from sklearn.ensemble import RandomForestClassifier
@@ -292,33 +328,45 @@ from capre import CapreExplainer, LinearStructuralModel, make_credit_default_dem
 demo = make_credit_default_demo(n=2000, gamma_u=1.0, seed=42)
 train_df, test_df = demo.df.iloc[:1500], demo.df.iloc[1500:]
 
-rf_full = RandomForestClassifier(n_estimators=200, min_samples_leaf=12, random_state=42).fit(
+rf_kw = dict(n_estimators=200, min_samples_leaf=12, random_state=42)
+rf_full = RandomForestClassifier(**rf_kw).fit(
     train_df[list(demo.feature_columns)], train_df[demo.outcome]
 )
-rf_anc = RandomForestClassifier(n_estimators=200, min_samples_leaf=12, random_state=42).fit(
+rf_anc = RandomForestClassifier(**rf_kw).fit(
     train_df[list(demo.ancestor_columns)], train_df[demo.outcome]
 )
-scm = LinearStructuralModel(demo.dag, outcome=demo.outcome, method="ridge").fit(train_df)
+scm = LinearStructuralModel(demo.dag, outcome=demo.outcome, method="ridge").fit(
+    train_df
+)
 
 explainer = CapreExplainer(
-    predict_proba_fn=lambda X: rf_full.predict_proba(X[list(demo.feature_columns)])[:, 1],
-    causal_predict_proba_fn=lambda X: rf_anc.predict_proba(X[list(demo.ancestor_columns)])[:, 1],
-    train_df=train_df, feature_columns=demo.feature_columns,
-    outcome=demo.outcome, price_table=demo.price_table, dag=demo.dag, scm=scm,
+    predict_proba_fn=lambda X: (
+        rf_full.predict_proba(X[list(demo.feature_columns)])[:, 1]
+    ),
+    causal_predict_proba_fn=lambda X: (
+        rf_anc.predict_proba(X[list(demo.ancestor_columns)])[:, 1]
+    ),
+    train_df=train_df,
+    feature_columns=demo.feature_columns,
+    outcome=demo.outcome,
+    price_table=demo.price_table,
+    dag=demo.dag,
+    scm=scm,
 )
 applicant = test_df.iloc[{chosen_idx}]
-res = explainer.explain(applicant, threshold={tau_rf:.3f}, budget=5.0, mode="causal_priced")
+res = explainer.explain(applicant, threshold={tau_rf:.3f}, budget=5.0)  # mode="auto"
 \end{{lstlisting}}
 
-Table~\ref{{tab:py_modes}} compares all four solver regimes on a flagged held-out credit applicant (\texttt{{test\_df.iloc[{chosen_idx}]}}: \texttt{{auto\_paydown\_usd}} $= {applicant['auto_paydown_usd']:.0f}$, \texttt{{savings\_transfer\_usd}} $= {applicant['savings_transfer_usd']:.0f}$, \texttt{{revolving\_util\_pct}} $= {applicant['revolving_util_pct']:.1f}\%$, \texttt{{hard\_inquiries\_12m}} $= {int(applicant['hard_inquiries_12m'])}$, \texttt{{overdraft\_alerts\_12m}} $= {int(applicant['overdraft_alerts_12m'])}$). {fp_sentence} \citep{{miller2020strategic,karimi2021recourse}}, whereas \texttt{{causal\_priced}} eliminates proxy shortcuts and restores mediated household budget leverage ($\mathrm{{ICER}} = {top_capre.icer:.2f}$ effort units per default-probability point, overlap $\mathrm{{ESS}} = {top_capre.overlap_ess:.1f}$ comparable applicants).
+Table~\ref{{tab:py_modes}} compares four solver regimes on held-out applicant {chosen_idx} (observed \nolinkurl{{auto_paydown_usd}} $= {applicant['auto_paydown_usd']:.0f}$ USD, \nolinkurl{{savings_transfer_usd}} $= {applicant['savings_transfer_usd']:.0f}$ USD, \nolinkurl{{revolving_util_pct}} $= {applicant['revolving_util_pct']:.1f}\%$, \nolinkurl{{hard_inquiries_12m}} $= {int(applicant['hard_inquiries_12m'])}$, and \nolinkurl{{overdraft_alerts_12m}} $= {int(applicant['overdraft_alerts_12m'])}$). {fp_sentence} \citep{{miller2020strategic,karimi2021recourse}}. Full \nolinkurl{{causal_priced}} (\texttt{{CAPRE}}) excludes recording counts and propagates upstream principal paydown through balance-sheet mediators ($\mathrm{{ICER}} = {top_capre.icer:.2f}$ effort units per default-probability point, overlap $\mathrm{{ESS}} = {top_capre.overlap_ess:.1f}$ comparable applicants).
 
-\begin{{table}}[ht]
+\begin{{table}}[!ht]
 \centering
-\small
-\caption{{Four solver regimes evaluated in Python on held-out credit applicant {chosen_idx} ($\tau^* = {tau_rf:.3f}$, $B = 5.0$; \texttt{{flat\_unpriced}} reports standardized $L_1$ distance).}}
+\footnotesize
+\setlength{{\tabcolsep}}{{4.5pt}}
+\caption{{Four solver regimes evaluated in Python on held-out credit applicant {chosen_idx} ($\tau^* = {tau_rf:.3f}$, $B = 5.0$; the plain search \nolinkurl{{flat_unpriced}} reports standardized $L_1$ distance).}}
 \label{{tab:py_modes}}
 \vspace{{4pt}}
-\begin{{tabular}}{{llrrrp{{0.36\textwidth}}}}
+\begin{{tabular}}{{llrrr>{{\raggedright\arraybackslash}}p{{0.31\textwidth}}}}
 \toprule
 Solver mode & Predictor & Before & After & Effort $C$ & Top candidate action \\
 \midrule
@@ -327,13 +375,13 @@ Solver mode & Predictor & Before & After & Effort $C$ & Top candidate action \\
 \end{{tabular}}
 \end{{table}}
 
-Within each shared household domain $d$ with initiation cost $\kappa_d$ (where co-configured domain levers such as \texttt{{auto\_paydown\_usd}} and \texttt{{savings\_transfer\_usd}} share $\kappa_{{\mathrm{{budget}}}} = 0.45$ with no extra per-lever setup), \texttt{{PriceTable.elastic\_warp\_vector()}} maps candidate shifts into effort-isometric coordinates
+Within each shared household domain $d$ with initiation cost $\kappa_d$ (where co-configured domain levers such as \nolinkurl{{auto_paydown_usd}} and \nolinkurl{{savings_transfer_usd}} share $\kappa_{{\mathrm{{budget}}}} = 0.45$ with no extra per-lever setup), \nolinkurl{{PriceTable.elastic_warp_vector}} maps candidate shifts into effort-isometric coordinates
 \begin{{equation}}
   z_j \;=\; \operatorname{{sign}}(x'_j - x_j)\sqrt{{c_j^{{\pm}}\!\left(\frac{{|x'_j - x_j|}}{{\sigma_j}}\right)^{{\gamma_j}}}},
   \qquad
   \kappa_d + \|z\|_2^2 \;=\; C(x \to x'_S) \;\le\; B,
 \end{{equation}}
-stretching high-elasticity directions outward into an equal-effort \emph{{isochrone}} ball \citep{{tobler1993hiking}}, while \texttt{{CapreExplainer}} returns the cheapest passing plan from each combination of effort domains.
+stretching high-elasticity directions outward into an equal-effort \emph{{isochrone}} ball \citep{{tobler1993hiking}}, while \texttt{{CapreExplainer}} returns the cheapest passing plan from each combination of effort domains and lever sets.
 
 \section{{Study 2: Addressing Model Dependence with \texttt{{CapreSuperLearner}}}}
 
@@ -343,29 +391,42 @@ To guard against single-learner extrapolation outside historical underwriting su
 from capre import CapreExplainer, CapreSuperLearner, LinearStructuralModel
 
 sl_anc = CapreSuperLearner(
-    feature_columns=demo.ancestor_columns, cv_folds=5,
+    feature_columns=demo.ancestor_columns,
+    cv_folds=5,
     monotonic_cst={{
-        "auto_paydown_usd": -1, "savings_transfer_usd": -1,
-        "extra_work_hours": -1, "revolving_util_pct": 1, "cushion_months": -1,
+        "auto_paydown_usd": -1,
+        "savings_transfer_usd": -1,
+        "extra_work_hours": -1,
+        "revolving_util_pct": 1,
+        "cushion_months": -1,
     }},
     seed=2026,
 ).fit(train_df, train_df[demo.outcome])
 
-scm_spline = LinearStructuralModel(demo.dag, outcome=demo.outcome, method="spline").fit(train_df)
+scm_spline = LinearStructuralModel(
+    demo.dag, outcome=demo.outcome, method="spline"
+).fit(train_df)
 explainer = CapreExplainer.from_superlearner(
-    causal_superlearner=sl_anc, train_df=train_df,
-    feature_columns=demo.feature_columns, outcome=demo.outcome,
-    price_table=demo.price_table, dag=demo.dag, scm=scm_spline,
+    causal_superlearner=sl_anc,
+    train_df=train_df,
+    feature_columns=demo.feature_columns,
+    outcome=demo.outcome,
+    price_table=demo.price_table,
+    dag=demo.dag,
+    scm=scm_spline,
 )
 res = explainer.explain(
-    applicant, threshold=sl_anc.oof_youden_threshold(),
-    budget=5.0, lambda_md=0.5, min_overlap_ess=15.0,
+    applicant,
+    threshold=sl_anc.oof_youden_threshold(),
+    budget=5.0,
+    lambda_md=0.5,
+    min_overlap_ess=15.0,
 )
 \end{{lstlisting}}
 
-Table~\ref{{tab:py_sl}} reports the 5-fold cross-validated weights and held-out dispersion audit across ${n_flagged}$ flagged test applications ($\tau^* = {tau_sl:.3f}$), and Figure~\ref{{fig:py_ray}} plots the four learner trajectories along the leading \texttt{{CAPRE}} repayment ray. Across the ${n_flagged}$ flagged applications (${len(unp_md)}/{n_flagged}$ flipped under \texttt{{flat\_unpriced}}, ${len(cap_md)}/{n_flagged}$ under conservative \texttt{{CAPRE}}), mean inter-learner standard deviation $\sigma_{{\mathrm{{MD}}}}$ is ${float(np.mean(unp_md)):.4f}$ under the plain search and ${float(np.mean(cap_md)):.4f}$ under conservative \texttt{{CAPRE}}, and median six-ancestor local support is $\mathrm{{ESS}} = {float(np.median(unp_ess)):.1f}$ and ${float(np.median(cap_ess)):.1f}$ comparable training applicants \citep{{kish1965survey}}.
+Table~\ref{{tab:py_sl}} reports the 5-fold cross-validated weights and held-out disagreement audit across ${n_flagged}$ flagged test applications ($\tau^* = {tau_sl:.3f}$), and Figure~\ref{{fig:py_ray}} plots the four learner trajectories along the leading \texttt{{CAPRE}} repayment ray. Across the ${n_flagged}$ flagged applications (${len(unp_md)}/{n_flagged}$ flipped under the plain search \nolinkurl{{flat_unpriced}}, ${len(cap_md)}/{n_flagged}$ under conservative \texttt{{CAPRE}}), mean inter-learner standard deviation $\sigma_{{\mathrm{{MD}}}}$ is ${float(np.mean(unp_md)):.4f}$ under the plain search and ${float(np.mean(cap_md)):.4f}$ under conservative \texttt{{CAPRE}}, and median six-ancestor local support is $\mathrm{{ESS}} = {float(np.median(unp_ess)):.1f}$ and ${float(np.median(cap_ess)):.1f}$ comparable training applicants \citep{{kish1965survey}}.
 
-\begin{{table}}[ht]
+\begin{{table}}[!ht]
 \centering
 \small
 \caption{{Five-fold cross-validated \texttt{{CapreSuperLearner}} weights on the six credit ancestors ($n = 1{{,}}500$ training applicants).}}
@@ -382,12 +443,12 @@ Candidate learner family & Simplex weight $w_k$ & Out-of-fold log-loss \\
 \end{{tabular}}
 \end{{table}}
 
-\begin{{figure}}[ht]
+\begin{{figure}}[!ht]
 \centering
 \begin{{tikzpicture}}
 \begin{{axis}}[
   width=0.84\textwidth,
-  height=6.2cm,
+  height=5.2cm,
   xlabel={{Step along causal repayment bundle (\% from observed file to proposed target)}},
   ylabel={{Predicted 12-month default probability}},
   xmin=0, xmax=100,
@@ -422,11 +483,13 @@ Candidate learner family & Simplex weight $w_k$ & Out-of-fold log-loss \\
 \addlegendentry{{Lending cutoff ($\tau^* = {tau_sl:.3f}$)}}
 \end{{axis}}
 \end{{tikzpicture}}
-\caption{{Predicted 12-month default probability across all four \texttt{{CapreSuperLearner}} functional families along the spline-propagated causal repayment bundle in Python, illustrating inter-learner agreement inside historical underwriting support ($\mathrm{{ESS}} = {q_opt.overlap_ess:.1f}$ comparable applicants).}}
+\caption{{Predicted 12-month default probability across all four \texttt{{CapreSuperLearner}} functional families along the spline-propagated causal repayment bundle in Python, showing inter-learner agreement inside historical underwriting support ($\mathrm{{ESS}} = {q_opt.overlap_ess:.1f}$ comparable applicants).}}
 \label{{fig:py_ray}}
 \end{{figure}}
 
-\begin{{thebibliography}}{{9}}
+\FloatBarrier
+\begin{{thebibliography}}{{99}}
+\small\setlength{{\itemsep}}{{2pt}}
 \bibitem[Karimi et~al.(2021)]{{karimi2021recourse}}
 Karimi, A.-H., Sch{{\"o}}lkopf, B., and Valera, I. (2021).
 Algorithmic recourse: from counterfactual explanations to interventions.
@@ -466,6 +529,11 @@ In \emph{{Proceedings of ACM FAT*}}, pages 10--19.
 van~der Laan, M.~J., Polley, E.~C., and Hubbard, A.~E. (2007).
 Super learner.
 \emph{{Statistical Applications in Genetics and Molecular Biology}}, 6(1):Article 25.
+
+\bibitem[van~der Zander et~al.(2019)]{{vanderzander2019separators}}
+van~der Zander, B., Li{{\'s}}kiewicz, M., and Textor, J. (2019).
+Separators and adjustment sets in causal graphs: complete criteria and an algorithmic framework.
+\emph{{Artificial Intelligence}}, 270:1--40.
 \end{{thebibliography}}
 
 \end{{document}}
@@ -474,9 +542,11 @@ Super learner.
     tex_path = HERE / "capre-python-guide.tex"
     tex_path.write_text(tex, encoding="utf-8")
 
-    for _ in range(2):
+    pdflatex = find_pdflatex()
+    log_path = HERE / "capre-python-guide.log"
+    for pass_idx in range(3):
         res = subprocess.run(
-            ["pdflatex", "-interaction=nonstopmode", tex_path.name],
+            [pdflatex, "-interaction=nonstopmode", tex_path.name],
             cwd=str(HERE),
             capture_output=True,
             text=True,
@@ -484,6 +554,19 @@ Super learner.
         if res.returncode != 0:
             print(res.stdout[-2500:])
             raise RuntimeError("pdflatex failed on capre-python-guide.tex")
+        log_text = log_path.read_text(encoding="utf-8", errors="replace")
+        if pass_idx >= 1 and not re.search(r"Rerun to get", log_text, re.IGNORECASE):
+            break
+    bad_pattern = re.compile(
+        r"Overfull \\[hv]box|Underfull \\[hv]box|undefined (?:references|citations)|"
+        r"(?:Citation|Reference) .+ undefined|Rerun to get",
+        re.IGNORECASE,
+    )
+    bad_lines = [ln for ln in log_text.splitlines() if bad_pattern.search(ln)]
+    if bad_lines:
+        raise RuntimeError(
+            "LaTeX typesetting warnings in capre-python-guide.log:\n  " + "\n  ".join(bad_lines)
+        )
 
     for ext in (".aux", ".log", ".out"):
         aux = HERE / f"capre-python-guide{ext}"
@@ -491,7 +574,7 @@ Super learner.
             aux.unlink()
 
     pdf_path = HERE / "capre-python-guide.pdf"
-    print(f"Compiled {pdf_path} ({pdf_path.stat().st_size // 1024} KB)")
+    print(f"Compiled {pdf_path} ({pdf_path.stat().st_size // 1024} KB) with zero typesetting warnings.")
 
     # Mirror into docs/vignettes/ for GitHub Pages & PyPI Documentation link
     docs_vig = HERE.parents[1] / "docs" / "vignettes"

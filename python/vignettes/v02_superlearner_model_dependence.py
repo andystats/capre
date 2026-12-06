@@ -63,7 +63,7 @@ def main() -> None:
     )
 
     # Compare model-dependence dispersion across 40 flagged test applicants:
-    # (a) Unconstrained off-manifold shortcut vs (b) CAPRE conservative SuperLearner plan
+    # (a) Plain search (flat_unpriced) vs (b) CAPRE conservative SuperLearner plan
     p_test = sl_anc.predict_risk(test_df)
     flagged = test_df.loc[p_test > tau + 0.08].iloc[:40].reset_index(drop=True)
     ov_anc = MahalanobisOverlapIndex(demo.ancestor_columns).fit(train_df)

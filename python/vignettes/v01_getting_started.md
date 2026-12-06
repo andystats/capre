@@ -1,17 +1,21 @@
 # Vignette 1: Getting Started with `capre` (Causal Price-Elastic Recourse)
 
-This vignette walks through a cash-flow credit underwriting (`loan_default`, ~9% cohort default rate) study using `make_credit_default_demo()`, separating **structural causal validity** from **borrower effort disutility**.
+This vignette walks through a synthetic cash-flow credit underwriting (`loan_default`, ~9% sample default rate) study using `make_credit_default_demo()`, separating **causal graph constraints** from **borrower effort disutility**.
 
-## 1. DAG Ancestor Gating vs. Bureau Inquiry and Overdraft Alert Proxies
+Only a predictor and training data are required by `CapreExplainer`. Supplying `dag`, `price_table`, or both lets `explain(mode="auto")` choose among `flat_unpriced` (plain search), `flat_priced`, `causal_unpriced`, and `causal_priced` (`CAPRE`), with `flat_locked_priced` available to isolate mediator locking without propagation.
+
+## 1. DAG Ancestor Gating vs. Silencing the Alarm
 
 - **Outcome:** `loan_default` (OOB Youden lending cutoff $`\tau^* = 0.139`$, monthly effort budget $`B = 5.0`$)
 - **Causal ancestors ($`\mathrm{Anc}_G(Y)`$):** `auto_paydown_usd, credit_history_years, cushion_months, extra_work_hours, revolving_util_pct, savings_transfer_usd`
-- **Excluded non-ancestor proxies ($`\mathcal{D}_G`$):** `hard_inquiries_12m, overdraft_alerts_12m`
-- **Flagged confounded ancestors ($`\mathrm{Anc}_G^{\mathrm{conf}}(Y)`$):** `cushion_months, revolving_util_pct`
+- **Excluded recording counts ($`\mathcal{D}_G`$):** `hard_inquiries_12m, overdraft_alerts_12m`
+- **Confounded ancestors ($`\mathrm{Anc}_G^{\mathrm{conf}}(Y)`$, no adjustment possible):** `cushion_months, revolving_util_pct`
+
+In the synthetic generator, bureau inquiry and overdraft-alert counts lie downstream of latent cash-flow distress and have zero causal effect on default by construction. Pricing actions without a causal graph (`flat_priced`) lowers the default risk score by *silencing the alarm* (muting those recording counts) while leaving true default risk unchanged.
 
 ## 2. Single-Applicant Four-Mode Comparison
 
-Factual applicant profile (`test_df.iloc[17]`): `auto_paydown_usd = 173` USD, `savings_transfer_usd = 275` USD, `extra_work_hours = 3`, `revolving_util_pct = 75.1%`, `cushion_months = 0.98`, `hard_inquiries_12m = 11`, `overdraft_alerts_12m = 10`.
+Observed applicant profile (`test_df.iloc[17]`): `auto_paydown_usd = 173` USD, `savings_transfer_usd = 275` USD, `extra_work_hours = 3`, `revolving_util_pct = 75.1%`, `cushion_months = 0.98`, `hard_inquiries_12m = 11`, `overdraft_alerts_12m = 10`.
 
 | Solver Mode | Risk Before | Risk After | Effort Cost (`L1` if unpriced) | ICER | Overlap ESS | Top Recommended Action |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
@@ -22,7 +26,7 @@ Factual applicant profile (`test_df.iloc[17]`): `auto_paydown_usd = 173` USD, `s
 
 ## 3. Effort-Isometric Coordinate Warp ($`z = \Psi_x(x')`$)
 
-In `CAPRE`'s warped space, non-ancestor inquiry and overdraft-alert counts map identically to `0.0`, locked underwriting ratios (`revolving_util_pct`, `cushion_months`) stretch to `+/-inf` if directly overwritten, and household `budget` levers map onto an isotropic Euclidean ball satisfying $`\kappa_d + \|z\|_2^2 = C(x \to x'_S)`$:
+In `CAPRE`'s warped space, excluded inquiry and overdraft-alert recording counts map to `0.0`, locked underwriting ratios (`revolving_util_pct`, `cushion_months`) map to `+/-inf` if directly overwritten, and household `budget` levers map onto a Euclidean ball satisfying $`\kappa_d + \|z\|_2^2 = C(x \to x'_S)`$:
 
 ```python
 z_active = {'auto_paydown_usd': 0.9553}
