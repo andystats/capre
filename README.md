@@ -28,8 +28,9 @@ This repository houses the formal mathematical arguments (with Lean 4 mechanizat
 
 ## Roadmap
 
-- **`v0.3.0` (Current release: live on PyPI, under initial review at CRAN):** Point-in-time causal ancestor and partial-tier gating (`DAGSpec.from_tiers` / `capre_dag_from_tiers`), directional convex and shared-domain effort pricing, additive ridge and natural-spline structural propagation, Interventional Causal Shapley lever ranking, `SuperLearner` disagreement bounds, and Mahalanobis Kish `ESS` support diagnostics.
-- **`v0.4.0` (In development on `main` as `0.3.0.9000` in R and `0.4.0.dev0` in Python):**
+- **`v0.3.0` (Initial release: published on PyPI, under initial review at CRAN):** Point-in-time causal ancestor and partial-tier gating (`DAGSpec.from_tiers` / `capre_dag_from_tiers`), directional convex and shared-domain effort pricing, additive ridge and natural-spline structural propagation, Interventional Causal Shapley lever ranking, `SuperLearner` disagreement bounds, and Mahalanobis Kish `ESS` support diagnostics.
+- **`v0.4.0` (`0.4.0` in Python; in development on `main` as `0.3.0.9000` in R):**
+  - Optional `price_table`, `dag`, and `scm` inputs on `CapreExplainer` / `capre_explain()` with `mode="auto"` and `causal_unpriced`, plus adjustment-criterion confounding checks in `DAGSpec.confounded_ancestors()` / `capre_confounded_ancestors()`,
   - Matched R and Python credit-default generator (`capre_credit_demo_data()` and `make_credit_default_demo()`) powering the interactive visual primer, vignettes, and classroom kit alongside `capre_icu_demo_data()` / `make_icu_hapri_demo()`,
   - Native labeled causal recourse graph plotting and `dagitty` / `ggdag` export (`plot(dag, ...)`, `capre_plot_dag()`, `capre_dag_layout()`, and `capre_to_dagitty()`),
   - Compact console `print()` methods for causal graphs, price tables, fitted structural models, ensembles and search results, and a `predict()` method for the ensemble,

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "capre"
-version = "0.4.0.dev0"
+version = "0.4.0"
 description = "CAPRE: Causal Price-Elastic Recourse via DAG gating, SuperLearner stacking, SCM propagation, and effort-warped surfaces"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -18,21 +18,18 @@ keywords = [
   "counterfactual-explanations",
   "algorithmic-recourse",
   "superlearner",
-  "directed-acyclic-graphs",
-  "clinical-decision-support"
+  "directed-acyclic-graphs"
 ]
 classifiers = [
   "Development Status :: 4 - Beta",
   "Intended Audience :: Science/Research",
-  "Intended Audience :: Healthcare Industry",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
-  "Topic :: Scientific/Engineering :: Artificial Intelligence",
-  "Topic :: Scientific/Engineering :: Medical Science Apps."
+  "Topic :: Scientific/Engineering :: Artificial Intelligence"
 ]
 dependencies = [
   "numpy>=1.24",
