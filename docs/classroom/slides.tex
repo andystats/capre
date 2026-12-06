@@ -62,7 +62,7 @@ Follow the arrows out of the app and bureau counts.
 \note{No arrow leaves the alert or inquiry counts in this simulator. Note that in field trials automatic overdraft SMS alerts reduced overdraft charges by about a quarter, so real alerts are not inert.}
 \end{frame}
 
-\begin{frame}{The Recording-Shortcut Goodhart Trap}
+\begin{frame}{Silencing the alarm: the Goodhart trap}
 \bodytext
 Frequent overdraft alerts track acute cash-flow strain. Muting those counts to
 resemble a liquid household can push a default risk score below 0.18.
@@ -73,7 +73,7 @@ The unit-level contrast holds latent distress and financial balances fixed.
  = P(Y=1\mid u,e).
 \]
 \quiet{Here \(u,e\) hold the applicant's latent distress and structural disturbances fixed.}
-\note{Ask what mechanism would have to enter the graph for an overdraft alert itself to lower default, such as timely borrower transfers before a fee posts.}
+\note{Ask what mechanism would have to enter the graph for an overdraft alert itself to lower default, such as timely borrower transfers before a fee posts. The cobra story is a quick parallel: a bounty on dead cobras is said to have led people to breed them. Its historical record is thin, so present it as a story.}
 \end{frame}
 
 \begin{frame}{Terms for today}
@@ -81,7 +81,7 @@ The unit-level contrast holds latent distress and financial balances fixed.
 \begin{tabularx}{\linewidth}{@{}l@{\hspace{.35in}}Y@{}}
 \toprule
 \textcolor{teal}{\textbf{Goodhart's law}} & When a measure becomes a target, it ceases to be a good measure.\\
-\textcolor{teal}{\textbf{Recording-shortcut trap}} & A search lowers the score by editing a recorded count with no arrow path to the outcome.\\
+\textcolor{teal}{\textbf{Silencing the alarm}} & A search lowers the score by editing a recorded count with no arrow path to the outcome.\\
 \textcolor{teal}{\textbf{Classifier flip}} & The fitted score crosses the cutoff.\\
 \textcolor{teal}{\textbf{Recourse}} & The applicant's risk under intervention crosses it, at a cost inside the budget.\\
 \textcolor{teal}{\textbf{Ancestor}} & A feature with a path of arrows into the outcome. Only ancestors can be levers.\\ \bottomrule

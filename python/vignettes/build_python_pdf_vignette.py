@@ -37,7 +37,7 @@ def tex_escape(text: str) -> str:
 
 def main() -> None:
     # ------------------------------------------------------------------
-    # Part 1: Four-mode recording-shortcut ablation & effort-isometric warp
+    # Part 1: Four-mode silenced-alarm ablation & effort-isometric warp
     # ------------------------------------------------------------------
     demo = make_credit_default_demo(n=2000, gamma_u=1.0, seed=42)
     train_df = demo.df.iloc[:1500].reset_index(drop=True)

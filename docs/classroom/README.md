@@ -11,7 +11,7 @@ The session runs in this order: the flagged applicant, overdraft-alert and inqui
 ## Key terms
 
 - **Goodhart's law.** When a measure becomes a target, it ceases to be a good measure.
-- **Recording-Shortcut Goodhart Trap.** A search lowers a fitted score by editing a recorded count that has no directed path to the outcome. The score falls and the risk under intervention does not.
+- **Silencing the alarm (the Goodhart trap).** A search lowers a fitted score by editing a recorded count that has no directed path to the outcome, such as muting overdraft alerts. The score falls and the risk under intervention does not. The cobra story is the familiar parallel: a bounty on dead cobras is said to have led people to breed them.
 - **Classifier flip.** The fitted score crosses the cutoff.
 - **Recourse.** The applicant's risk under intervention crosses the cutoff at a cost inside the budget.
 - **Ancestor.** A feature with a directed path into the outcome. The causal modes allow only ancestors as levers.

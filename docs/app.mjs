@@ -201,7 +201,7 @@ function initWardTable(data) {
             : "?";
 
           if (m.used_proxy) {
-            tdFinding.innerHTML = `<span class="tag-trap">Recording shortcut</span>`;
+            tdFinding.innerHTML = `<span class="tag-trap">Silenced alarm</span>`;
           } else if (m.used_locked) {
             tdFinding.innerHTML = `<span class="tag-trap">Rewrote balance sheet</span>`;
           } else if (!showTruth) {

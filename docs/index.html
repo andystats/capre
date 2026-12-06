@@ -60,7 +60,7 @@
             Maya counsels small-business applicants whose loan files are flagged by a 12-month default risk model. When she asks an explanation tool what small file change would move her flagged applicant below the cutoff, it suggests cutting banking-app overdraft alerts and inquiry counts.
           </p>
           <p>
-            Follow that single application (File 04) from a misleading recording shortcut to a monthly repayment plan she can defend. Every record and causal relationship here is synthetic, with known truth underneath so each method can be tested directly.
+            Follow that single application (File 04) from a silenced alarm to a monthly repayment plan she can defend. Every record and causal relationship here is synthetic, with known truth underneath so each method can be tested directly.
           </p>
         </div>
       </div>
@@ -82,7 +82,7 @@
 
     <!-- Quiet Non-Jumping 5-Part Story Map -->
     <ol class="chapter-nav" aria-label="Five parts of Maya's inquiry">
-      <li><span>00</span> The shortcut</li>
+      <li><span>00</span> Silencing the alarm</li>
       <li><span>01</span> The intuition</li>
       <li><span>02</span> Causes and effort</li>
       <li><span>03</span> Interactive lab</li>
@@ -92,13 +92,16 @@
     <!-- EDITABLE TEXT: PART 00 (THE SHORTCUT) -->
     <section class="reading-wide section" id="why-causal" aria-labelledby="part1-title">
       <div class="section-lead">
-        <p class="eyebrow">Part 00 · The shortcut</p>
+        <p class="eyebrow">Part 00 · Silencing the alarm</p>
         <h2 id="part1-title">What would happen to this borrower if monthly cash flow changed?</h2>
         <p id="question">
           That is Maya's underwriting question. A standard prediction model answers a different question: how often default followed similar credit files in the past.
         </p>
         <p id="comparison">
           Credit files blend household balance-sheet health with distress-driven banking activity. Strained borrowers accumulate credit-bureau inquiries while shopping for relief and trigger banking-app overdraft alerts; comfortable borrowers trigger few. When a search tool scans all file inputs for the easiest way to lower the score, cutting overdraft alerts and inquiries mimics financial calm on paper while <em>revolving utilization</em> and <em>liquid reserve</em> stay unchanged (in this synthetic model, alert and inquiry counts have zero causal path to default by construction).
+        </p>
+        <p id="goodhart">
+          Call this <em>silencing the alarm</em>. Alerts and inquiries are warnings of strain, and switching them off leaves the strain where it was, much as muting a smoke alarm leaves the fire burning. It is Goodhart's law at work: when a measure becomes a target, it ceases to be a good measure (Strathern, 1997, restating Goodhart, 1984). The best-known telling is the cobra story, in which a bounty paid for each dead cobra is said to have led people to breed cobras for the reward (Siebert, 2001). The historical record behind that story is thin. The pattern it describes is the one Maya's tool has found.
         </p>
       </div>
 
@@ -118,7 +121,7 @@
 
             <path d="M 294 116 C 350 116, 368 178, 412 178 L 788 178" fill="none" stroke="#a65736" stroke-width="2.2" stroke-dasharray="6,5"/>
             <circle cx="788" cy="178" r="6" fill="#a65736"/>
-            <text x="418" y="162" font-family="DM Sans, sans-serif" font-size="14" font-weight="600" fill="#a65736">Recording shortcut: mute overdraft alerts and inquiries</text>
+            <text x="418" y="162" font-family="DM Sans, sans-serif" font-size="14" font-weight="600" fill="#a65736">Silencing the alarm: mute overdraft alerts and inquiries</text>
             <text x="418" y="200" font-family="DM Sans, sans-serif" font-size="13" fill="#656c68">Mimics calm on paper · Lower score, unchanged true default risk</text>
           </svg>
         </div>
@@ -184,7 +187,7 @@
                   <tr>
                     <th scope="row">Cost-only</th>
                     <td>Lowest-effort feature changes on the full observational model without a causal diagram.</td>
-                    <td>Exploits inexpensive recording shortcuts such as muting overdraft alerts or freezing inquiries.</td>
+                    <td>Silences the alarm: picks inexpensive edits such as muting overdraft alerts or freezing inquiries.</td>
                   </tr>
                   <tr>
                     <th scope="row">Mediators fixed</th>
@@ -249,7 +252,7 @@
         <p class="eyebrow">Part 01 · The intuition</p>
         <h2 id="part0-title">Not all paths to the top are equal.</h2>
         <p>
-          Leaving out the recording shortcut does not finish the job. Changes that look the same size on paper can ask very different effort of a borrower.
+          Refusing to silence the alarm does not finish the job. Changes that look the same size on paper can ask very different effort of a borrower.
         </p>
         <p>
           To a climber, heading straight up the vertical wall (<strong>R<sub>2</sub></strong>) or traversing into an overhang (<strong>R<sub>1</sub></strong>) looks short on a flat map. Redrawing the map on an equal-effort scale shows the walkable gully, <strong>R<sub>3</sub></strong>.
@@ -327,7 +330,7 @@
             <div class="dag-legend" aria-label="Arrow key">
               <span><i class="dag-line dag-line-solid"></i>Directed causal path</span>
               <span><i class="dag-line dag-line-conf"></i>Shared cash-flow fragility (U)</span>
-              <span><i class="dag-line dag-line-proxy"></i>Recording shortcut (non-causal)</span>
+              <span><i class="dag-line dag-line-proxy"></i>Silenced alarm (non-causal)</span>
             </div>
           </div>
           <div class="dag-reading">
@@ -525,7 +528,7 @@
           <summary>Equations: borrower disutility and the equal-effort warp</summary>
           <div class="detail-body">
             <p>
-              To price monthly repayment adjustments without letting recording shortcuts compete, CAPRE restricts search to modifiable causal ancestors (assigning infinite cost to non-ancestors and calendar-locked traits) and evaluates effort across household action domains:
+              To price monthly repayment adjustments without letting alarm-silencing edits compete, CAPRE restricts search to modifiable causal ancestors (assigning infinite cost to non-ancestors and calendar-locked traits) and evaluates effort across household action domains:
             </p>
 
             <figure class="equation-card">
@@ -618,7 +621,7 @@
       <p class="eyebrow">Part 04 · What can she say?</p>
       <h2 id="part4-title">What can she now say?</h2>
       <p>
-        Maya can offer the applicant behind File 04 monthly principal-paydown and reserve plans that act on upstream causes and fit within realistic effort, updating utilization and reserve automatically instead of gaming recording counts. In this 2,000-applicant synthetic sample (9.0% sample default rate; 10% in the generating model), refitting on the six upstream causes removes recording shortcuts while keeping held-out test discrimination steady (AUC 0.9322 versus 0.9326 on all eight inputs; see <a href="./tour/04-risk-models-disagreement-and-overlap.html">Part 4 of the package tour</a> and <a href="./vignettes/capre-superlearner-model-dependence.pdf">Vignette 2</a> for ensemble agreement and data-support checks).
+        Maya can offer the applicant behind File 04 monthly principal-paydown and reserve plans that act on upstream causes and fit within realistic effort, updating utilization and reserve automatically instead of gaming recording counts. In this 2,000-applicant synthetic sample (9.0% sample default rate; 10% in the generating model), refitting on the six upstream causes takes alarm-silencing edits off the menu while keeping held-out test discrimination steady (AUC 0.9322 versus 0.9326 on all eight inputs; see <a href="./tour/04-risk-models-disagreement-and-overlap.html">Part 4 of the package tour</a> and <a href="./vignettes/capre-superlearner-model-dependence.pdf">Vignette 2</a> for ensemble agreement and data-support checks).
       </p>
       <p>
         The same trap appears in health records, which mix modifiable exposures and care with utilization counts such as laboratory draws and clinic visits. There, a score-only explanation recommends ordering fewer tests. Unmeasured severity and time-varying confounding still limit any single-decision model, so CAPRE treats a recourse plan as a structured hypothesis, alongside the Causal Roadmap and longitudinal modified treatment policies (<code>lmtp</code>, <code>ltmle</code>).
@@ -798,6 +801,14 @@ theorem elasticBall_iff_cost
             <span>Political Analysis 2006. Counterfactual model dependence outside historical data support.</span>
           </li>
           <li>
+            <a href="https://doi.org/10.1002/(SICI)1234-981X(199707)5:3%3C305::AID-EURO184%3E3.0.CO;2-4">Strathern · &lsquo;Improving ratings&rsquo;: audit in the British University system</a>
+            <span>European Review 1997. The familiar wording of Goodhart's (1984) law: a measure that becomes a target ceases to be a good measure.</span>
+          </li>
+          <li>
+            <a href="https://openlibrary.org/search?q=Der+Kobra-Effekt+Siebert">Siebert · Der Kobra-Effekt: Wie man Irrwege der Wirtschaftspolitik vermeidet</a>
+            <span>Deutsche Verlags-Anstalt 2001. Source of the cobra-bounty story as a name for incentives that backfire.</span>
+          </li>
+          <li>
             <a href="https://doi.org/10.2202/1544-6115.1309">van der Laan, Polley &amp; Hubbard · Super Learner</a>
             <span>SAGMB 2007. Cross-validated oracle ensembling across diverse functional families.</span>
           </li>
@@ -828,6 +839,6 @@ theorem elasticBall_iff_cost
   </footer>
 
   <script src="./intro.js?v=044" defer></script>
-  <script type="module" src="./app.mjs?v=044"></script>
+  <script type="module" src="./app.mjs?v=045"></script>
 </body>
 </html>
