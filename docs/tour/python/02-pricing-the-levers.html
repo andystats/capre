@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CAPRE Python tour, Part 2: pricing the levers</title>
+  <meta name="description" content="How capre prices household and underwriting actions in Python: LeverSpec, PriceTable, shared budget setup charges, bounds, and elastic_warp_vector.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=IBM+Plex+Mono:wght@400;600&family=Libre+Caslon+Display&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="../tour.css?v=002">
+</head>
+<body class="tour">
+  <header class="site-header">
+    <div class="brand-stack">
+      <a class="wordmark" href="../../index.html">CAP<span class="trajectory-accent">RE</span></a>
+      <span class="edition">Package tour · Python</span>
+    </div>
+    <div class="tour-header-actions">
+      <nav class="tour-lang-switch" aria-label="Package language">
+        <a href="../02-pricing-the-levers.html">R</a>
+        <a href="./02-pricing-the-levers.html" aria-current="page">Python</a>
+      </nav>
+      <a class="header-link" href="./index.html">← All tour parts</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="reading section tour-opening">
+      <p class="eyebrow">Package tour · Part 2 of 5</p>
+      <h1>Pricing the <em>levers</em>.</h1>
+      <p class="tour-lead">
+        The causal graph says which variables can move default risk. The price table says what an applicant can realistically adjust before reapplying, which direction makes sense, and what a combined household budget plan costs.
+      </p>
+      <p class="tour-covers">
+        Covers <code>LeverSpec</code>, <code>PriceTable</code>, <code>PriceTable.from_list</code>, <code>total_cost</code> and <code>elastic_warp_vector</code>.
+      </p>
+    </section>
+
+    <section class="reading section" id="table">
+      <h2>Inside the demo price table.</h2>
+      <p>
+        <code>make_credit_default_demo()</code> carries a ready-made <code>PriceTable</code> in <code>d.price_table</code>. Each entry in <code>d.price_table.levers</code> is a frozen <code>LeverSpec</code> dataclass, and <code>d.price_table.domain_setup_costs</code> stores shared setup charges by workflow domain.
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="Python code"><code>import pandas as pd
+from capre import make_credit_default_demo
+
+d = make_credit_default_demo()
+print("shared domain setup:", d.price_table.domain_setup_costs)
+print(d.price_table.get("auto_paydown_usd"))
+
+rows = [
+    {
+        "feature": f,
+        "domain": s.domain,
+        "modifiable": s.modifiable,
+        "setup": s.setup_cost,
+        "cost_up": s.cost_up,
+        "cost_down": s.cost_down,
+        "convexity": s.convexity,
+        "bounds": s.bounds,
+        "step": s.step,
+    }
+    for f, s in d.price_table.levers.items()
+]
+print(pd.DataFrame(rows).to_string(index=False))</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">shared domain setup: {'budget': 0.45}
+LeverSpec(feature='auto_paydown_usd', modifiable=True, setup_cost=0.0, cost_up=0.95, cost_down=inf, convexity=1.2, bounds=(0.0, 600.0), step=25.0, domain='budget', rationale='Automated monthly revolving principal paydown')
+             feature       domain  modifiable  setup  cost_up  cost_down  convexity       bounds  step
+    auto_paydown_usd       budget        True   0.00     0.95        inf       1.20 (0.0, 600.0)  25.0
+savings_transfer_usd       budget        True   0.00     0.85        inf       1.15 (0.0, 500.0)  25.0
+    extra_work_hours     earnings        True   0.55     1.05        inf       1.30  (0.0, 16.0)   1.0
+credit_history_years      chronic        True   6.00    20.00      20.00       1.00  (1.0, 30.0)   NaN
+  revolving_util_pct underwriting       False   0.00      inf        inf       1.00  (-inf, inf)   NaN
+      cushion_months underwriting       False   0.00      inf        inf       1.00  (-inf, inf)   NaN
+  hard_inquiries_12m surveillance        True   0.04     0.08       0.08       1.00   (0.0, inf)   1.0
+overdraft_alerts_12m surveillance        True   0.04     0.08       0.08       1.00   (0.0, inf)   1.0</pre>
+</div>
+
+      <p>
+        Four distinct groups of variables sit inside this table, and each behaves differently during recourse search.
+      </p>
+      <dl class="tour-terms">
+        <dt>Three one-way applicant levers</dt>
+        <dd><code>auto_paydown_usd</code>, <code>savings_transfer_usd</code> and <code>extra_work_hours</code> have finite upward prices and <code>cost_down=inf</code>. A recourse plan can propose paying down more card principal, transferring more into emergency reserves or picking up extra weekly hours, never less. Dollar transfers move in <code>$25</code> increments (<code>step=25.0</code>) and work hours move in whole hours (<code>step=1.0</code>).</dd>
+        <dt>Two locked underwriting mediators</dt>
+        <dd><code>revolving_util_pct</code> and <code>cushion_months</code> have <code>modifiable=False</code>. An applicant cannot type a lower utilization ratio directly onto an underwriting screen; those balances move only when upstream payments, savings or earnings move (<a href="./03-structural-equations-and-propagation.html">Part 3</a>).</dd>
+        <dt>One calendar-locked baseline</dt>
+        <dd><code>credit_history_years</code> is marked <code>modifiable=True</code>, yet its setup charge alone is <code>6.00</code> and each standard deviation costs <code>20.00</code>. Under the budget of <code>5.0</code> used in Part 5, aging a credit file is priced out before search begins.</dd>
+        <dt>Two cheap recording counts</dt>
+        <dd><code>hard_inquiries_12m</code> and <code>overdraft_alerts_12m</code> cost pennies to change (<code>setup=0.04</code>, <code>cost_up=cost_down=0.08</code>). They are priced cheaply on purpose so you can watch a graph-free search silence the alarm on overdraft alerts or inquiries while a graph-gated search excludes both.</dd>
+      </dl>
+    </section>
+
+    <section class="reading section" id="formula">
+      <h2>How one bundle is priced.</h2>
+      <p>
+        Suppose an applicant starts at <math><mi>x</mi></math> and an action bundle shifts a subset <math><mi>S</mi></math> of levers to new targets <math><msubsup><mi>x</mi><mi>S</mi><mo>′</mo></msubsup></math>. Divide each lever's shift by its scale unit <math><msub><mi>σ</mi><mi>j</mi></msub></math> (one training standard deviation) to get the standardized change <math><mrow><msub><mi>δ</mi><mi>j</mi></msub><mo>=</mo><mrow><mo form="prefix" stretchy="false">(</mo><msubsup><mi>x</mi><mi>j</mi><mo>′</mo></msubsup><mo>−</mo><msub><mi>x</mi><mi>j</mi></msub><mo form="postfix" stretchy="false">)</mo></mrow><mi>/</mi><msub><mi>σ</mi><mi>j</mi></msub></mrow></math>.
+      </p>
+<figure class="equation-card">
+  <div class="math-scroll" tabindex="0" role="region" aria-label="Bundle cost equation">
+<math display="block"><mrow><mtext mathvariant="normal">cost</mtext><mrow><mo form="prefix" stretchy="false">(</mo><mi>x</mi><mo>→</mo><msubsup><mi>x</mi><mi>S</mi><mo>′</mo></msubsup><mo form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><munder><mo>∑</mo><mrow><mi>d</mi><mspace width="0.167em"></mspace><mtext mathvariant="normal">active</mtext></mrow></munder><msub><mi>κ</mi><mi>d</mi></msub><mo>+</mo><munder><mo>∑</mo><mrow><mi>j</mi><mo>∈</mo><mi>S</mi><mspace width="0.167em"></mspace><mtext mathvariant="normal">unshared</mtext></mrow></munder><msub><mi>κ</mi><mi>j</mi></msub><mo>+</mo><munder><mo>∑</mo><mrow><mi>j</mi><mo>∈</mo><mi>S</mi></mrow></munder><msub><mi>p</mi><mi>j</mi></msub><mspace width="0.167em"></mspace><msup><mrow><mo form="prefix" stretchy="false">|</mo><msub><mi>δ</mi><mi>j</mi></msub><mo form="postfix" stretchy="false">|</mo></mrow><msub><mi>a</mi><mi>j</mi></msub></msup></mrow></math>
+  </div>
+  <figcaption class="equation-caption"><strong>Bundle cost.</strong> Here <math><msub><mi>p</mi><mi>j</mi></msub></math> is <code>cost_up</code> when <math><mrow><msub><mi>δ</mi><mi>j</mi></msub><mo>&gt;</mo><mn>0</mn></mrow></math> and <code>cost_down</code> when <math><mrow><msub><mi>δ</mi><mi>j</mi></msub><mo>&lt;</mo><mn>0</mn></mrow></math>, and <math><msub><mi>a</mi><mi>j</mi></msub></math> is <code>convexity</code>. An exponent above <code>1</code> makes large monthly cuts or heavy overtime hours steeper per unit than modest adjustments. Any domain listed in <code>domain_setup_costs</code> pays <math><msub><mi>κ</mi><mi>d</mi></msub></math> once per bundle instead of charging setup twice.</figcaption>
+</figure>
+
+      <p>
+        Try this on held-out applicant <code>1889</code> (<strong>File 04 · Small-Business Loan</strong> from the <a href="../../index.html">primer</a>, sitting at <code>test_df.iloc[389]</code> in the holdout slice <code>1500:2000</code>), using the first 1,500 applicants as the training cohort for feature standard deviations. We follow File 04 through Parts 2 to 5.
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="Python code"><code>train = d.df.iloc[:1500].reset_index(drop=True)
+sds = train[list(d.feature_columns)].std(ddof=1).to_dict()
+print({k: round(v, 3) for k, v in sds.items()})
+
+app = d.df.loc[1889, list(d.feature_columns)].to_dict()
+print({k: app[k] for k in ("auto_paydown_usd", "savings_transfer_usd", "extra_work_hours", "cushion_months")})</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">{'auto_paydown_usd': 105.465, 'savings_transfer_usd': 88.58, 'extra_work_hours': 2.868, 'credit_history_years': 4.288, 'revolving_util_pct': 17.715, 'cushion_months': 1.317, 'hard_inquiries_12m': 4.766, 'overdraft_alerts_12m': 4.287}
+{'auto_paydown_usd': 100.0, 'savings_transfer_usd': 118.0, 'extra_work_hours': 5.0, 'cushion_months': 1.636}</pre>
+</div>
+
+      <p>
+        File 04 currently puts <code>$100/mo</code> toward card paydown, transfers <code>$118/mo</code> into savings, works <code>5</code> extra weekly hours, and carries <code>82.21%</code> revolving utilization with <code>1.636</code> months of liquid cushion (plus <code>7</code> bureau inquiries and <code>6</code> overdraft alerts). Compare pricing a raise in card paydown to <code>$225</code>, a raise in monthly savings transfer to <code>$250</code>, and setting up both automatic transfers in a single household budget session.
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="Python code"><code>c_pay = d.price_table.total_cost(app, {"auto_paydown_usd": 225.0}, scale_by=sds)
+c_sav = d.price_table.total_cost(app, {"savings_transfer_usd": 250.0}, scale_by=sds)
+c_both = d.price_table.total_cost(
+    app,
+    {"auto_paydown_usd": 225.0, "savings_transfer_usd": 250.0},
+    scale_by=sds,
+)
+print({
+    "paydown_alone": round(c_pay, 4),
+    "savings_alone": round(c_sav, 4),
+    "sum_of_two": round(c_pay + c_sav, 4),
+    "joint_budget": round(c_both, 4),
+})</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">{'paydown_alone': 1.6149, 'savings_alone': 1.7947, 'sum_of_two': 3.4096, 'joint_budget': 2.9596}</pre>
+</div>
+
+      <p>
+        Pricing the two automatic transfers separately sums to <code>3.4096</code>. Combining them costs <code>2.9596</code>, saving <code>0.45</code> because <code>auto_paydown_usd</code> and <code>savings_transfer_usd</code> share the <code>budget = 0.45</code> setup charge.
+      </p>
+      <p>
+        Any move that breaks a specification rule evaluates to <code>inf</code>: lowering a one-way lever, directly editing a locked underwriting mediator, or stepping past <code>bounds</code>. A zero shift (within <code>1e-7</code> scale units) incurs zero cost and activates no setup charge.
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="Python code"><code>print({
+    "less_paydown": d.price_table.total_cost(app, {"auto_paydown_usd": 50.0}, scale_by=sds),
+    "direct_cushion": d.price_table.total_cost(app, {"cushion_months": 3.0}, scale_by=sds),
+    "past_upper": d.price_table.total_cost(app, {"auto_paydown_usd": 650.0}, scale_by=sds),
+})</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">{'less_paydown': inf, 'direct_cushion': inf, 'past_upper': inf}</pre>
+</div>
+
+      <div class="tour-note is-caution">
+        <strong>Pass scale_by when calling total_cost() directly</strong>
+        Inside <code>CapreExplainer</code>, shifts are divided by training standard deviations automatically. When calling <code>price_table.total_cost()</code> directly, <code>scale_by</code> defaults to <code>None</code> (one natural unit). For <code>auto_paydown_usd</code>, omitting <code>scale_by=sds</code> treats a <code>+$125</code> increase as <code>125</code> full scale units rather than <code>1.185</code> standard deviations, inflating the cost from <code>1.615</code> to <code>312.350</code>.
+      </div>
+    </section>
+
+    <section class="section tour-wide" id="warp">
+      <div class="reading">
+        <h2>Warping effort into distance.</h2>
+        <p>
+          In dollar and hour units, <code>$25</code> of monthly savings transfer and <code>1</code> extra weekly work hour cannot be compared by Euclidean distance, and convexity exponents above <code>1</code> bow the equal-effort boundary inward at steep shifts.
+        </p>
+        <p>
+          <code>PriceTable.elastic_warp_vector()</code> maps each lever's variable effort onto a shared distance coordinate by taking its signed square root:
+        </p>
+<figure class="equation-card">
+  <div class="math-scroll" tabindex="0" role="region" aria-label="Elastic coordinate warp equation">
+<math display="block"><mrow><msub><mi>z</mi><mi>j</mi></msub><mo>=</mo><mtext mathvariant="normal">sign</mtext><mrow><mo form="prefix" stretchy="false">(</mo><msub><mi>δ</mi><mi>j</mi></msub><mo form="postfix" stretchy="false">)</mo></mrow><msqrt><mrow><msub><mi>p</mi><mi>j</mi></msub><mspace width="0.167em"></mspace><msup><mrow><mo form="prefix" stretchy="false">|</mo><msub><mi>δ</mi><mi>j</mi></msub><mo form="postfix" stretchy="false">|</mo></mrow><msub><mi>a</mi><mi>j</mi></msub></msup></mrow></msqrt><mspace width="1.6em"></mspace><mo>⟹</mo><mspace width="1.6em"></mspace><munder><mo>∑</mo><mrow><mi>j</mi><mo>∈</mo><mi>S</mi></mrow></munder><msubsup><mi>z</mi><mi>j</mi><mn>2</mn></msubsup><mo>=</mo><munder><mo>∑</mo><mrow><mi>j</mi><mo>∈</mo><mi>S</mi></mrow></munder><msub><mi>p</mi><mi>j</mi></msub><mspace width="0.167em"></mspace><msup><mrow><mo form="prefix" stretchy="false">|</mo><msub><mi>δ</mi><mi>j</mi></msub><mo form="postfix" stretchy="false">|</mo></mrow><msub><mi>a</mi><mi>j</mi></msub></msup></mrow></math>
+  </div>
+  <figcaption class="equation-caption"><strong>Warped coordinate.</strong> Squaring <math><msub><mi>z</mi><mi>j</mi></msub></math> recovers the variable effort on lever <math><mi>j</mi></math>. Inside one shared domain <math><mi>d</mi></math>, the budget set <math><mrow><msub><mi>κ</mi><mi>d</mi></msub><mo>+</mo><mo>∑</mo><msubsup><mi>z</mi><mi>j</mi><mn>2</mn></msubsup><mo>≤</mo><mi>B</mi></mrow></math> becomes an ordinary Euclidean ball of radius <math><msqrt><mrow><mi>B</mi><mo>−</mo><msub><mi>κ</mi><mi>d</mi></msub></mrow></msqrt></math>.</figcaption>
+</figure>
+      </div>
+
+      <figure class="notebook-figure">
+        <div class="figure-scroll">
+<svg viewBox="0 0 860 356" role="img" aria-labelledby="warp-title warp-desc">
+<title id="warp-title">Curved budget boundary in dollar shifts versus circular boundary in warped coordinates</title>
+<desc id="warp-desc">Two side-by-side panels for automated card paydown and monthly savings transfer on File 04 (applicant 1889) under shared budget setup 0.45. On the left, equal-budget contours at total cost 2.00 and 4.45 bow inward in dollar units and meet the $500 savings ceiling (+$382). On the right, PriceTable.elastic_warp_vector maps those contours onto exact quarter-circles of radius 1.24 and 2.00, placing equal-effort plans A, B and C on the outer circle.</desc>
+
+<text x="72" y="34" font-family="var(--sans), sans-serif" font-size="11" font-weight="700" letter-spacing="1.3" fill="#656c68">A. MONTHLY DOLLAR SHIFTS</text>
+<line x1="72" y1="296" x2="408" y2="296" stroke="#c8cfcc" stroke-width="1.2"/>
+<line x1="72" y1="296" x2="72" y2="52" stroke="#c8cfcc" stroke-width="1.2"/>
+<line x1="72" y1="66.8" x2="404" y2="66.8" stroke="#a83a10" stroke-width="1.1" stroke-dasharray="5 4"/>
+<text x="402" y="60.8" text-anchor="end" font-family="var(--mono), monospace" font-size="10.5" fill="#a83a10">bound: savings &le; $500 (+$382)</text>
+
+<text x="72" y="314" text-anchor="middle" font-family="var(--mono), monospace" font-size="11" fill="#656c68">0</text>
+<text x="152.0" y="314" text-anchor="middle" font-family="var(--mono), monospace" font-size="11" fill="#656c68">+$100</text>
+<text x="232.0" y="314" text-anchor="middle" font-family="var(--mono), monospace" font-size="11" fill="#656c68">+$200</text>
+<text x="312.0" y="314" text-anchor="middle" font-family="var(--mono), monospace" font-size="11" fill="#656c68">+$300</text>
+<text x="392.0" y="314" text-anchor="middle" font-family="var(--mono), monospace" font-size="11" fill="#656c68">+$400</text>
+<text x="240" y="340" text-anchor="middle" font-family="var(--sans), sans-serif" font-size="12" fill="#242a29">Increase in auto_paydown_usd</text>
+
+<text x="63" y="299" text-anchor="end" font-family="var(--mono), monospace" font-size="11" fill="#656c68">0</text>
+<text x="63" y="239.0" text-anchor="end" font-family="var(--mono), monospace" font-size="11" fill="#656c68">+$100</text>
+<text x="63" y="179.0" text-anchor="end" font-family="var(--mono), monospace" font-size="11" fill="#656c68">+$200</text>
+<text x="63" y="119.0" text-anchor="end" font-family="var(--mono), monospace" font-size="11" fill="#656c68">+$300</text>
+<text x="18" y="176" text-anchor="middle" transform="rotate(-90 18 176)" font-family="var(--sans), sans-serif" font-size="12" fill="#242a29">Increase in savings_transfer_usd</text>
+
+<path d="M72.0 296.0 L351.6 296.0 L351.0 294.9 L349.3 292.4 L346.5 288.7 L342.7 284.1 L337.7 278.5 L331.8 272.2 L324.9 265.2 L317.0 257.5 L308.3 249.4 L298.7 240.7 L288.5 231.8 L277.5 222.5 L266.0 213.0 L254.0 203.4 L241.6 193.7 L228.9 184.2 L216.0 174.7 L202.9 165.4 L189.9 156.4 L177.0 147.7 L164.2 139.5 L151.8 131.8 L139.8 124.5 L128.4 117.9 L117.6 112.0 L107.6 106.7 L98.5 102.2 L90.3 98.4 L83.4 95.5 L77.8 93.3 L73.8 92.1 L72.0 91.6 L72.0 66.8 Z" fill="#eef7f7"/>
+<path d="M198.9 296.0 L198.6 295.5 L197.9 294.4 L196.6 292.8 L194.8 290.8 L192.6 288.3 L189.9 285.6 L186.8 282.5 L183.2 279.1 L179.2 275.6 L174.9 271.8 L170.2 267.8 L165.3 263.8 L160.1 259.6 L154.6 255.4 L149.0 251.2 L143.2 247.0 L137.3 242.8 L131.4 238.7 L125.5 234.8 L119.6 231.0 L113.9 227.4 L108.2 224.0 L102.8 220.8 L97.6 217.9 L92.7 215.3 L88.1 213.0 L84.0 211.0 L80.3 209.4 L77.2 208.1 L74.6 207.1 L72.8 206.6 L72.0 206.4" fill="none" stroke="#7f8682" stroke-width="1.4" stroke-dasharray="4 4"/>
+<path d="M351.6 296.0 L351.0 294.9 L349.3 292.4 L346.5 288.7 L342.7 284.1 L337.7 278.5 L331.8 272.2 L324.9 265.2 L317.0 257.5 L308.3 249.4 L298.7 240.7 L288.5 231.8 L277.5 222.5 L266.0 213.0 L254.0 203.4 L241.6 193.7 L228.9 184.2 L216.0 174.7 L202.9 165.4 L189.9 156.4 L177.0 147.7 L164.2 139.5 L151.8 131.8 L139.8 124.5 L128.4 117.9 L117.6 112.0 L107.6 106.7 L98.5 102.2 L90.3 98.4 L83.4 95.5 L77.8 93.3 L73.8 92.1 L72.0 91.6" fill="none" stroke="#075d65" stroke-width="2.0"/>
+
+<text x="140" y="256" font-family="var(--mono), monospace" font-size="10.5" fill="#656c68">cost = 2.00</text>
+<text x="274" y="200" font-family="var(--mono), monospace" font-size="11" font-weight="600" fill="#075d65">cost = 4.45</text>
+
+<text x="548" y="34" font-family="var(--sans), sans-serif" font-size="11" font-weight="700" letter-spacing="1.3" fill="#656c68">B. WARPED EFFORT COORDINATES (Z)</text>
+<line x1="548" y1="296" x2="794" y2="296" stroke="#c8cfcc" stroke-width="1.2"/>
+<line x1="548" y1="296" x2="548" y2="52" stroke="#c8cfcc" stroke-width="1.2"/>
+
+<text x="548" y="314" text-anchor="middle" font-family="var(--mono), monospace" font-size="11" fill="#656c68">0</text>
+<text x="603" y="314" text-anchor="middle" font-family="var(--mono), monospace" font-size="11" fill="#656c68">0.5</text>
+<text x="658" y="314" text-anchor="middle" font-family="var(--mono), monospace" font-size="11" fill="#656c68">1.0</text>
+<text x="713" y="314" text-anchor="middle" font-family="var(--mono), monospace" font-size="11" fill="#656c68">1.5</text>
+<text x="768" y="314" text-anchor="middle" font-family="var(--mono), monospace" font-size="11" fill="#656c68">2.0</text>
+<text x="668" y="340" text-anchor="middle" font-family="var(--sans), sans-serif" font-size="12" fill="#242a29">Warped paydown z</text>
+
+<text x="539" y="299" text-anchor="end" font-family="var(--mono), monospace" font-size="11" fill="#656c68">0</text>
+<text x="539" y="244" text-anchor="end" font-family="var(--mono), monospace" font-size="11" fill="#656c68">0.5</text>
+<text x="539" y="189" text-anchor="end" font-family="var(--mono), monospace" font-size="11" fill="#656c68">1.0</text>
+<text x="539" y="134" text-anchor="end" font-family="var(--mono), monospace" font-size="11" fill="#656c68">1.5</text>
+<text x="539" y="79" text-anchor="end" font-family="var(--mono), monospace" font-size="11" fill="#656c68">2.0</text>
+<text x="498" y="176" text-anchor="middle" transform="rotate(-90 498 176)" font-family="var(--sans), sans-serif" font-size="12" fill="#242a29">Warped savings z</text>
+
+<path d="M548.0 296.0 L768.0 296.0 L767.7 285.2 L766.9 274.4 L765.6 263.7 L763.8 253.1 L761.4 242.5 L758.5 232.1 L755.1 221.9 L751.3 211.8 L746.9 201.9 L742.0 192.3 L736.7 182.9 L730.9 173.8 L724.7 164.9 L718.1 156.4 L711.0 148.3 L703.6 140.4 L695.7 133.0 L687.6 125.9 L679.1 119.3 L670.2 113.1 L661.1 107.3 L651.7 102.0 L642.1 97.1 L632.2 92.7 L622.1 88.9 L611.9 85.5 L601.5 82.6 L590.9 80.2 L580.3 78.4 L569.6 77.1 L558.8 76.3 L548.0 76.0 L548.0 76.0 Z" fill="#eef7f7"/>
+<path d="M684.9 296.0 L684.8 289.3 L684.3 282.6 L683.5 275.9 L682.3 269.3 L680.8 262.7 L679.1 256.2 L676.9 249.9 L674.5 243.6 L671.8 237.4 L668.8 231.4 L665.5 225.6 L661.9 219.9 L658.0 214.4 L653.9 209.1 L649.5 204.0 L644.8 199.2 L640.0 194.5 L634.9 190.1 L629.6 186.0 L624.1 182.1 L618.4 178.5 L612.6 175.2 L606.6 172.2 L600.4 169.5 L594.1 167.1 L587.8 164.9 L581.3 163.2 L574.7 161.7 L568.1 160.5 L561.4 159.7 L554.7 159.2 L548.0 159.1" fill="none" stroke="#7f8682" stroke-width="1.4" stroke-dasharray="4 4"/>
+<path d="M768.0 296.0 L767.7 285.2 L766.9 274.4 L765.6 263.7 L763.8 253.1 L761.4 242.5 L758.5 232.1 L755.1 221.9 L751.3 211.8 L746.9 201.9 L742.0 192.3 L736.7 182.9 L730.9 173.8 L724.7 164.9 L718.1 156.4 L711.0 148.3 L703.6 140.4 L695.7 133.0 L687.6 125.9 L679.1 119.3 L670.2 113.1 L661.1 107.3 L651.7 102.0 L642.1 97.1 L632.2 92.7 L622.1 88.9 L611.9 85.5 L601.5 82.6 L590.9 80.2 L580.3 78.4 L569.6 77.1 L558.8 76.3 L548.0 76.0" fill="none" stroke="#075d65" stroke-width="2.0"/>
+
+<text x="610" y="224" font-family="var(--mono), monospace" font-size="10.5" fill="#656c68">r = 1.24</text>
+<text x="728" y="136" font-family="var(--mono), monospace" font-size="11" font-weight="600" fill="#075d65">r = 2.00</text>
+
+<circle cx="333.6" cy="274.4" r="4.5" fill="#075d65"/>
+<text x="342.6" y="271.4" font-family="var(--mono), monospace" font-size="11.5" font-weight="600" fill="#242a29">A</text>
+<line x1="548.0" y1="296.0" x2="759.4" y2="235.6" stroke="#075d65" stroke-width="1.0" stroke-opacity="0.35"/>
+<circle cx="759.4" cy="235.6" r="4.5" fill="#075d65"/>
+<text x="767.4" y="232.6" font-family="var(--mono), monospace" font-size="11.5" font-weight="600" fill="#242a29">A</text>
+<circle cx="228.8" cy="184.4" r="4.5" fill="#075d65"/>
+<text x="237.8" y="181.4" font-family="var(--mono), monospace" font-size="11.5" font-weight="600" fill="#242a29">B</text>
+<line x1="548.0" y1="296.0" x2="703.5" y2="140.6" stroke="#075d65" stroke-width="1.0" stroke-opacity="0.35"/>
+<circle cx="703.5" cy="140.6" r="4.5" fill="#075d65"/>
+<text x="711.5" y="137.6" font-family="var(--mono), monospace" font-size="11.5" font-weight="600" fill="#242a29">B</text>
+<circle cx="111.2" cy="108.8" r="4.5" fill="#075d65"/>
+<text x="120.2" y="105.8" font-family="var(--mono), monospace" font-size="11.5" font-weight="600" fill="#242a29">C</text>
+<line x1="548.0" y1="296.0" x2="615.7" y2="86.8" stroke="#075d65" stroke-width="1.0" stroke-opacity="0.35"/>
+<circle cx="615.7" cy="86.8" r="4.5" fill="#075d65"/>
+<text x="623.7" y="83.8" font-family="var(--mono), monospace" font-size="11.5" font-weight="600" fill="#242a29">C</text>
+</svg>
+        </div>
+        <figcaption>
+          Equal-effort contours for <code>auto_paydown_usd</code> and <code>savings_transfer_usd</code> on File 04 (applicant 1889, shared budget setup <code>0.45</code>). Plans <code>A</code> (+$327 paydown, +$36 savings), <code>B</code> (+$196 paydown, +$186 savings) and <code>C</code> (+$49 paydown, +$312 savings) each cost about <code>4.45</code>, so in warped coordinates all three sit on the circle of radius <math><mrow><msqrt><mrow><mn>4.45</mn><mo>−</mo><mn>0.45</mn></mrow></msqrt><mo>=</mo><mn>2.00</mn></mrow></math>.
+        </figcaption>
+      </figure>
+
+      <div class="reading">
+        <p>
+          Verify this identity in Python on File 04's joint transfer bundle. Untouched features map to <code>0.0</code>, and adding the shared <code>0.45</code> setup charge to <code>sum(v * v for v in z.values())</code> reproduces <code>total_cost()</code> to machine precision.
+        </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="Python code"><code>cand = {**app, "auto_paydown_usd": 225.0, "savings_transfer_usd": 250.0}
+z = d.price_table.elastic_warp_vector(app, cand, scale_by=sds)
+print({k: round(v, 4) for k, v in z.items() if v != 0.0})
+
+sq_norm = sum(v * v for v in z.values())
+print({
+    "setup": 0.45,
+    "squared_norm": round(sq_norm, 4),
+    "reconstructed": round(0.45 + sq_norm, 4),
+    "total_cost": round(c_both, 4),
+})</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">{'auto_paydown_usd': 1.0793, 'savings_transfer_usd': 1.1596}
+{'setup': 0.45, 'squared_norm': 2.5096, 'reconstructed': 2.9596, 'total_cost': 2.9596}</pre>
+</div>
+
+        <h3>Why <code>allowed_features</code> is there.</h3>
+        <p>
+          Once structural equations propagate an intervention (<a href="./03-structural-equations-and-propagation.html">Part 3</a>), a candidate state holds both the upstream levers you set and the downstream underwriting mediators that adjusted in response. Passing that full propagated dictionary straight to <code>elastic_warp_vector()</code> flags the changed locked mediator as <code>inf</code>.
+        </p>
+        <p>
+          Passing the actionable lever set in <code>allowed_features</code> projects every other coordinate to <code>0.0</code>, isolating the direct effort spent on the levers the applicant moved.
+        </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="Python code"><code>after_prop = {
+    **app,
+    "savings_transfer_usd": 250.0,
+    "cushion_months": app["cushion_months"] + 1.05,
+}
+z_all = d.price_table.elastic_warp_vector(app, after_prop, scale_by=sds)
+z_lev = d.price_table.elastic_warp_vector(
+    app,
+    after_prop,
+    scale_by=sds,
+    allowed_features={"auto_paydown_usd", "savings_transfer_usd", "extra_work_hours"},
+)
+print("without allowed_features:", {k: round(z_all[k], 4) for k in ("savings_transfer_usd", "cushion_months")})
+print("with allowed_features   :", {k: round(z_lev[k], 4) for k in ("savings_transfer_usd", "cushion_months")})</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">without allowed_features: {'savings_transfer_usd': 1.1596, 'cushion_months': inf}
+with allowed_features   : {'savings_transfer_usd': 1.1596, 'cushion_months': 0.0}</pre>
+</div>
+      </div>
+    </section>
+
+    <section class="reading section" id="building">
+      <h2>Writing a price table for your own data.</h2>
+      <p>
+        You do not need dollar utility curves to write a price table. Choose one familiar adjustment as <code>1.0</code> effort unit, price other levers relative to that benchmark, and mark endogenous ratios or recording tallies <code>modifiable=False</code> when they cannot be set directly.
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="Python code"><code>import math
+from capre import LeverSpec, PriceTable
+
+my_prices = PriceTable.from_list(
+    [
+        LeverSpec(
+            "auto_paydown_usd",
+            cost_up=0.95,
+            cost_down=math.inf,
+            convexity=1.20,
+            bounds=(0.0, 600.0),
+            step=25.0,
+            domain="budget",
+            rationale="Raise monthly card paydown in $25 steps",
+        ),
+        LeverSpec(
+            "savings_transfer_usd",
+            cost_up=0.85,
+            cost_down=math.inf,
+            convexity=1.15,
+            bounds=(0.0, 500.0),
+            step=25.0,
+            domain="budget",
+        ),
+        LeverSpec("overdraft_alerts_12m", modifiable=False, domain="recording"),
+    ],
+    domain_setup_costs={"budget": 0.45},
+)
+print(list(my_prices.levers), my_prices.domain_setup_costs)</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">['auto_paydown_usd', 'savings_transfer_usd', 'overdraft_alerts_12m'] {'budget': 0.45}</pre>
+</div>
+
+      <p>
+        Two rules apply when assembling a custom <code>PriceTable</code>:
+      </p>
+      <ul class="tour-list">
+        <li><strong>Domain setup replaces individual setup.</strong> Whenever a lever's <code>domain</code> appears in <code>domain_setup_costs</code>, that shared charge is paid once per bundle in place of per-lever <code>setup_cost</code> within that domain.</li>
+        <li><strong>Unlisted features default to locked.</strong> Any column absent from <code>PriceTable</code> returns a locked <code>LeverSpec(modifiable=False)</code> via <code>price_table.get(col)</code>, evaluating to <code>inf</code> under <code>total_cost()</code> and staying fixed in every priced recourse mode.</li>
+      </ul>
+    </section>
+
+    <section class="reading section" id="try">
+      <h2>Try it.</h2>
+      <ol class="tour-list">
+        <li>Price <code>{"extra_work_hours": 8.0}</code> (a <code>+3</code> hour jump from <code>5</code>) and <code>{"auto_paydown_usd": 225.0}</code> (a <code>+$125</code> jump from <code>$100</code>) on File 04 with and without <code>scale_by=sds</code>. Why does omitting <code>scale_by</code> nearly triple the work-hours cost (<code>1.663</code> to <code>4.930</code>) while multiplying the paydown cost nearly two hundredfold (<code>1.615</code> to <code>312.350</code>)?</li>
+        <li>Rebuild the two-lever budget table with <code>setup_cost=0.90</code> on <code>auto_paydown_usd</code> while keeping <code>domain="budget"</code> and <code>domain_setup_costs={"budget": 0.45}</code>. Does the joint cost change? What happens when you rename <code>auto_paydown_usd</code>'s domain to <code>"debt_counseling"</code>?</li>
+        <li>In <code>d.price_table</code>, both <code>hard_inquiries_12m</code> and <code>overdraft_alerts_12m</code> are left <code>modifiable=True</code> at tiny prices (<code>0.08</code>). If we already know those counts cannot prevent default, why not set <code>modifiable=False</code> in the price table and skip the causal graph?</li>
+      </ol>
+      <details>
+        <summary>Answers</summary>
+        <div class="detail-body">
+          <p>
+            <strong>1.</strong> The training standard deviation of <code>extra_work_hours</code> is <code>2.868</code> hours, whereas the standard deviation of <code>auto_paydown_usd</code> is <code>$105.465</code>. Omitting <code>scale_by</code> divides by <code>1.0</code> instead of <code>sd</code>, scaling variable hours effort by <code>2.868**1.30</code> and variable dollar effort by <code>105.465**1.20</code>.
+          </p>
+          <p>
+            <strong>2.</strong> Keeping <code>domain="budget"</code> leaves the joint cost unchanged at <code>2.9596</code> because <code>domain_setup_costs</code> overrides per-lever <code>setup_cost</code> inside a shared domain. Renaming the domain to <code>"debt_counseling"</code> makes it an unshared domain, adding its <code>0.90</code> setup on top of <code>budget = 0.45</code> and raising the bundle cost to <code>3.8596</code>.
+          </p>
+          <p>
+            <strong>3.</strong> Locking the two recording counts prevents direct edits to them, which is what <code>flat_locked_priced</code> tests in <a href="./05-searching-for-recourse.html">Part 5</a>. Yet locking the endogenous underwriting mediators (<code>revolving_util_pct</code> and <code>cushion_months</code>) without structural equations starves upstream actions: <code>savings_transfer_usd</code> and <code>extra_work_hours</code> get zero credit for building cushion or lowering utilization unless <a href="./03-structural-equations-and-propagation.html">Part 3</a> propagates their effects downstream.
+          </p>
+        </div>
+      </details>
+      <p class="tour-pager">
+        <a href="./01-demo-data-and-graph.html">← Part 1: the demo cohort and its causal graph</a>
+        <a href="./03-structural-equations-and-propagation.html">Next: Part 3, structural equations and propagation →</a>
+      </p>
+    </section>
+  </main>
+
+  <footer class="site-footer reading-wide">
+    <p>CAPRE package tour. Output shown was produced with capre 0.4.0 on Python 3.13. Synthetic data throughout.</p>
+    <p><a href="https://github.com/andystats/capre">GitHub repository</a> · <a href="https://pypi.org/project/capre/">PyPI package</a> · <a href="https://github.com/andystats/capre/blob/main/LICENSE">MIT license</a>.</p>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CAPRE Python tour, Part 1: the demo cohort and its causal graph</title>
+  <meta name="description" content="Where the capre credit-default demo cohort comes from, the equations that generate it, its causal graph, and how to query and build DAGSpec graphs in Python.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=IBM+Plex+Mono:wght@400;600&family=Libre+Caslon+Display&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="../tour.css?v=002">
+</head>
+<body class="tour">
+  <header class="site-header">
+    <div class="brand-stack">
+      <a class="wordmark" href="../../index.html">CAP<span class="trajectory-accent">RE</span></a>
+      <span class="edition">Package tour · Python</span>
+    </div>
+    <div class="tour-header-actions">
+      <nav class="tour-lang-switch" aria-label="Package language">
+        <a href="../01-demo-data-and-graph.html">R</a>
+        <a href="./01-demo-data-and-graph.html" aria-current="page">Python</a>
+      </nav>
+      <a class="header-link" href="./index.html">← All tour parts</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="reading section tour-opening">
+      <p class="eyebrow">Package tour · Part 1 of 5</p>
+      <h1>The demo cohort and its <em>causal graph</em>.</h1>
+      <p class="tour-lead">
+        Every example in this tour starts from one synthetic credit-underwriting data set. This part explains where that data comes from, why its causal graph is known by construction, and how to query and build graphs with <code>DAGSpec</code>.
+      </p>
+      <p class="tour-covers">
+        Covers <code>make_credit_default_demo</code>, <code>CapreDemoBundle</code>, <code>DAGSpec.from_dagitty</code>, <code>DAGSpec.from_tiers</code>, <code>DAGSpec.from_edges</code>, <code>parents</code>, <code>children</code>, <code>ancestors</code>, <code>descendants</code>, <code>non_ancestors</code>, <code>confounded_ancestors</code> and <code>topological_order</code>.
+      </p>
+    </section>
+
+    <section class="reading section" id="cohort">
+      <h2>A cohort with a known answer.</h2>
+      <p>
+        <code>make_credit_default_demo()</code> returns a <code>CapreDemoBundle</code> holding 2,000 simulated consumer and small-business credit applications (<code>make_icu_hapri_demo()</code> is also included in the package). No real bureau or bank records are used. Every column comes from the short list of equations below, so the causal graph is the exact data-generating recipe.
+      </p>
+      <p>
+        With observational loan files, nobody sees what would have happened to a declined applicant under a different budget plan. Here the true effect of any action can be computed directly, letting us check whether a recourse search recommends changes that lower true default probability below a lending cutoff.
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="Python code"><code>import pandas as pd
+from capre import make_credit_default_demo
+
+pd.set_option("display.max_columns", 10)
+pd.set_option("display.width", 88)
+
+d = make_credit_default_demo()
+print(list(d.__dataclass_fields__))
+print(d.df.shape)
+print(d.df.head(4))
+print("default_rate:", round(float(d.df["loan_default"].mean()), 4))</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">['df', 'dag', 'price_table', 'feature_columns', 'ancestor_columns', 'outcome']
+(2000, 9)
+   auto_paydown_usd  savings_transfer_usd  extra_work_hours  credit_history_years  \
+0             130.0                 164.0               4.0                   9.0   
+1             107.0                 225.0               3.0                  13.1   
+2             228.0                 166.0               6.0                  13.0   
+3             208.0                 353.0               5.0                   5.5   
+
+   revolving_util_pct  cushion_months  hard_inquiries_12m  overdraft_alerts_12m  \
+0               64.76           1.880                   5                     4   
+1               57.34           3.317                   2                     3   
+2               43.67           2.080                   5                     3   
+3               57.59           2.894                  13                     7   
+
+   loan_default  
+0             0  
+1             0  
+2             0  
+3             0  
+default_rate: 0.09</pre>
+</div>
+
+      <p>
+        Each row is one simulated applicant. The binary outcome <code>loan_default</code> records 12-month serious delinquency or default (<code>9.0%</code> in this 2,000-row Python sample, around the 10% population rate). Alongside the <code>pandas.DataFrame</code> in <code>d.df</code>, the bundle carries <code>d.dag</code>, <code>d.price_table</code> (<a href="./02-pricing-the-levers.html">Part 2</a>), and the feature tuples <code>d.feature_columns</code> and <code>d.ancestor_columns</code>.
+      </p>
+      <p>
+        Three arguments control the draw: <code>n</code> sets sample size (default <code>2000</code>), <code>seed</code> fixes the NumPy PCG64 generator (default <code>42</code>), and <code>gamma_u</code> scales the direct pull of unmeasured distress on default.
+      </p>
+      <div class="tour-note">
+        <strong>Matched across Python and R</strong>
+        <code>make_credit_default_demo()</code> in Python and <code>capre_credit_demo_data()</code> in R share the exact same structural equations, coefficients, 14-edge causal graph and price table (see <a href="./index.html#languages">where the two packages differ</a>).
+      </div>
+    </section>
+
+    <section class="reading section" id="recipe">
+      <h2>The recipe.</h2>
+      <p>
+        One unmeasured variable is drawn first: unreported cash-flow fragility <math><mi>U</mi></math> (<code>U_distress</code>). It is standard normal, drives downstream balances and recording counts, and is omitted from <code>d.df</code>, making it a latent common cause.
+      </p>
+      <p>
+        Four upstream features are drawn independently of <math><mi>U</mi></math> and of each other, rounded and clipped to bounded ranges.
+      </p>
+      <div class="method-comparison tour-table" tabindex="0" role="region" aria-labelledby="upstream-features-caption">
+        <table>
+          <caption id="upstream-features-caption">Upstream features drawn independently of latent distress</caption>
+          <thead>
+            <tr>
+              <th scope="col">Feature</th>
+              <th scope="col">Meaning</th>
+              <th scope="col" class="num">Normal mean, SD</th>
+              <th scope="col">Rounding and range</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row"><code>auto_paydown_usd</code></th><td>Automated monthly card principal paydown ($)</td><td class="num">180, 110</td><td>Whole dollar, 0 to 600</td></tr>
+            <tr><th scope="row"><code>savings_transfer_usd</code></th><td>Automated monthly emergency-reserve transfer ($)</td><td class="num">140, 95</td><td>Whole dollar, 0 to 500</td></tr>
+            <tr><th scope="row"><code>extra_work_hours</code></th><td>Verified additional weekly work hours</td><td class="num">3.5, 3.2</td><td>Whole hour, 0 to 16</td></tr>
+            <tr><th scope="row"><code>credit_history_years</code></th><td>Age of oldest credit line (years)</td><td class="num">7.5, 4.5</td><td>One decimal, 1 to 30</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Two underwriting balances sit in the middle. Monthly card paydown and extra work hours lower revolving utilization. Savings transfers and extra work hours build liquid emergency reserves, while high utilization drains them. Latent distress worsens both mediators.
+      </p>
+<figure class="equation-card">
+  <div class="math-scroll" tabindex="0" role="region" aria-label="Mediator equations">
+<math display="block"><mrow><mtext mathvariant="normal">util</mtext><mo>=</mo><mn>54</mn><mo>−</mo><mn>20</mn><mspace width="0.167em"></mspace><mo>tanh</mo><mo stretchy="false" form="prefix">{</mo><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">paydown</mtext><mo>−</mo><mn>180</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow><mi>/</mi><mn>145</mn><mo stretchy="false" form="postfix">}</mo><mo>−</mo><mn>1.35</mn><mspace width="0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">hours</mtext><mo>−</mo><mn>3.5</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow><mo>+</mo><mn>12</mn><mspace width="0.167em"></mspace><mi>U</mi><mo>+</mo><msub><mi>ε</mi><mi>U</mi></msub></mrow></math>
+<math display="block"><mrow><mtext mathvariant="normal">cushion</mtext><mo>=</mo><mn>2.2</mn><mo>+</mo><mn>0.0080</mn><mspace width="0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">savings</mtext><mo>−</mo><mn>140</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow><mo>+</mo><mn>0.15</mn><mspace width="0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">hours</mtext><mo>−</mo><mn>3.5</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow></mrow></math>
+<math display="block"><mrow><mrow></mrow><mo>−</mo><mn>0.026</mn><mspace width="0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">util</mtext><mo>−</mo><mn>54</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow><mo>−</mo><mn>0.55</mn><mspace width="0.167em"></mspace><mi>U</mi><mo>+</mo><msub><mi>ε</mi><mi>C</mi></msub></mrow></math>
+<math display="block"><mrow><msub><mi>ε</mi><mi>U</mi></msub><mo>∼</mo><mi>N</mi><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mn>0</mn><mo>,</mo><mspace width="0.167em"></mspace><msup><mn>6.5</mn><mn>2</mn></msup><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>ε</mi><mi>C</mi></msub><mo>∼</mo><mi>N</mi><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mn>0</mn><mo>,</mo><mspace width="0.167em"></mspace><msup><mn>0.45</mn><mn>2</mn></msup><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow></mrow></math>
+  </div>
+  <figcaption class="equation-caption"><strong>Mediators.</strong> <code>revolving_util_pct</code> (clipped to 2 to 99%) and <code>cushion_months</code> (clipped to 0 to 12 months). The hyperbolic tangent on paydown produces diminishing marginal drops in utilization once monthly paydown is already high.</figcaption>
+</figure>
+
+      <p>
+        Two integer recording counts track credit-bureau rate shopping and banking-app overdraft alerts over the prior 12 months. Both depend on <math><mi>U</mi></math> and on nothing else.
+      </p>
+<figure class="equation-card">
+  <div class="math-scroll" tabindex="0" role="region" aria-label="Recording count equations">
+<math display="block"><mrow><mtext mathvariant="normal">inquiries</mtext><mo>∼</mo><mtext mathvariant="normal">Poisson</mtext><mspace width="-0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><msup><mi>e</mi><mrow><mspace width="0.167em"></mspace><mn>1.60</mn><mo>+</mo><mn>0.62</mn><mspace width="0.167em"></mspace><mi>U</mi></mrow></msup><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow><mo>,</mo><mspace width="2.0em"></mspace><mtext mathvariant="normal">alerts</mtext><mo>∼</mo><mtext mathvariant="normal">Poisson</mtext><mspace width="-0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><msup><mi>e</mi><mrow><mspace width="0.167em"></mspace><mn>1.35</mn><mo>+</mo><mn>0.68</mn><mspace width="0.167em"></mspace><mi>U</mi></mrow></msup><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow></mrow></math>
+  </div>
+  <figcaption class="equation-caption"><strong>Bureau and app recording counts.</strong> <code>hard_inquiries_12m</code> and <code>overdraft_alerts_12m</code> are integer Poisson counts driven by cash-flow distress.</figcaption>
+</figure>
+
+      <p>
+        Last comes the binary default outcome, calibrated around a 10 percent population default rate with log odds
+      </p>
+<figure class="equation-card">
+  <div class="math-scroll" tabindex="0" role="region" aria-label="Outcome equation">
+<math display="block"><mrow><mtext mathvariant="normal">logit</mtext><mspace width="0.167em"></mspace><mo>Pr</mo><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">loan_default</mtext><mo>=</mo><mn>1</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow><mo>=</mo><mrow><mo>−</mo><mn>4.36</mn></mrow><mo>+</mo><mn>1.25</mn><mspace width="0.167em"></mspace><msub><mi>γ</mi><mi>U</mi></msub><mspace width="0.167em"></mspace><mi>U</mi><mo>−</mo><mn>0.065</mn><mspace width="0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">history</mtext><mo>−</mo><mn>7.5</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow></mrow></math>
+<math display="block"><mrow><mrow></mrow><mo>−</mo><mn>0.0026</mn><mspace width="0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">paydown</mtext><mo>−</mo><mn>180</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow><mo>+</mo><mn>0.052</mn><mspace width="0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">util</mtext><mo>−</mo><mn>54</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow><mo>−</mo><mn>0.85</mn><mspace width="0.167em"></mspace><mrow><mo form="prefix" stretchy="false" lspace="0" rspace="0">(</mo><mtext mathvariant="normal">cushion</mtext><mo>−</mo><mn>2.2</mn><mo form="postfix" stretchy="false" lspace="0" rspace="0">)</mo></mrow></mrow></math>
+  </div>
+  <figcaption class="equation-caption"><strong>Outcome.</strong> Lower revolving utilization, a larger liquid cushion, longer credit history and higher automated principal paydown reduce the log odds of default. Latent distress raises log odds directly by <math><mrow><mn>1.25</mn><mspace width="0.167em"></mspace><msub><mi>γ</mi><mi>U</mi></msub></mrow></math>, controlled by <code>gamma_u</code> (default <code>1.0</code>).</figcaption>
+</figure>
+
+      <p>
+        Notice what is absent from the outcome equation by construction. <code>hard_inquiries_12m</code> and <code>overdraft_alerts_12m</code> appear on the left of their own equations and nowhere on the right of any other. In real retail banking, live SMS alerts can prompt a customer to transfer funds; here the column represents a passive log of prior alerts set to have zero causal effect on default, so we can test whether recourse solvers chase administrative records instead of household cash flow.
+      </p>
+    </section>
+
+    <section class="section tour-wide" id="graph">
+      <div class="reading">
+        <h2>The graph.</h2>
+        <p>
+          Draw one directed arrow for every right-hand-side term in the recipe and you obtain the 14-edge causal graph stored in <code>d.dag</code>. Each arrow below carries its generating coefficient.
+        </p>
+      </div>
+<figure class="notebook-figure">
+        <div class="figure-scroll">
+<svg viewBox="0 0 940 458" role="img" aria-labelledby="dag-title dag-desc">
+<title id="dag-title">Causal graph that generates the credit-default demo cohort</title>
+<desc id="dag-desc">Automated paydown points to revolving utilization and to loan default. Extra work hours point to revolving utilization and to cushion months. Savings transfers and revolving utilization point to cushion months. Revolving utilization, cushion months and credit history years point to loan default. Unmeasured distress points to both mediators, to loan default, and to hard inquiries and overdraft alerts, which have no outgoing arrows.</desc>
+<defs>
+  <marker id="tip-solid" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0.8 L9.5 5 L0 9.2 z" fill="#075d65"/></marker>
+  <marker id="tip-latent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0.8 L9.5 5 L0 9.2 z" fill="#7f8682"/></marker>
+</defs>
+<path d="M214 162 L355 192" fill="none" stroke="#075d65" stroke-width="1.8" marker-end="url(#tip-solid)"/>
+<path d="M214 143 C430 112 615 170 735 255" fill="none" stroke="#075d65" stroke-width="1.6" marker-end="url(#tip-solid)"/>
+<path d="M214 238 L355 207" fill="none" stroke="#075d65" stroke-width="1.8" marker-end="url(#tip-solid)"/>
+<path d="M214 256 L355 335" fill="none" stroke="#075d65" stroke-width="1.8" marker-end="url(#tip-solid)"/>
+<path d="M214 347 L355 347" fill="none" stroke="#075d65" stroke-width="1.8" marker-end="url(#tip-solid)"/>
+<path d="M448 220 L448 325" fill="none" stroke="#075d65" stroke-width="1.8" marker-end="url(#tip-solid)"/>
+<path d="M540 208 L735 260" fill="none" stroke="#075d65" stroke-width="1.8" marker-end="url(#tip-solid)"/>
+<path d="M540 338 L735 279" fill="none" stroke="#075d65" stroke-width="1.8" marker-end="url(#tip-solid)"/>
+<path d="M816 391 L816 291" fill="none" stroke="#075d65" stroke-width="1.8" marker-end="url(#tip-solid)"/>
+<path d="M448 71 L448 177" fill="none" stroke="#7f8682" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#tip-latent)"/>
+<path d="M498 71 C594 148 602 285 530 325" fill="none" stroke="#7f8682" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#tip-latent)"/>
+<path d="M523 62 L754 247" fill="none" stroke="#7f8682" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#tip-latent)"/>
+<path d="M523 46 L715 40" fill="none" stroke="#7f8682" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#tip-latent)"/>
+<path d="M523 56 L715 100" fill="none" stroke="#7f8682" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#tip-latent)"/>
+<text x="286" y="168" text-anchor="middle" fill="#075d65" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">−20 tanh</text>
+<text x="530" y="156" text-anchor="middle" fill="#075d65" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">−0.0026</text>
+<text x="286" y="216" text-anchor="middle" fill="#075d65" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">−1.35</text>
+<text x="292" y="290" text-anchor="middle" fill="#075d65" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">+0.15</text>
+<text x="286" y="340" text-anchor="middle" fill="#075d65" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">+0.0080</text>
+<text x="456" y="276" text-anchor="start" fill="#075d65" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">−0.026</text>
+<text x="646" y="230" text-anchor="middle" fill="#075d65" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">+0.052</text>
+<text x="646" y="321" text-anchor="middle" fill="#075d65" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">−0.85</text>
+<text x="824" y="346" text-anchor="start" fill="#075d65" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">−0.065</text>
+<text x="456" y="122" text-anchor="start" fill="#656c68" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">+12.0</text>
+<text x="588" y="200" text-anchor="start" fill="#656c68" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">−0.55</text>
+<text x="676" y="176" text-anchor="start" fill="#656c68" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">+1.25 gamma_u</text>
+<text x="620" y="34" text-anchor="middle" fill="#656c68" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">+0.62</text>
+<text x="614" y="96" text-anchor="middle" fill="#656c68" font-family="var(--mono), monospace" font-size="11.5" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">+0.68</text>
+<rect x="18" y="132" width="196" height="42" rx="3" fill="#ffffff" stroke="#075d65" stroke-width="1.6"/>
+<text x="116" y="157.5" text-anchor="middle" fill="#242a29" font-family="var(--mono), monospace" font-size="12" font-weight="600">auto_paydown_usd</text>
+<rect x="18" y="224" width="196" height="42" rx="3" fill="#ffffff" stroke="#075d65" stroke-width="1.6"/>
+<text x="116" y="249.5" text-anchor="middle" fill="#242a29" font-family="var(--mono), monospace" font-size="12" font-weight="600">extra_work_hours</text>
+<rect x="18" y="326" width="196" height="42" rx="3" fill="#ffffff" stroke="#075d65" stroke-width="1.6"/>
+<text x="116" y="351.5" text-anchor="middle" fill="#242a29" font-family="var(--mono), monospace" font-size="12" font-weight="600">savings_transfer_usd</text>
+<rect x="356" y="178" width="184" height="42" rx="3" fill="#ffffff" stroke="#17365d" stroke-width="1.6"/>
+<text x="448" y="203.5" text-anchor="middle" fill="#242a29" font-family="var(--mono), monospace" font-size="12" font-weight="600">revolving_util_pct</text>
+<rect x="356" y="326" width="184" height="42" rx="3" fill="#ffffff" stroke="#17365d" stroke-width="1.6"/>
+<text x="448" y="351.5" text-anchor="middle" fill="#242a29" font-family="var(--mono), monospace" font-size="12" font-weight="600">cushion_months</text>
+<rect x="736" y="248" width="160" height="42" rx="3" fill="#242a29" stroke="#242a29" stroke-width="1.6"/>
+<text x="816" y="273.5" text-anchor="middle" fill="#ffffff" font-family="var(--mono), monospace" font-size="12" font-weight="600">loan_default</text>
+<rect x="716" y="391" width="198" height="42" rx="3" fill="#ffffff" stroke="#656c68" stroke-width="1.6"/>
+<text x="815" y="416.5" text-anchor="middle" fill="#242a29" font-family="var(--mono), monospace" font-size="12" font-weight="600">credit_history_years</text>
+<rect x="373" y="29" width="150" height="42" rx="21" fill="#ffffff" stroke="#7f8682" stroke-width="1.6" stroke-dasharray="6 5"/>
+<text x="448" y="54.5" text-anchor="middle" fill="#656c68" font-family="var(--mono), monospace" font-size="12" font-weight="600">U_distress</text>
+<rect x="716" y="19" width="198" height="42" rx="3" fill="#fbefe8" stroke="#a83a10" stroke-width="1.6"/>
+<text x="815" y="44.5" text-anchor="middle" fill="#a83a10" font-family="var(--mono), monospace" font-size="12" font-weight="600">hard_inquiries_12m</text>
+<rect x="716" y="83" width="198" height="42" rx="3" fill="#fbefe8" stroke="#a83a10" stroke-width="1.6"/>
+<text x="815" y="108.5" text-anchor="middle" fill="#a83a10" font-family="var(--mono), monospace" font-size="12" font-weight="600">overdraft_alerts_12m</text>
+<text x="18" y="121" font-family="var(--sans), sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="#656c68">LEVERS</text>
+<text x="356" y="167" font-family="var(--sans), sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="#656c68">MEDIATORS</text>
+<text x="838" y="237" font-family="var(--sans), sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="#656c68">OUTCOME</text>
+<text x="716" y="448" font-family="var(--sans), sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="#656c68">BASELINE</text>
+<text x="373" y="18" font-family="var(--sans), sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="#656c68">UNMEASURED</text>
+<text x="716" y="142" font-family="var(--sans), sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="#656c68">RECORDING COUNTS</text>
+</svg>
+        </div>
+        <div class="dag-legend tour-figure-legend" aria-label="Arrow key">
+          <span><i class="dag-line dag-line-solid"></i>Effect between measured variables</span>
+          <span><i class="dag-line dag-line-conf"></i>Effect of unmeasured distress</span>
+        </div>
+        <figcaption>
+          The causal graph that generates the credit demo cohort. Arrows into the two mediators are on the mediator's natural scale, arrows into the bureau and app counts are on the log expected count scale, and arrows into <code>loan_default</code> are on the log odds scale.
+        </figcaption>
+      </figure>
+      <div class="reading">
+        <p>
+          <code>savings_transfer_usd</code> and <code>extra_work_hours</code> reach default strictly through the two underwriting mediators, while <code>auto_paydown_usd</code> lowers utilization and also carries a small direct arrow into default. Latent distress points into both mediators and into default, confounding the mediators, and the two recording counts in the upper right have arrows entering them and none leaving.
+        </p>
+      </div>
+    </section>
+
+    <section class="reading section" id="trap">
+      <h2>Why the inquiry and overdraft alert counts are a trap.</h2>
+      <p>
+        Financially stretched borrowers incur more banking-app overdraft alerts and shop harder for credit, and financially stretched borrowers default more often. Across the 2,000 simulated applicants in Python, the observed default rate rises eighteenfold from the lowest overdraft-alert bracket to the highest even though neither count causes default.
+      </p>
+      <div class="method-comparison tour-table" tabindex="0" role="region" aria-labelledby="alert-brackets-caption">
+        <table>
+          <caption id="alert-brackets-caption">Default rate by 12-month overdraft alert count (2,000 simulated Python applicants)</caption>
+          <thead>
+            <tr><th scope="col">Overdraft alerts</th><th scope="col" class="num">Applicants</th><th scope="col" class="num">Default rate</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">2 or fewer</th><td class="num">676</td><td class="num">1.2%</td></tr>
+            <tr><th scope="row">3 to 5</th><td class="num">715</td><td class="num">5.3%</td></tr>
+            <tr><th scope="row">6 or more</th><td class="num">609</td><td class="num">22.0%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Conditioning on every measured balance and history column in a lender's cash-flow default risk score does not erase that signal, because <code>U_distress</code> is unobserved. In an unpenalized logistic regression on this sample, the two collinear counts share the latent distress channel (with <code>hard_inquiries_12m</code> picking up <code>+0.0850</code> log-odds per inquiry, and trees and splines in <a href="./04-risk-models-disagreement-and-overlap.html">Part 4</a> splitting on both counts):
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="Python code"><code>import numpy as np
+from sklearn.linear_model import LogisticRegression
+
+clf = LogisticRegression(C=np.inf, max_iter=1000).fit(
+    d.df[list(d.feature_columns)], d.df["loan_default"]
+)
+slopes = pd.Series(clf.coef_[0], index=d.feature_columns)
+print(slopes[["hard_inquiries_12m", "overdraft_alerts_12m"]].round(4))</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">hard_inquiries_12m      0.0850
+overdraft_alerts_12m   -0.0015
+dtype: float64</pre>
+</div>
+
+      <p>
+        Taken at face value, a default risk score built on all eight columns rewards <em>silencing the alarm</em>: muting overdraft alerts or inquiry counts lowers the predicted score while leaving household repayment capacity unchanged.
+      </p>
+      <p>
+        Varying <code>gamma_u</code> dials the direct pull of latent distress on default up or down without touching any of the eight observed feature columns.
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="Python code"><code>d0 = make_credit_default_demo(gamma_u=0.0)
+d2 = make_credit_default_demo(gamma_u=2.0)
+print({
+    "gamma_0": round(float(d0.df["loan_default"].mean()), 4),
+    "gamma_1": round(float(d.df["loan_default"].mean()), 4),
+    "gamma_2": round(float(d2.df["loan_default"].mean()), 4),
+})</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">{'gamma_0': 0.042, 'gamma_1': 0.09, 'gamma_2': 0.146}</pre>
+</div>
+
+      <p>
+        The operational test appears in <a href="./05-searching-for-recourse.html">Part 5</a>: on File 04, a graph-free priced search mutes both recording counts to <code>1</code> while true default risk stays stuck at <code>21.3%</code>, whereas the graph-gated search ignores both counts and cuts true default risk to <code>10.0%</code>.
+      </p>
+    </section>
+
+    <section class="reading section" id="reading">
+      <h2>Reading the graph.</h2>
+      <p>
+        Four graph concepts govern everything <code>DAGSpec</code> computes.
+      </p>
+      <dl class="tour-terms">
+        <dt>Parent and child</dt>
+        <dd>An arrow runs from a parent to its child. <code>cushion_months</code> is a parent of <code>loan_default</code>.</dd>
+        <dt>Ancestor and descendant</dt>
+        <dd>Follow directed arrows forward from a node and everything reachable is a descendant. Follow arrows backward and you collect its ancestors. Only an ancestor of the outcome can causally alter the outcome.</dd>
+        <dt>Non-ancestor</dt>
+        <dd>A node with no directed path to the outcome. Intervening on it leaves the outcome distribution unchanged, regardless of how strongly it predicts the default risk score.</dd>
+        <dt>Latent</dt>
+        <dd>A node listed in <code>dag.latent_nodes</code> yet absent from the observed data table, such as <code>U_distress</code>.</dd>
+      </dl>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="Python code"><code>print("nodes:", len(d.dag.nodes), "edges:", len(d.dag.edges), "latents:", sorted(d.dag.latent_nodes))
+print("parents:", d.dag.parents("loan_default"))
+print("observed ancestors:", sorted(d.dag.ancestors("loan_default", observed_only=True)))
+print("non-ancestors:", sorted(d.dag.non_ancestors("loan_default")))</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">nodes: 10 edges: 14 latents: ['U_distress']
+parents: ['U_distress', 'auto_paydown_usd', 'credit_history_years', 'cushion_months', 'revolving_util_pct']
+observed ancestors: ['auto_paydown_usd', 'credit_history_years', 'cushion_months', 'extra_work_hours', 'revolving_util_pct', 'savings_transfer_usd']
+non-ancestors: ['hard_inquiries_12m', 'overdraft_alerts_12m']</pre>
+</div>
+
+      <p>
+        The last call is the causal gate. <code>d.dag.non_ancestors("loan_default")</code> isolates the two recording counts, and the graph-aware modes in <a href="./05-searching-for-recourse.html">Part 5</a> exclude them automatically. Pass <code>observed_only=True</code> whenever you want latent nodes omitted from <code>parents()</code>, <code>children()</code>, <code>ancestors()</code>, <code>descendants()</code> or <code>topological_order()</code>.
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="Python code"><code>print("children:", d.dag.children("extra_work_hours"))
+print("descendants:", sorted(d.dag.descendants("extra_work_hours")))
+print("topological order:", d.dag.topological_order(observed_only=True))</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">children: ['cushion_months', 'revolving_util_pct']
+descendants: ['cushion_months', 'loan_default', 'revolving_util_pct']
+topological order: ['auto_paydown_usd', 'credit_history_years', 'extra_work_hours', 'hard_inquiries_12m', 'overdraft_alerts_12m', 'revolving_util_pct', 'savings_transfer_usd', 'cushion_months', 'loan_default']</pre>
+</div>
+
+      <h3>Confounded ancestors.</h3>
+      <p>
+        <code>d.dag.confounded_ancestors("loan_default")</code> flags an observed outcome ancestor when no adjustment is possible using observed variables to identify its total effect on the outcome.
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="Python code"><code>print(sorted(d.dag.confounded_ancestors("loan_default")))</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">['cushion_months', 'revolving_util_pct']</pre>
+</div>
+
+      <p>
+        <code>U_distress</code> pushes up revolving utilization, drains liquid cushion, and raises default risk directly, leaving an unblockable latent backdoor path on both mediators. None of the three cash-flow levers is flagged because no latent node points into them.
+      </p>
+      <details>
+        <summary>How <code>rule="adjustment"</code> differs from <code>rule="latent_path"</code></summary>
+        <div class="detail-body">
+          <p>
+            By default (<code>rule="adjustment"</code>, added in <code>0.4.0</code>), <code>confounded_ancestors()</code> tests the constructive adjustment criterion of van der Zander, Liskiewicz and Textor (2019): a cause is flagged only when no set of observed covariates blocks all backdoor paths while avoiding descendants on causal paths.
+          </p>
+          <p>
+            Passing <code>rule="latent_path"</code> switches to a stricter path check that flags any observed ancestor sharing a latent ancestor with the outcome along a path avoiding its outgoing edges, even when another observed variable blocks that path:
+          </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="Python code"><code>from capre import DAGSpec
+
+g_chain = DAGSpec.from_dagitty("dag { U [latent]; U -&gt; A -&gt; X -&gt; Y; U -&gt; Y }")
+print("adjustment (default):", sorted(g_chain.confounded_ancestors("Y")))
+print("latent_path         :", sorted(g_chain.confounded_ancestors("Y", rule="latent_path")))</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">adjustment (default): ['A']
+latent_path         : ['A', 'X']</pre>
+</div>
+          <p>
+            In <code>U -&gt; A -&gt; X -&gt; Y</code> with <code>U -&gt; Y</code>, conditioning on observed <code>A</code> identifies the effect of <code>X</code> on <code>Y</code>, so the default rule flags <code>A</code> alone. Note that an unflagged cause is identifiable in the graph, which still requires your fitted model to adjust appropriately.
+          </p>
+        </div>
+      </details>
+    </section>
+
+    <section class="reading section" id="building">
+      <h2>Building a graph for your own data.</h2>
+      <p>
+        Three classmethods construct a <code>DAGSpec</code>, depending on how much domain structure you have mapped out.
+      </p>
+      <h3>From DAGitty text.</h3>
+      <p>
+        If you sketch graphs at <a href="https://www.dagitty.net/">dagitty.net</a>, pass the model string directly to <code>DAGSpec.from_dagitty()</code>. Directed chains such as <code>a -&gt; b -&gt; c</code> expand automatically, quoted node names are supported, and <code>[latent]</code> marks unmeasured nodes.
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="Python code"><code>g = DAGSpec.from_dagitty("""
+dag {
+  U_distress [latent]
+  U_distress -&gt; hard_inquiries_12m
+  U_distress -&gt; overdraft_alerts_12m
+  U_distress -&gt; revolving_util_pct
+  U_distress -&gt; cushion_months
+  U_distress -&gt; loan_default
+  auto_paydown_usd -&gt; revolving_util_pct -&gt; cushion_months -&gt; loan_default
+  auto_paydown_usd -&gt; loan_default
+  extra_work_hours -&gt; revolving_util_pct
+  extra_work_hours -&gt; cushion_months
+  savings_transfer_usd -&gt; cushion_months
+  revolving_util_pct -&gt; loan_default
+  credit_history_years -&gt; loan_default
+}
+""")
+print(len(g.edges), sorted(g.non_ancestors("loan_default")))</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">14 ['hard_inquiries_12m', 'overdraft_alerts_12m']</pre>
+</div>
+
+      <p>
+        A bidirected arrow <code>&lt;-&gt;</code> is shorthand for omitted common-cause confounding: the parser synthesizes a dedicated latent parent for the pair.
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="Python code"><code>g2 = DAGSpec.from_dagitty("dag { savings -&gt; cushion -&gt; default; cushion &lt;-&gt; default }")
+print("latents:", sorted(g2.latent_nodes))
+print("confounded:", sorted(g2.confounded_ancestors("default")))</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">latents: ['_U_cushion_default']
+confounded: ['cushion']</pre>
+</div>
+
+      <p>
+        Put one statement per line or separate statements with semicolons. Malformed arrows, grouped braces such as <code>{a b} -&gt; c</code>, and undirected <code>--</code> edges raise a descriptive <code>ValueError</code> immediately.
+      </p>
+
+      <h3>From tiers, when you know only part of the picture.</h3>
+      <p>
+        Nobody knows every internal arrow across dozens of underwriting attributes. <code>DAGSpec.from_tiers()</code> asks only for coarse role groups. At minimum, name the outcome and the variables known to be downstream recording counts (<code>sinks</code>); all remaining features stay candidate causes.
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="Python code"><code>g_sinks = DAGSpec.from_tiers(
+    "loan_default",
+    sinks=["hard_inquiries_12m", "overdraft_alerts_12m"],
+    features=d.feature_columns,
+)
+print(sorted(g_sinks.non_ancestors("loan_default")))</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">['hard_inquiries_12m', 'overdraft_alerts_12m']</pre>
+</div>
+
+      <p>
+        That single exclusion already locks out the inquiry and overdraft-alert counts. When you also distinguish baseline history, applicant levers and endogenous mediators, pass them as tiers without specifying internal mediator-to-mediator edges.
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="Python code"><code>g_tiers = DAGSpec.from_tiers(
+    "loan_default",
+    sinks=["hard_inquiries_12m", "overdraft_alerts_12m"],
+    baseline=["credit_history_years"],
+    levers=["auto_paydown_usd", "savings_transfer_usd", "extra_work_hours"],
+    mediators=["revolving_util_pct", "cushion_months"],
+    latent_severity=True,
+)
+print(sorted(g_tiers.confounded_ancestors("loan_default")))</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">['auto_paydown_usd', 'cushion_months', 'extra_work_hours', 'revolving_util_pct', 'savings_transfer_usd']</pre>
+</div>
+
+      <p>
+        Setting <code>latent_severity=True</code> attaches a latent common cause to every lever, mediator, sink and outcome, which is why all five non-baseline ancestors are flagged above.
+      </p>
+
+      <h3>From an iterable of edges, and inspecting roles in pandas.</h3>
+      <p>
+        <code>DAGSpec.from_edges()</code> accepts any sequence of <code>(source, target)</code> pairs (for example from a CSV governance table or a NetworkX DiGraph), and combining <code>d.dag</code> with <code>d.price_table</code> yields a tidy role table in a few lines of <code>pandas</code>:
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="Python code"><code>g_edges = DAGSpec.from_edges(
+    edges=[("paydown", "util"), ("util", "default"), ("distress", "alerts"), ("distress", "default")],
+    latent_nodes=["distress"],
+)
+print(sorted(g_edges.non_ancestors("default")))</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">['alerts']</pre>
+</div>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="Python code"><code>anc = d.dag.ancestors("loan_default", observed_only=True)
+conf = d.dag.confounded_ancestors("loan_default")
+rows = []
+for col in d.feature_columns:
+    spec = d.price_table.get(col)
+    role = (
+        "sink" if col not in anc
+        else "mediator" if not spec.modifiable
+        else "baseline" if spec.setup_cost &gt;= 5.0
+        else "lever"
+    )
+    rows.append({"feature": col, "role": role, "domain": spec.domain, "confounded": col in conf})
+print(pd.DataFrame(rows).to_string(index=False))</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">             feature     role       domain  confounded
+    auto_paydown_usd    lever       budget       False
+savings_transfer_usd    lever       budget       False
+    extra_work_hours    lever     earnings       False
+credit_history_years baseline      chronic       False
+  revolving_util_pct mediator underwriting        True
+      cushion_months mediator underwriting        True
+  hard_inquiries_12m     sink surveillance       False
+overdraft_alerts_12m     sink surveillance       False</pre>
+</div>
+
+      <p>
+        All three constructors verify acyclicity in <code>__post_init__</code> and reject self-loops or directed cycles. (For publication-ready layered DAG plots and <code>ggdag</code> export, see <code>plot(d$dag)</code> in <a href="../01-demo-data-and-graph.html#plotting">R Part 1</a>.)
+      </p>
+    </section>
+
+    <section class="reading section" id="try">
+      <h2>Try it.</h2>
+      <ol class="tour-list">
+        <li>Check <code>d.df[list(d.feature_columns)].equals(d2.df[list(d2.feature_columns)])</code> between <code>gamma_u=1.0</code> and <code>gamma_u=2.0</code>, and refit the unpenalized logistic regression on <code>d2.df</code>. What happens to the <code>hard_inquiries_12m</code> and <code>overdraft_alerts_12m</code> slopes?</li>
+        <li>Remove the line <code>U_distress -&gt; loan_default</code> from the DAGitty string above and call <code>confounded_ancestors("loan_default")</code> again. Are <code>revolving_util_pct</code> and <code>cushion_months</code> still flagged?</li>
+        <li>Suppose an analyst adds <code>overdraft_alerts_12m -&gt; loan_default</code> to the graph on the theory that overdraft alerts directly trigger account closures. What does <code>non_ancestors("loan_default")</code> return now?</li>
+      </ol>
+      <details>
+        <summary>Answers</summary>
+        <div class="detail-body">
+          <p>
+            <strong>1.</strong> All eight feature columns are identical (<code>True</code>) because <code>gamma_u</code> enters only the <code>loan_default</code> log-odds equation. Doubling <code>gamma_u</code> strengthens the unobserved distress pull on default, lifting the fitted <code>hard_inquiries_12m</code> slope from <code>0.0850</code> to <code>0.1224</code> and <code>overdraft_alerts_12m</code> from <code>-0.0015</code> to <code>0.0699</code>.
+          </p>
+          <p>
+            <strong>2.</strong> Under the default <code>rule="adjustment"</code>, only <code>['revolving_util_pct']</code> remains flagged! Without <code>U_distress -&gt; loan_default</code>, the backdoor path from <code>cushion_months</code> through <code>U_distress -&gt; revolving_util_pct -&gt; loan_default</code> can be blocked by adjusting for observed <code>revolving_util_pct</code>, <code>auto_paydown_usd</code> and <code>extra_work_hours</code>. By contrast, <code>revolving_util_pct</code> still has the backdoor path <code>U_distress -&gt; cushion_months -&gt; loan_default</code>, and adjusting for <code>cushion_months</code> is forbidden because <code>cushion_months</code> is a causal descendant of <code>revolving_util_pct</code>. (Under <code>rule="latent_path"</code>, both remain flagged.)
+          </p>
+          <p>
+            <strong>3.</strong> Only <code>['hard_inquiries_12m']</code>. Adding <code>overdraft_alerts_12m -&gt; loan_default</code> makes overdraft alerts an ancestor of default, opening the gate so recourse search can act on them. The ancestor gate enforces the causal assumptions you declare.
+          </p>
+        </div>
+      </details>
+      <p class="tour-pager">
+        <a href="./index.html">← All tour parts</a>
+        <a href="./02-pricing-the-levers.html">Next: Part 2, pricing the levers →</a>
+      </p>
+    </section>
+  </main>
+
+  <footer class="site-footer reading-wide">
+    <p>CAPRE package tour. Output shown was produced with capre 0.4.0 on Python 3.13. Synthetic data throughout.</p>
+    <p><a href="https://github.com/andystats/capre">GitHub repository</a> · <a href="https://pypi.org/project/capre/">PyPI package</a> · <a href="https://github.com/andystats/capre/blob/main/LICENSE">MIT license</a>.</p>
+  </footer>
+</body>
+</html>

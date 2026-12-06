@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=IBM+Plex+Mono:wght@400;600&family=Libre+Caslon+Display&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../style.css">
-  <link rel="stylesheet" href="./tour.css">
+  <link rel="stylesheet" href="./tour.css?v=002">
 </head>
 <body class="tour">
   <header class="site-header">
@@ -18,7 +18,13 @@
       <a class="wordmark" href="../index.html">CAP<span class="trajectory-accent">RE</span></a>
       <span class="edition">Package tour · R</span>
     </div>
-    <a class="header-link" href="../index.html">← Back to the primer</a>
+    <div class="tour-header-actions">
+      <nav class="tour-lang-switch" aria-label="Package language">
+        <a href="./index.html" aria-current="page">R</a>
+        <a href="./python/index.html">Python</a>
+      </nav>
+      <a class="header-link" href="../index.html">← Back to the primer</a>
+    </div>
   </header>
 
   <main>
@@ -113,7 +119,7 @@ help(package = &quot;capre&quot;)</code></pre>
       </div>
       <div class="tour-note" id="languages">
         <strong>R and Python</strong>
-        The tour uses R. The Python package follows the same method and the two were built to agree: given the same graph, price table, training rows and settings, they return the same ancestor sets, effort costs, effort coordinates and ridge-propagated mediators. They are not interchangeable in every result. The built-in ensembles use different learners, the demo generators draw from different random number streams, the spline option uses a different basis, and two defaults differ (<code>max_bundle_size</code> is 2 in R and 3 in Python; the overlap <code>bandwidth_scale</code> is 1.0 in R and 0.35 in Python). The R package is the fuller of the two: it also draws graphs, exports DAGitty text, and has <code>print</code> and <code>predict</code> methods.
+        This track uses R; a matching five-part <a href="./python/index.html">Python package tour</a> walks through the same cohort and method with <code>capre</code> 0.4.0. Both packages were built to agree: given the same graph, price table, training rows and settings, they return the same ancestor sets, effort costs, effort coordinates and ridge-propagated mediators. They are not interchangeable in every result. The built-in ensembles use different learners, the demo generators draw from different random number streams, the spline option uses a different basis, and two defaults differ (<code>max_bundle_size</code> is 2 in R and 3 in Python; the overlap <code>bandwidth_scale</code> is 1.0 in R and 0.35 in Python). The R package also draws graphs, exports DAGitty text, and has S3 <code>print</code> and <code>predict</code> methods.
       </div>
       <p class="tour-pager">
         <a href="./01-demo-data-and-graph.html">Start with Part 1 →</a>

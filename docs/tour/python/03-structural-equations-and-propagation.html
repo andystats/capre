@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CAPRE Python tour, Part 3: structural equations and propagation</title>
+  <meta name="description" content="How LinearStructuralModel fits ridge and B-spline structural equations in Python, propagates unit-level interventions via abduct and intervene, and computes local Causal Shapley attributions.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=IBM+Plex+Mono:wght@400;600&family=Libre+Caslon+Display&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="../tour.css?v=002">
+</head>
+<body class="tour">
+  <header class="site-header">
+    <div class="brand-stack">
+      <a class="wordmark" href="../../index.html">CAP<span class="trajectory-accent">RE</span></a>
+      <span class="edition">Package tour · Python</span>
+    </div>
+    <div class="tour-header-actions">
+      <nav class="tour-lang-switch" aria-label="Package language">
+        <a href="../03-structural-equations-and-propagation.html">R</a>
+        <a href="./03-structural-equations-and-propagation.html" aria-current="page">Python</a>
+      </nav>
+      <a class="header-link" href="./index.html">← All tour parts</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="reading section tour-opening">
+      <p class="eyebrow">Package tour · Part 3 of 5</p>
+      <h1>Structural equations and <em>propagation</em>.</h1>
+      <p class="tour-lead">
+        Locking underwriting balances in the price table stops direct edits, yet upstream cash-flow levers still need a mechanism to move those balances. This part fits additive structural equations, traces unit-level interventions downstream, and attributes risk across causal ancestors.
+      </p>
+      <p class="tour-covers">
+        Covers <code>LinearStructuralModel</code>, <code>fit</code>, <code>abduct</code>, <code>intervene</code>, <code>intervene_batch</code> and <code>causal_shap_local</code>.
+      </p>
+    </section>
+
+    <section class="reading section" id="fitting">
+      <h2>Fitting structural equations on observed parents.</h2>
+      <p>
+        <code>LinearStructuralModel(dag, outcome).fit(train)</code> walks the causal graph in topological order and fits one regression equation for each observed feature that has at least one observed parent. Root features (such as <code>auto_paydown_usd</code> or <code>overdraft_alerts_12m</code>) store their training mean, median and observed bounds so baseline imputation and range clipping stay consistent.
+      </p>
+      <p>
+        Two regression engines are built in: <code>method="ridge"</code> (the default linear structural equations with L2 penalty <code>alpha=1e-3</code>) and <code>method="spline"</code> (cubic B-spline basis expansions via <code>SplineTransformer(n_knots=4, degree=3)</code> followed by L2-regularized <code>Ridge</code>).
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="Python code"><code>import math
+import numpy as np
+import pandas as pd
+from capre import LinearStructuralModel, make_credit_default_demo
+
+d = make_credit_default_demo()
+train = d.df.iloc[:1500].reset_index(drop=True)
+
+scm_ridge = LinearStructuralModel(d.dag, outcome="loan_default", method="ridge").fit(train)
+scm_spline = LinearStructuralModel(d.dag, outcome="loan_default", method="spline").fit(train)
+
+print("feature_order:", scm_ridge.feature_order)
+for med in ("revolving_util_pct", "cushion_months"):
+    pa = scm_ridge._parents[med]
+    coefs = np.round(scm_ridge._models[med].coef_, 4)
+    print(med, "&lt;-", dict(zip(pa, coefs.tolist())))</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">feature_order: ['auto_paydown_usd', 'credit_history_years', 'extra_work_hours', 'hard_inquiries_12m', 'overdraft_alerts_12m', 'revolving_util_pct', 'savings_transfer_usd', 'cushion_months']
+revolving_util_pct &lt;- {'auto_paydown_usd': -0.1013, 'extra_work_hours': -1.2295}
+cushion_months &lt;- {'extra_work_hours': 0.1139, 'revolving_util_pct': -0.0457, 'savings_transfer_usd': 0.0076}</pre>
+</div>
+
+      <p>
+        Look closely at those two parent sets. Because none of the three cash-flow levers is confounded by <code>U_distress</code>, regressing <code>revolving_util_pct</code> on <code>auto_paydown_usd</code> and <code>extra_work_hours</code> estimates an unconfounded average slope. In the second equation, <code>cushion_months</code> conditions on <code>revolving_util_pct</code> (which carries <code>U_distress</code>), so the apparent utilization-to-cushion slope (<code>-0.0457</code>) picks up part of the shared distress channel alongside the generating <code>-0.026</code> coefficient.
+      </p>
+      <h3>Linear versus spline structural equations.</h3>
+      <p>
+        Compare how <code>ridge</code> and <code>spline</code> approximate the diminishing-returns <code>tanh</code> curve linking monthly card paydown to revolving utilization across the 1,500 training borrowers (at <code>extra_work_hours = 3.5</code>).
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="Python code"><code>grid_rows = []
+for pay in (0, 150, 300, 450, 600):
+    base = {"auto_paydown_usd": float(pay), "extra_work_hours": 3.5}
+    grid_rows.append({
+        "paydown": pay,
+        "ridge": round(scm_ridge._predict_structural("revolving_util_pct", base), 2),
+        "spline": round(scm_spline._predict_structural("revolving_util_pct", base), 2),
+        "truth": round(54.0 - 20.0 * math.tanh((pay - 180.0) / 145.0), 2),
+    })
+print(pd.DataFrame(grid_rows).to_string(index=False))</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output"> paydown  ridge  spline  truth
+       0  71.91   70.86  70.92
+     150  56.72   57.90  58.08
+     300  41.53   40.97  40.42
+     450  26.35   33.24  34.94
+     600  11.16   33.10  34.12</pre>
+</div>
+
+      <p>
+        Between <code>$0</code> and <code>$300</code>, both fits track the drop from roughly <code>71%</code> utilization to <code>41%</code>. Above <code>$300</code>, the generating <code>tanh</code> curve levels off near <code>34%</code>, which <code>spline</code> tracks closely (<code>33.24%</code> at <code>$450</code> and <code>33.10%</code> at <code>$600</code>), whereas <code>ridge</code> extrapolates a straight line down to <code>11.16%</code>.
+      </p>
+    </section>
+
+    <section class="reading section" id="intervene">
+      <h2>Abduct, act, predict.</h2>
+      <p>
+        When an applicant changes an upstream lever from <math><msub><mi>x</mi><mi>A</mi></msub></math> to <math><msubsup><mi>x</mi><mi>A</mi><mo>′</mo></msubsup></math>, replacing a downstream mediator <math><msub><mi>x</mi><mi>M</mi></msub></math> with the cohort regression mean <math><mrow><msub><mover><mi>g</mi><mo stretchy="false">^</mo></mover><mi>M</mi></msub><mrow><mo form="prefix" stretchy="false">(</mo><msubsup><mi>x</mi><mrow><mtext mathvariant="normal">Pa</mtext><mo form="prefix" stretchy="false">(</mo><mi>M</mi><mo form="postfix" stretchy="false">)</mo></mrow><mo>′</mo></msubsup><mo form="postfix" stretchy="false">)</mo></mrow></mrow></math> would erase everything specific to that borrower, including their unobserved cash-flow fragility <math><mi>U</mi></math>.
+      </p>
+      <p>
+        <code>scm.abduct()</code> and <code>scm.intervene()</code> instead apply Pearl's three-step unit-level counterfactual update across <code>scm.feature_order</code> (with <code>scm.intervene_batch()</code> providing the vectorized counterpart across an entire <code>DataFrame</code>):
+      </p>
+<figure class="equation-card">
+  <div class="math-scroll" tabindex="0" role="region" aria-label="Abduct-act-predict structural equations">
+<math display="block"><mrow><msub><mover><mi>u</mi><mo stretchy="false">^</mo></mover><mi>M</mi></msub><mo>=</mo><msub><mi>x</mi><mi>M</mi></msub><mo>−</mo><msub><mover><mi>g</mi><mo stretchy="false">^</mo></mover><mi>M</mi></msub><mrow><mo form="prefix" stretchy="false">(</mo><msub><mi>x</mi><mrow><mtext mathvariant="normal">Pa</mtext><mo form="prefix" stretchy="false">(</mo><mi>M</mi><mo form="postfix" stretchy="false">)</mo></mrow></msub><mo form="postfix" stretchy="false">)</mo></mrow><mo>,</mo><mspace width="2.2em"></mspace><msubsup><mi>x</mi><mi>M</mi><mo>′</mo></msubsup><mo>=</mo><msub><mover><mi>g</mi><mo stretchy="false">^</mo></mover><mi>M</mi></msub><mrow><mo form="prefix" stretchy="false">(</mo><msubsup><mi>x</mi><mrow><mtext mathvariant="normal">Pa</mtext><mo form="prefix" stretchy="false">(</mo><mi>M</mi><mo form="postfix" stretchy="false">)</mo></mrow><mo>′</mo></msubsup><mo form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><msub><mover><mi>u</mi><mo stretchy="false">^</mo></mover><mi>M</mi></msub></mrow></math>
+  </div>
+  <figcaption class="equation-caption"><strong>Residual-preserving propagation.</strong> Step 1 (<em>abduct</em>) records each node's factual residual <math><msub><mover><mi>u</mi><mo stretchy="false">^</mo></mover><mi>M</mi></msub></math>. Step 2 (<em>act</em>) overwrites the intervened levers <math><mrow><msubsup><mi>x</mi><mi>S</mi><mo>′</mo></msubsup><mo>=</mo><mi>a</mi></mrow></math>. Step 3 (<em>predict</em>) updates descendants in topological order while adding <math><msub><mover><mi>u</mi><mo stretchy="false">^</mo></mover><mi>M</mi></msub></math> back, so zero intervention reproduces <math><mi>x</mi></math> identically and any unclipped downstream shift preserves <math><msub><mover><mi>u</mi><mo stretchy="false">^</mo></mover><mi>M</mi></msub></math>.</figcaption>
+</figure>
+
+      <p>
+        Apply a three-lever cash-flow bundle to File 04 (applicant <code>1889</code>) and verify both two-stage propagation and exact residual preservation via <code>scm_spline.abduct()</code>.
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="Python code"><code>app = d.df.loc[1889, list(d.feature_columns)].to_dict()
+cf = scm_spline.intervene(
+    app,
+    {"auto_paydown_usd": 225.0, "savings_transfer_usd": 250.0, "extra_work_hours": 8.0},
+)
+cols = [
+    "auto_paydown_usd", "savings_transfer_usd", "extra_work_hours",
+    "revolving_util_pct", "cushion_months", "overdraft_alerts_12m",
+]
+print(pd.DataFrame([app, cf], index=["factual", "intervened"])[cols].round(3).to_string())
+
+u_before = scm_spline.abduct(app)
+u_after = scm_spline.abduct(cf)
+print("residual_before:", {k: round(u_before[k], 4) for k in ("revolving_util_pct", "cushion_months")})
+print("residual_after :", {k: round(u_after[k], 4) for k in ("revolving_util_pct", "cushion_months")})</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">            auto_paydown_usd  savings_transfer_usd  extra_work_hours  revolving_util_pct  cushion_months  overdraft_alerts_12m
+factual                100.0                 118.0               5.0               82.21           1.636                   6.0
+intervened             225.0                 250.0               8.0               61.36           3.868                   6.0
+residual_before: {'revolving_util_pct': 19.7964, 'cushion_months': 0.6837}
+residual_after : {'revolving_util_pct': 19.7964, 'cushion_months': 0.6837}</pre>
+</div>
+
+      <p>
+        Three details stand out in that printout:
+      </p>
+      <ul class="tour-list">
+        <li><strong>Two-stage mediation runs in topological order.</strong> <code>revolving_util_pct</code> updates first (dropping from <code>82.21%</code> to <code>61.36%</code>), and <code>cushion_months</code> incorporates the higher savings transfer, the 3 additional work hours, and the newly lowered utilization (rising from <code>1.636</code> to <code>3.868</code> months).</li>
+        <li><strong>Individual residuals stay intact.</strong> File 04 carries <code>+19.7964</code> percentage points higher utilization and <code>+0.6837</code> months more cushion than training peers with the same upstream inputs, and both individual offsets hold before and after the intervention.</li>
+        <li><strong>Overdraft alerts stay untouched.</strong> <code>overdraft_alerts_12m</code> remains at <code>6.0</code> because it is not a descendant of any intervened lever.</li>
+      </ul>
+
+      <h3>Clipping to observed training bounds.</h3>
+      <p>
+        By default, <code>intervene()</code> sets <code>clip_to_observed=True</code> and clamps propagated mediator values to the observed range in <code>train</code> so linear extrapolations cannot invent negative card utilization or negative reserve months. Set <code>clip_to_observed=False</code> when testing unconstrained algebraic shifts.
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="Python code"><code>print({k: tuple(round(x, 3) for x in scm_spline._bounds[k]) for k in ("revolving_util_pct", "cushion_months")})
+
+low_util_app = {**app, "auto_paydown_usd": 50.0, "revolving_util_pct": 8.0}
+cf_clip = scm_ridge.intervene(
+    low_util_app, {"auto_paydown_usd": 600.0, "extra_work_hours": 16.0}, clip_to_observed=True
+)
+cf_noclip = scm_ridge.intervene(
+    low_util_app, {"auto_paydown_usd": 600.0, "extra_work_hours": 16.0}, clip_to_observed=False
+)
+print({"clipped": round(cf_clip["revolving_util_pct"], 3), "unclipped": round(cf_noclip["revolving_util_pct"], 3)})</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">{'revolving_util_pct': (2.0, 99.0), 'cushion_months': (0.0, 7.558)}
+{'clipped': 2.0, 'unclipped': -61.213}</pre>
+</div>
+
+      <div class="tour-note">
+        <strong>What ancestors_only controls</strong>
+        <code>intervene()</code> and <code>intervene_batch()</code> also default to <code>ancestors_only=True</code>, skipping propagation into nodes that have no directed path to the outcome. Set <code>ancestors_only=False</code> if your graph contains downstream reporting nodes whose counterfactual values you also want predicted.
+      </div>
+    </section>
+
+    <section class="reading section" id="shap">
+      <h2>Local Interventional Causal Shapley attributions.</h2>
+      <p>
+        Standard feature attributions evaluate a default risk score by changing one column at a time while holding downstream mediators fixed, or by conditioning on correlated recording counts. Under our credit graph, that credits inquiry and alert tallies while starving upstream levers like <code>extra_work_hours</code> that act strictly through mediators.
+      </p>
+      <p>
+        <code>scm.causal_shap_local()</code> instead samples topological orderings over observed outcome ancestors, fixes each coalition of ancestors to the applicant's factual values across up to 64 background training rows via residual-preserving propagation, and averages the marginal change in predicted default risk across <code>n_orders</code> orderings.
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="Python code"><code>from sklearn.linear_model import LogisticRegression
+
+clf_flat = LogisticRegression(C=np.inf, max_iter=1000).fit(
+    train[list(d.feature_columns)], train["loan_default"]
+)
+pred_flat = lambda X: clf_flat.predict_proba(X[list(d.feature_columns)])[:, 1]
+
+cshap = scm_spline.causal_shap_local(
+    factual=app,
+    predict_proba_fn=pred_flat,
+    background_df=train,
+    model_columns=list(d.feature_columns),
+    n_orders=40,
+    seed=42,
+)
+print(pd.Series(cshap).round(4))</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">auto_paydown_usd        0.0677
+savings_transfer_usd    0.0106
+extra_work_hours       -0.0043
+credit_history_years    0.0298
+revolving_util_pct      0.2959
+cushion_months         -0.1942
+hard_inquiries_12m      0.0000
+overdraft_alerts_12m    0.0000
+dtype: float64</pre>
+</div>
+
+      <p>
+        Even though <code>pred_flat</code> comes from an eight-feature logistic regression fitted with both recording counts included, <code>causal_shap_local()</code> assigns exact <code>0.0000</code> attribution to <code>hard_inquiries_12m</code> and <code>overdraft_alerts_12m</code> because neither is an ancestor of <code>loan_default</code>.
+      </p>
+      <p>
+        On File 04, high card utilization (<code>revolving_util_pct = 82.21%</code>, <code>+0.2959</code>) and low monthly principal paydown (<code>auto_paydown_usd = $100</code>, <code>+0.0677</code>) stand out as the leading positive drivers raising predicted default risk above background peers, which is why <code>CapreExplainer</code> prioritizes <code>auto_paydown_usd</code> first during search in <a href="./05-searching-for-recourse.html">Part 5</a>.
+      </p>
+    </section>
+
+    <section class="reading section" id="try">
+      <h2>Try it.</h2>
+      <ol class="tour-list">
+        <li>Call <code>scm_spline.intervene(app, {"extra_work_hours": 9.0})</code> and compare it with <code>scm_spline.intervene(app, {"savings_transfer_usd": 250.0})</code>. Why does adding work hours move both <code>revolving_util_pct</code> and <code>cushion_months</code>, whereas raising savings moves only <code>cushion_months</code>?</li>
+        <li>Call <code>scm_spline.intervene(app, {"overdraft_alerts_12m": 0.0})</code> with <code>ancestors_only=True</code> and <code>ancestors_only=False</code>. Do any other columns move in either call?</li>
+        <li>Why is <code>cshap["auto_paydown_usd"]</code> positive (<code>+0.0677</code>) on File 04 while <code>cshap["extra_work_hours"]</code> is slightly negative (<code>-0.0043</code>)?</li>
+      </ol>
+      <details>
+        <summary>Answers</summary>
+        <div class="detail-body">
+          <p>
+            <strong>1.</strong> In <code>d.dag</code>, <code>extra_work_hours</code> has arrows into both <code>revolving_util_pct</code> (<code>82.21%</code> down to <code>74.92%</code>) and <code>cushion_months</code> (<code>1.636</code> up to <code>2.379</code>, aided further by the utilization drop). <code>savings_transfer_usd</code> points only into <code>cushion_months</code> (<code>1.636</code> up to <code>2.621</code>), leaving <code>revolving_util_pct</code> at <code>82.21%</code>.
+          </p>
+          <p>
+            <strong>2.</strong> Only <code>overdraft_alerts_12m</code> itself changes to <code>0.0</code> in both calls; every other column stays identical because <code>overdraft_alerts_12m</code> is a sink with zero children in <code>d.dag</code>.
+          </p>
+          <p>
+            <strong>3.</strong> Causal Shapley compares fixing each ancestor to File 04's factual level against background training borrowers. File 04 pays only <code>$100/mo</code> toward card principal (well below the <code>$180</code> cohort center, raising risk relative to peers), whereas File 04 already works <code>5</code> extra weekly hours (above the <code>3.5</code> cohort mean, slightly lowering risk).
+          </p>
+        </div>
+      </details>
+      <p class="tour-pager">
+        <a href="./02-pricing-the-levers.html">← Part 2: pricing the levers</a>
+        <a href="./04-risk-models-disagreement-and-overlap.html">Next: Part 4, risk models, disagreement and overlap →</a>
+      </p>
+    </section>
+  </main>
+
+  <footer class="site-footer reading-wide">
+    <p>CAPRE package tour. Output shown was produced with capre 0.4.0 on Python 3.13. Synthetic data throughout.</p>
+    <p><a href="https://github.com/andystats/capre">GitHub repository</a> · <a href="https://pypi.org/project/capre/">PyPI package</a> · <a href="https://github.com/andystats/capre/blob/main/LICENSE">MIT license</a>.</p>
+  </footer>
+</body>
+</html>

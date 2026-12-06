@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CAPRE package tour: the capre Python package, one class family at a time</title>
+  <meta name="description" content="A guided, runnable five-part tour of the capre Python package (v0.4.0) on the built-in credit-underwriting cohort, following File 04 with real code and printed output.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=IBM+Plex+Mono:wght@400;600&family=Libre+Caslon+Display&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="../tour.css?v=002">
+</head>
+<body class="tour">
+  <header class="site-header">
+    <div class="brand-stack">
+      <a class="wordmark" href="../../index.html">CAP<span class="trajectory-accent">RE</span></a>
+      <span class="edition">Package tour · Python</span>
+    </div>
+    <div class="tour-header-actions">
+      <nav class="tour-lang-switch" aria-label="Package language">
+        <a href="../index.html">R</a>
+        <a href="./index.html" aria-current="page">Python</a>
+      </nav>
+      <a class="header-link" href="../../index.html">← Back to the primer</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="reading section tour-opening">
+      <p class="eyebrow">Package tour · Python</p>
+      <h1>The <em>capre</em> Python package, one class family at a time.</h1>
+      <p class="tour-lead">
+        Each part of this tour takes one group of classes and functions, states the idea in plain terms, and runs it on the built-in credit-default cohort with the printed output shown.
+      </p>
+      <p>
+        The <a href="../../index.html">primer</a> tells the story of why causal recourse matters, the <a href="../../teardown.html">teardown</a> takes the four parts of the search apart schematically, and the <a href="../../vignettes/index.html">vignettes</a> give complete typeset studies. The tour sits between them. It moves step by step, covers every core Python class, and follows <strong>File 04</strong> (the small-business loan from the primer) from start to finish.
+      </p>
+    </section>
+
+    <section class="reading section" id="install">
+      <h2>Install the package.</h2>
+      <p>
+        <code>capre</code> is pure Python (3.10 and newer) and installs from PyPI with <code>numpy</code>, <code>pandas</code> and <code>scikit-learn</code>.
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="Install capre"><code># Shell: install the released package from PyPI
+pip install capre
+
+# Or install an editable checkout from the repository
+pip install -e ./python</code></pre>
+</div>
+
+      <p>
+        Import the package and inspect its version and core exports.
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="Python code"><code>import capre
+
+print(capre.__version__)
+print([name for name in capre.__all__ if not name.isupper()][:11])</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">0.4.0
+['DAGSpec', 'LeverSpec', 'PriceTable', 'CounterfactualOption', 'RecourseResult', 'LinearStructuralModel', 'CapreExplainer', 'PriceDiceExplainer', 'CapreSuperLearner', 'MahalanobisOverlapIndex', 'SuperLearnerPrediction']</pre>
+</div>
+    </section>
+
+    <section class="reading section" id="parts">
+      <h2>The five parts.</h2>
+      <p>
+        The parts follow the order of a recourse study: specify the causal graph, price the candidate actions, fit the structural equations and the risk ensemble, and search for a short list of plans.
+      </p>
+      <div class="method-comparison tour-table" tabindex="0" role="region" aria-labelledby="tour-contents-caption">
+        <table>
+          <caption id="tour-contents-caption">Python tour contents and status</caption>
+          <thead>
+            <tr>
+              <th scope="col">Part</th>
+              <th scope="col">Topic</th>
+              <th scope="col">Classes and functions covered</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Part 1</th>
+              <td><a href="./01-demo-data-and-graph.html">The demo cohort and its causal graph</a></td>
+              <td><code>make_credit_default_demo</code>, <code>CapreDemoBundle</code>, <code>DAGSpec.from_dagitty</code>, <code>DAGSpec.from_tiers</code>, <code>DAGSpec.from_edges</code> and graph queries</td>
+              <td><span class="tour-status">Ready</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Part 2</th>
+              <td><a href="./02-pricing-the-levers.html">Pricing the levers</a></td>
+              <td><code>LeverSpec</code>, <code>PriceTable</code>, <code>total_cost</code>, <code>elastic_warp_vector</code></td>
+              <td><span class="tour-status">Ready</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Part 3</th>
+              <td><a href="./03-structural-equations-and-propagation.html">Structural equations and propagation</a></td>
+              <td><code>LinearStructuralModel</code>, <code>abduct</code>, <code>intervene</code>, <code>intervene_batch</code>, <code>causal_shap_local</code></td>
+              <td><span class="tour-status">Ready</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Part 4</th>
+              <td><a href="./04-risk-models-disagreement-and-overlap.html">Risk models, disagreement and overlap</a></td>
+              <td><code>CapreSuperLearner</code>, <code>SuperLearnerPrediction</code>, <code>MahalanobisOverlapIndex</code> and custom predictors</td>
+              <td><span class="tour-status">Ready</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Part 5</th>
+              <td><a href="./05-searching-for-recourse.html">Searching for recourse</a></td>
+              <td><code>CapreExplainer</code>, <code>from_superlearner</code>, <code>CounterfactualOption</code>, <code>RecourseResult</code>, <code>to_json</code></td>
+              <td><span class="tour-status">Ready</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="tour-note" id="languages">
+        <strong>Python and R</strong>
+        This track uses Python; a matching five-part <a href="../index.html">R package tour</a> covers the R interface. Given the same graph, price table, training rows and settings, both packages return identical ancestor sets, confounding flags, effort costs, warped coordinates and ridge-propagated mediators. Numbers differ across the two tours where random streams, learner libraries or defaults differ: the Python ensemble stacks <code>elastic_glm</code>, <code>additive_gam</code>, <code>hist_gbdt</code> and <code>regularized_rf</code> (out-of-fold Youden cutoff <code>17.25%</code>, matching the primer), <code>max_bundle_size</code> defaults to <code>3</code> in Python (<code>2</code> in R), and <code>bandwidth_scale</code> defaults to <code>0.35</code> in Python (<code>1.0</code> in R). R also includes built-in DAG plotting, while Python includes optional semi-synthetic VAE and Causal Navigator helpers (<code>CredenceTabularVAE</code>, <code>navigator</code>).
+      </div>
+      <p class="tour-pager">
+        <a href="./01-demo-data-and-graph.html">Start with Part 1 →</a>
+      </p>
+    </section>
+  </main>
+
+  <footer class="site-footer reading-wide">
+    <p>CAPRE package tour. Output shown was produced with capre 0.4.0 on Python 3.13. Synthetic data throughout.</p>
+    <p><a href="https://github.com/andystats/capre">GitHub repository</a> · <a href="https://pypi.org/project/capre/">PyPI package</a> · <a href="https://github.com/andystats/capre/blob/main/LICENSE">MIT license</a>.</p>
+  </footer>
+</body>
+</html>

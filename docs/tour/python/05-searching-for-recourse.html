@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CAPRE Python tour, Part 5: searching for recourse</title>
+  <meta name="description" content="Running CapreExplainer across recourse modes on File 04 at the 17.25% cutoff, using mode=&#x27;auto&#x27; and causal_unpriced, tuning disagreement and overlap guardrails, and exporting JSON.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=IBM+Plex+Mono:wght@400;600&family=Libre+Caslon+Display&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="../tour.css?v=002">
+</head>
+<body class="tour">
+  <header class="site-header">
+    <div class="brand-stack">
+      <a class="wordmark" href="../../index.html">CAP<span class="trajectory-accent">RE</span></a>
+      <span class="edition">Package tour · Python</span>
+    </div>
+    <div class="tour-header-actions">
+      <nav class="tour-lang-switch" aria-label="Package language">
+        <a href="../05-searching-for-recourse.html">R</a>
+        <a href="./05-searching-for-recourse.html" aria-current="page">Python</a>
+      </nav>
+      <a class="header-link" href="./index.html">← All tour parts</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="reading section tour-opening">
+      <p class="eyebrow">Package tour · Part 5 of 5</p>
+      <h1>Searching for <em>recourse</em>.</h1>
+      <p class="tour-lead">
+        Parts 1 to 4 built the four ingredients of an actionable recourse study: the causal graph, the action price table, the structural equations and the stacked default risk score. <code>CapreExplainer</code> brings them together to return a short list of feasible plans.
+      </p>
+      <p class="tour-covers">
+        Covers <code>CapreExplainer</code>, <code>CapreExplainer.from_superlearner</code>, <code>explain</code>, <code>CounterfactualOption</code>, <code>RecourseResult</code>, <code>to_dict</code> and <code>to_json</code>.
+      </p>
+    </section>
+
+    <section class="reading section" id="modes">
+      <h2>Five recourse modes and <code>mode="auto"</code>.</h2>
+      <p>
+        Only a predictor and <code>train_df</code> are required to construct <code>CapreExplainer</code>; <code>price_table</code>, <code>dag</code> and <code>scm</code> are optional, and <code>explain(mode="auto")</code> (the default in <code>0.4.0</code>) chooses among five search modes from the inputs supplied:
+      </p>
+      <dl class="tour-terms">
+        <dt><code>flat_unpriced</code> (plain search: neither graph nor prices)</dt>
+        <dd>Ranks candidate edits by standardized L1 feature shifts against the flat predictor <code>predict_proba_fn</code>, with no budget cap.</dd>
+        <dt><code>flat_priced</code> (prices, no graph)</dt>
+        <dd>Enforces <code>price_table</code> (locking endogenous mediators and pricing out chronic baselines) without a causal graph, scoring candidates on <code>predict_proba_fn</code>.</dd>
+        <dt><code>flat_locked_priced</code> (non-ancestors locked, no propagation)</dt>
+        <dd>Enforces both <code>price_table</code> and the graph's ancestor gate (excluding non-ancestors and scoring on <code>causal_predict_proba_fn</code>), without propagating upstream actions through <code>scm</code>.</dd>
+        <dt><code>causal_unpriced</code> (graph, no prices)</dt>
+        <dd>Excludes non-ancestors and propagates upstream parentless causes through <code>scm</code> (fitting a ridge structural model automatically when <code>scm=None</code>), ranking shifts in training standard deviations without a budget cap.</dd>
+        <dt><code>causal_priced</code> (full CAPRE: graph and prices)</dt>
+        <dd>Excludes non-ancestors, prioritizes levers with local Causal-SHAP, propagates upstream lever bundles through <code>scm</code>, prices bundles with shared domain setup, and filters by model disagreement and overlap support.</dd>
+      </dl>
+      <p>
+        Compare the four comparison modes explicitly on <strong>File 04</strong> (held-out applicant <code>1889</code>) at the out-of-fold Youden lending cutoff <code>tau = 0.1725</code> (<code>17.25%</code>) and monthly effort <code>budget = 5.0</code>.
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="Python code"><code>from capre import CapreExplainer, CapreSuperLearner, LinearStructuralModel, make_credit_default_demo
+
+d = make_credit_default_demo()
+train = d.df.iloc[:1500].reset_index(drop=True)
+app = d.df.loc[1889, list(d.feature_columns)]
+
+scm_spline = LinearStructuralModel(d.dag, outcome="loan_default", method="spline").fit(train)
+sl_anc = CapreSuperLearner(
+    feature_columns=d.ancestor_columns,
+    cv_folds=5,
+    monotonic_cst={"auto_paydown_usd": -1, "savings_transfer_usd": -1, "extra_work_hours": -1},
+    seed=42,
+).fit(train, train["loan_default"])
+sl_full = CapreSuperLearner(feature_columns=d.feature_columns, cv_folds=5, seed=42).fit(
+    train, train["loan_default"]
+)
+tau = round(sl_anc.oof_youden_threshold(), 4)
+
+explainer = CapreExplainer.from_superlearner(
+    causal_superlearner=sl_anc,
+    flat_superlearner=sl_full,
+    train_df=train,
+    feature_columns=d.feature_columns,
+    outcome="loan_default",
+    price_table=d.price_table,
+    dag=d.dag,
+    scm=scm_spline,
+)
+
+modes = ["flat_unpriced", "flat_priced", "flat_locked_priced", "causal_priced"]
+runs = {m: explainer.explain(app, threshold=tau, budget=5.0, mode=m) for m in modes}
+for m, r in runs.items():
+    print(f"{m:18s}: {len(r.options)} option(s), risk_before = {r.risk_before:.3f}")
+    for i, o in enumerate(r.options, 1):
+        act = ", ".join(f"{k}={v:g}" for k, v in o.actions.items())
+        print(f"  [{i}] {act:45s} cost={o.total_cost:.3f}  after={o.risk_after:.3f}")</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">flat_unpriced     : 3 option(s), risk_before = 0.273
+  [1] cushion_months=2.243                          cost=0.461  after=0.162
+  [2] hard_inquiries_12m=5, savings_transfer_usd=25 cost=1.470  after=0.171
+  [3] extra_work_hours=0                            cost=1.744  after=0.171
+flat_priced       : 1 option(s), risk_before = 0.273
+  [1] hard_inquiries_12m=1, overdraft_alerts_12m=1  cost=0.274  after=0.155
+flat_locked_priced: 0 option(s), risk_before = 0.311
+causal_priced     : 3 option(s), risk_before = 0.311
+  [1] auto_paydown_usd=175                          cost=1.081  after=0.132
+  [2] extra_work_hours=9                            cost=2.168  after=0.135
+  [3] savings_transfer_usd=250                      cost=1.795  after=0.142</pre>
+</div>
+
+      <p>
+        Because <code>make_credit_default_demo()</code> comes from known equations, we can also plug each mode's recommended action into the generating recipe for File 04 (whose true baseline default probability is <code>21.3%</code>, above the <code>17.25%</code> cutoff) and check whether the borrower is genuinely safer:
+      </p>
+      <div class="method-comparison tour-table" tabindex="0" role="region" aria-labelledby="four-modes-caption">
+        <table>
+          <caption id="four-modes-caption">Four recourse modes on File 04 (applicant 1889) at the 17.25% lending cutoff (true baseline default probability 21.3%)</caption>
+          <thead>
+            <tr>
+              <th scope="col">Mode</th>
+              <th scope="col">Top proposed change</th>
+              <th scope="col" class="num">Effort</th>
+              <th scope="col" class="num">Score after</th>
+              <th scope="col" class="num">True default after</th>
+              <th scope="col">Diagnosis</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row"><code>flat_unpriced</code></th>
+              <td>Edit <code>cushion_months = 2.243</code> directly</td>
+              <td class="num">0.461</td>
+              <td class="num">16.2%</td>
+              <td class="num">Infeasible</td>
+              <td>Treats an endogenous balance-sheet ratio as a directly editable input (and Options 2 and 3 cut savings or work hours, raising true risk to 33.8% and 45.8%)</td>
+            </tr>
+            <tr>
+              <th scope="row"><code>flat_priced</code></th>
+              <td><code>hard_inquiries_12m = 1, overdraft_alerts_12m = 1</code></td>
+              <td class="num">0.274</td>
+              <td class="num">15.5%</td>
+              <td class="num">21.3%</td>
+              <td>Silencing the alarm: mutes inquiry and overdraft-alert counts to clear 17.25% while true default risk stays unchanged at 21.3%</td>
+            </tr>
+            <tr>
+              <th scope="row"><code>flat_locked_priced</code></th>
+              <td><em>No feasible option found</em></td>
+              <td class="num">-</td>
+              <td class="num">-</td>
+              <td class="num">21.3%</td>
+              <td>Mediator starvation: upstream levers cannot move frozen utilization or cushion</td>
+            </tr>
+            <tr>
+              <th scope="row"><code>causal_priced</code></th>
+              <td><code>auto_paydown_usd = 175</code> (plus <code>extra_work_hours = 9</code> or <code>savings_transfer_usd = 250</code>)</td>
+              <td class="num">1.081</td>
+              <td class="num">13.2%</td>
+              <td class="num">10.0% (9.8%, 9.9%)</td>
+              <td>All three options bring both the default risk score and true default probability cleanly below 17.25%</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>
+        When you bring a causal graph before calibrating an effort price table, <code>mode="auto"</code> selects <code>causal_unpriced</code> and emits a <code>UserWarning</code> naming the chosen mode so partial setups are never mistaken for full <code>causal_priced</code>:
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="Python code"><code>import warnings
+
+with warnings.catch_warnings(record=True) as caught:
+    warnings.simplefilter("always")
+    graph_only = CapreExplainer(
+        predict_proba_fn=sl_anc,
+        train_df=train,
+        feature_columns=d.feature_columns,
+        outcome="loan_default",
+        dag=d.dag,
+        scm=scm_spline,
+    )
+    res_auto = graph_only.explain(app, threshold=tau)  # mode="auto" -&gt; "causal_unpriced"
+    print("chosen mode:", res_auto.mode, "| top action:", res_auto.options[0].actions)
+    print("warning    :", caught[0].message)</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">chosen mode: causal_unpriced | top action: {'auto_paydown_usd': 170.0}
+warning    : CapreExplainer.explain: mode='causal_unpriced' (with a graph, no price table).</pre>
+</div>
+    </section>
+
+    <section class="reading section" id="reading-options">
+      <h2>Reading a <code>CounterfactualOption</code>, ICER and Net Benefit.</h2>
+      <p>
+        Each element of <code>result.options</code> is a <code>CounterfactualOption</code> carrying the upstream <code>actions</code>, the full <code>propagated_state</code> after structural mediation, an 11-point <code>descent_curve</code>, <code>overlap_ess</code>, <code>model_disagreement</code>, the incremental cost-effectiveness ratio (<code>icer</code>), and <code>net_benefit(W_Y)</code>.
+      </p>
+<figure class="equation-card">
+  <div class="math-scroll" tabindex="0" role="region" aria-label="ICER and net benefit equation">
+<math display="block"><mrow><mtext mathvariant="normal">ICER</mtext><mo>=</mo><mfrac><mrow><mtext mathvariant="normal">cost</mtext><mrow><mo form="prefix" stretchy="false">(</mo><mi>x</mi><mo>→</mo><msubsup><mi>x</mi><mi>S</mi><mo>′</mo></msubsup><mo form="postfix" stretchy="false">)</mo></mrow></mrow><mrow><msub><mi>r</mi><mtext mathvariant="normal">before</mtext></msub><mo>−</mo><msub><mi>r</mi><mtext mathvariant="normal">after</mtext></msub></mrow></mfrac><mo>,</mo><mspace width="2.2em"></mspace><mtext mathvariant="normal">NB</mtext><mrow><mo form="prefix" stretchy="false">(</mo><msub><mi>W</mi><mi>Y</mi></msub><mo form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><msub><mi>W</mi><mi>Y</mi></msub><mspace width="0.167em"></mspace><mrow><mo form="prefix" stretchy="false">(</mo><msub><mi>r</mi><mtext mathvariant="normal">before</mtext></msub><mo>−</mo><msub><mi>r</mi><mtext mathvariant="normal">after</mtext></msub><mo form="postfix" stretchy="false">)</mo></mrow><mo>−</mo><mtext mathvariant="normal">cost</mtext><mrow><mo form="prefix" stretchy="false">(</mo><mi>x</mi><mo>→</mo><msubsup><mi>x</mi><mi>S</mi><mo>′</mo></msubsup><mo form="postfix" stretchy="false">)</mo></mrow></mrow></math>
+  </div>
+  <figcaption class="equation-caption"><strong>Cost-effectiveness and net benefit.</strong> <code>opt.icer</code> reports effort units spent per <code>1.0</code> unit (100 percentage points) of absolute risk reduction, and <code>opt.net_benefit(W_Y)</code> is positive whenever the borrower's willingness to exert effort per prevented default <math><msub><mi>W</mi><mi>Y</mi></msub></math> exceeds <code>opt.icer</code>.</figcaption>
+</figure>
+
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="Python code"><code>cp = runs["causal_priced"]
+print("rejected_non_ancestors:", cp.rejected_non_ancestors)
+print("confounded_ancestors  :", cp.confounded_ancestors)
+
+opt1 = cp.options[0]
+print({
+    "risk_before": round(opt1.risk_before, 3),
+    "risk_after": round(opt1.risk_after, 3),
+    "total_cost": round(opt1.total_cost, 3),
+    "icer": round(opt1.icer, 2),
+    "net_benefit_W20": round(opt1.net_benefit(20.0), 3),
+    "overlap_ess": round(opt1.overlap_ess, 1),
+})
+print("propagated:", {
+    k: round(opt1.propagated_state[k], 3)
+    for k in ("auto_paydown_usd", "revolving_util_pct", "cushion_months")
+})
+print("descent [0%, 50%, 100%]:", [round(opt1.descent_curve[i], 3) for i in (0, 5, 10)])</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">rejected_non_ancestors: ['hard_inquiries_12m', 'overdraft_alerts_12m']
+confounded_ancestors  : ['cushion_months', 'revolving_util_pct']
+{'risk_before': 0.311, 'risk_after': 0.132, 'total_cost': 1.081, 'icer': 6.06, 'net_benefit_W20': 2.487, 'overlap_ess': 111.9}
+propagated: {'auto_paydown_usd': 175.0, 'revolving_util_pct': 72.9, 'cushion_months': 2.041}
+descent [0%, 50%, 100%]: [0.311, 0.219, 0.132]</pre>
+</div>
+
+      <p>
+        Option 1 raises monthly card principal paydown from <code>$100</code> to <code>$175</code> (<code>budget</code> domain), lowering <code>revolving_util_pct</code> from <code>82.21%</code> to <code>72.90%</code> and lifting <code>cushion_months</code> from <code>1.636</code> to <code>2.041</code>. It spends <code>1.081</code> effort units to cut the default risk score by <code>17.9</code> percentage points (<code>icer = 6.06</code>, positive net benefit <code>+2.487</code> at <code>W_Y = 20</code>), inside a neighborhood of <code>111.9</code> effective training peers.
+      </p>
+    </section>
+
+    <section class="reading section" id="guardrails">
+      <h2>Disagreement gating, overlap floors and <code>max_bundle_size</code>.</h2>
+      <p>
+        In the unpenalized run above, Option 3 (<code>savings_transfer_usd = 250</code>) carried higher inter-learner disagreement (<code>0.055</code>) and thinner local support (<code>ESS = 81.9</code>) than Options 1 and 2 (<code>ESS = 111.9</code> and <code>94.4</code>). Two arguments enforce stricter guardrails during search:
+      </p>
+      <ul class="tour-list">
+        <li><code>lambda_md</code> requires <math><mrow><mtext mathvariant="normal">risk</mtext><mrow><mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>′</mo></msup><mo form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><msub><mi>λ</mi><mtext mathvariant="normal">MD</mtext></msub><mspace width="0.167em"></mspace><msub><mi>σ</mi><mtext mathvariant="normal">MD</mtext></msub><mrow><mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>′</mo></msup><mo form="postfix" stretchy="false">)</mo></mrow><mo>≤</mo><mtext mathvariant="normal">threshold</mtext></mrow></math>, adding an uncertainty buffer proportional to inter-learner disagreement.</li>
+        <li><code>min_overlap_ess</code> discards any candidate whose ancestor Kish effective sample size falls below the floor you specify.</li>
+      </ul>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="Python code"><code>cp_safe = explainer.explain(
+    app,
+    threshold=tau,
+    budget=5.0,
+    lambda_md=1.0,
+    min_overlap_ess=90.0,
+)
+for i, o in enumerate(cp_safe.options, 1):
+    act = ", ".join(f"{k}={v:g}" for k, v in o.actions.items())
+    print(
+        f"[{i}] {act:24s} cost={o.total_cost:.3f}  risk={o.risk_after:.3f}  "
+        f"md={o.model_disagreement:.3f}  ess={o.overlap_ess:.1f}  icer={o.icer:.2f}"
+    )</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">[1] auto_paydown_usd=175     cost=1.081  risk=0.132  md=0.013  ess=111.9  icer=6.06
+[2] extra_work_hours=9       cost=2.168  risk=0.135  md=0.036  ess=94.4  icer=12.36</pre>
+</div>
+
+      <p>
+        Setting <code>lambda_md=1.0</code> and <code>min_overlap_ess=90.0</code> filters out the lower-support savings-only candidate while keeping both the <code>budget</code> principal-paydown option (buffered score <code>0.132 + 0.013 = 0.145 &le; 0.1725</code>) and the <code>earnings</code> extra-hours option (buffered score <code>0.135 + 0.036 = 0.171 &le; 0.1725</code>).
+      </p>
+
+      <h3>When single levers are not enough: <code>max_bundle_size</code>.</h3>
+      <p>
+        For some high-risk applicants, no single lever within budget clears the lending cutoff. <code>max_bundle_size</code> (default <code>3</code> in Python) combines top candidate levers, prunes redundant actions via <code>minimize_bundle=True</code>, and selects the cheapest passing plan from each combination of effort domains, followed by each lever set, up to <code>total_cfs</code> (default <code>3</code>). Compare <code>max_bundle_size=1</code> and <code>2</code> on held-out applicant <code>1697</code> (who defaulted, with <code>risk_before = 0.774</code>):
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="Python code"><code>app1697 = d.df.loc[1697, list(d.feature_columns)]
+b1 = explainer.explain(app1697, threshold=tau, budget=5.0, max_bundle_size=1)
+b2 = explainer.explain(app1697, threshold=tau, budget=5.0, max_bundle_size=2)
+
+print({"single_lever_opts": len(b1.options), "two_lever_opts": len(b2.options)})
+print("top bundle:", b2.options[0].actions)
+print({"cost": round(b2.options[0].total_cost, 3), "risk_after": round(b2.options[0].risk_after, 3)})</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">{'single_lever_opts': 0, 'two_lever_opts': 3}
+top bundle: {'auto_paydown_usd': 250.0, 'savings_transfer_usd': 300.0}
+{'cost': 3.358, 'risk_after': 0.088}</pre>
+</div>
+
+      <p>
+        Every single-lever move falls short, whereas pairing <code>auto_paydown_usd = 250</code> with <code>savings_transfer_usd = 300</code> shares the <code>budget = 0.45</code> setup charge, stays under budget at <code>3.358</code>, and cuts the predicted default risk score to <code>8.8%</code>. (Notice a key limit of any score-based search: on severely distressed applicant <code>1697</code>, that bundle cuts true oracle default probability from <code>77.9%</code> down to <code>23.9%</code>, yet stops once the observable score clears <code>17.25%</code> because the model cannot observe latent <code>U_distress</code>.)
+      </p>
+    </section>
+
+    <section class="reading section" id="json">
+      <h2>Exporting structured JSON.</h2>
+      <p>
+        <code>result.to_json()</code> (and <code>result.to_dict(factual=app.to_dict())</code>) serializes any <code>RecourseResult</code> into standard JSON with <code>allow_nan=False</code>, recording admissible levers, rejected recording counts, confounded ancestors, Causal-SHAP attributions, and each option's propagated mediator shifts and 11-step descent curve.
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="Python code"><code>lines = cp_safe.to_json().splitlines()
+print("\n".join(lines[:22]) + "\n  ...\n}")</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">{
+  "mode": "causal_priced",
+  "threshold": 0.1725,
+  "budget": 5.0,
+  "risk_before": 0.310761,
+  "already_below_threshold": false,
+  "admissible_levers": [
+    "auto_paydown_usd",
+    "savings_transfer_usd",
+    "extra_work_hours"
+  ],
+  "rejected_non_ancestors": [
+    "hard_inquiries_12m",
+    "overdraft_alerts_12m"
+  ],
+  "confounded_ancestors": [
+    "cushion_months",
+    "revolving_util_pct"
+  ],
+  "causal_shap_attributions": {
+    "auto_paydown_usd": 0.052478,
+    "savings_transfer_usd": 0.027157,
+  ...
+}</pre>
+</div>
+    </section>
+
+    <section class="reading section" id="try">
+      <h2>Try it.</h2>
+      <ol class="tour-list">
+        <li>Look at Options 2 and 3 returned by the plain search (<code>flat_unpriced</code>) on File 04 above (<code>savings_transfer_usd=25</code> and <code>extra_work_hours=0</code>). Why did an unconstrained L1 search recommend <em>cutting</em> savings and extra work hours, and why did neither appear under <code>causal_priced</code>?</li>
+        <li>Between Option 1 (<code>auto_paydown_usd=175</code>, <code>cost=1.081, risk=0.132</code>) and Option 2 (<code>extra_work_hours=9</code>, <code>cost=2.168, risk=0.135</code>) in <code>runs["causal_priced"]</code>, Option 1 has lower effort and lower risk. Why does <code>CapreExplainer</code> still return Option 2?</li>
+        <li>What does <code>explainer.explain()</code> return when <code>query_row</code> already satisfies <code>risk + lambda_md * model_disagreement &le; threshold</code> and <code>overlap_ess &ge; min_overlap_ess</code>?</li>
+      </ol>
+      <details>
+        <summary>Answers</summary>
+        <div class="detail-body">
+          <p>
+            <strong>1.</strong> Without mediator propagation or directional prices, <code>flat_unpriced</code> perturbs one feature while holding <code>revolving_util_pct</code> and <code>cushion_months</code> frozen at their observed values, exploiting small non-monotone wiggles in the unconstrained eight-feature ensemble even though cutting savings or work hours raises true default probability from <code>21.3%</code> to <code>33.8%</code> and <code>45.8%</code>. Under <code>causal_priced</code>, <code>cost_down=inf</code> blocks downward moves on all three levers, <code>monotonic_cst</code> enforces monotone partial effects on <code>sl_anc</code>, and <code>scm_spline</code> propagates upstream shifts through both mediators.
+          </p>
+          <p>
+            <strong>2.</strong> <code>CapreExplainer</code> selects the cheapest passing plan from each combination of effort domains first (<code>budget</code> vs. <code>earnings</code>), followed by each lever set, up to <code>total_cfs</code>. That way a cash-constrained applicant who cannot spare an extra <code>$75/mo</code> from current cash flow still sees the feasible extra-hours path.
+          </p>
+          <p>
+            <strong>3.</strong> It returns immediately with <code>already_below_threshold=True</code> and an empty <code>options=[]</code> list, recording <code>risk_before</code> and the structural diagnostics without running candidate search.
+          </p>
+        </div>
+      </details>
+      <p class="tour-pager">
+        <a href="./04-risk-models-disagreement-and-overlap.html">← Part 4: risk models, disagreement and overlap</a>
+        <a href="./index.html">Back to all tour parts →</a>
+      </p>
+    </section>
+  </main>
+
+  <footer class="site-footer reading-wide">
+    <p>CAPRE package tour. Output shown was produced with capre 0.4.0 on Python 3.13. Synthetic data throughout.</p>
+    <p><a href="https://github.com/andystats/capre">GitHub repository</a> · <a href="https://pypi.org/project/capre/">PyPI package</a> · <a href="https://github.com/andystats/capre/blob/main/LICENSE">MIT license</a>.</p>
+  </footer>
+</body>
+</html>

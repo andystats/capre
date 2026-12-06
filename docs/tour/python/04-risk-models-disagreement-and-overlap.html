@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CAPRE Python tour, Part 4: risk models, disagreement and overlap</title>
+  <meta name="description" content="Fitting CapreSuperLearner in scikit-learn, measuring counterfactual model disagreement across learners, wrapping custom predictors, and checking covariate overlap with MahalanobisOverlapIndex.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=IBM+Plex+Mono:wght@400;600&family=Libre+Caslon+Display&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="../tour.css?v=002">
+</head>
+<body class="tour">
+  <header class="site-header">
+    <div class="brand-stack">
+      <a class="wordmark" href="../../index.html">CAP<span class="trajectory-accent">RE</span></a>
+      <span class="edition">Package tour · Python</span>
+    </div>
+    <div class="tour-header-actions">
+      <nav class="tour-lang-switch" aria-label="Package language">
+        <a href="../04-risk-models-disagreement-and-overlap.html">R</a>
+        <a href="./04-risk-models-disagreement-and-overlap.html" aria-current="page">Python</a>
+      </nav>
+      <a class="header-link" href="./index.html">← All tour parts</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="reading section tour-opening">
+      <p class="eyebrow">Package tour · Part 4 of 5</p>
+      <h1>Risk models, <em>disagreement</em> and overlap.</h1>
+      <p class="tour-lead">
+        A single parametric default risk score looks equally confident inside the training cloud and far outside it. This part fits a cross-validated four-family ensemble in <code>scikit-learn</code>, measures how strongly learners disagree at candidate counterfactuals, and scores local data support via effective sample size.
+      </p>
+      <p class="tour-covers">
+        Covers <code>CapreSuperLearner</code>, <code>SuperLearnerPrediction</code>, <code>predict_with_dispersion</code>, <code>predict_risk</code>, <code>oof_youden_threshold</code>, <code>MahalanobisOverlapIndex</code> and <code>ess_batch</code>.
+      </p>
+    </section>
+
+    <section class="reading section" id="superlearner">
+      <h2>Stacking four distinct learners with <code>scikit-learn</code>.</h2>
+      <p>
+        <code>CapreSuperLearner</code> fits a five-fold stratified ensemble combining four distinct functional families on median-imputed features:
+      </p>
+      <dl class="tour-terms">
+        <dt><code>elastic_glm</code></dt>
+        <dd>Standardized L2-penalized logistic regression over main effects and all pairwise product interactions (<code>PolynomialFeatures(degree=2, interaction_only=True)</code>).</dd>
+        <dt><code>additive_gam</code></dt>
+        <dd>Cubic B-spline additive logistic model (<code>SplineTransformer(n_knots=4, degree=3)</code>) capturing smooth nonlinear dose-response curves.</dd>
+        <dt><code>hist_gbdt</code></dt>
+        <dd>Depth-regularized histogram gradient boosted trees (<code>HistGradientBoostingClassifier</code>), supporting optional directional monotonicity constraints via <code>monotonic_cst</code>.</dd>
+        <dt><code>regularized_rf</code></dt>
+        <dd>Minimum-leaf regularized random forest (<code>RandomForestClassifier(n_estimators=150, min_samples_leaf=15)</code>).</dd>
+      </dl>
+      <p>
+        Out-of-fold probability predictions are combined on the probability simplex by minimizing binary log-loss, and <code>oof_youden_threshold()</code> returns the cross-fitted risk cutoff maximizing sensitivity plus specificity minus one (Youden's <math><mi>J</mi></math>).
+      </p>
+      <p>
+        Fit <code>sl_anc</code> on the six observed causal ancestors (with directional monotonicity on the three borrower levers, matching the <a href="../../index.html">primer</a>) alongside an unrestricted eight-feature <code>sl_full</code> for the plain and price-only baselines in <a href="./05-searching-for-recourse.html">Part 5</a>.
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="Python code"><code>import numpy as np
+import pandas as pd
+from capre import CapreSuperLearner, LinearStructuralModel, MahalanobisOverlapIndex, make_credit_default_demo
+
+d = make_credit_default_demo()
+train = d.df.iloc[:1500].reset_index(drop=True)
+
+sl_anc = CapreSuperLearner(
+    feature_columns=d.ancestor_columns,
+    cv_folds=5,
+    monotonic_cst={"auto_paydown_usd": -1, "savings_transfer_usd": -1, "extra_work_hours": -1},
+    seed=42,
+).fit(train, train["loan_default"])
+
+sl_full = CapreSuperLearner(
+    feature_columns=d.feature_columns,
+    cv_folds=5,
+    seed=42,
+).fit(train, train["loan_default"])
+
+print("sl_anc weights :", sl_anc.summary_dict()["weights"])
+print("sl_anc metrics :", {
+    "oof_logloss": round(sl_anc.cv_logloss_["superlearner"], 4),
+    "youden_threshold": round(sl_anc.oof_youden_threshold(), 4),
+})
+print("sl_full weights:", sl_full.summary_dict()["weights"])
+print("sl_full metrics:", {
+    "oof_logloss": round(sl_full.cv_logloss_["superlearner"], 4),
+    "youden_threshold": round(sl_full.oof_youden_threshold(), 4),
+})</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">sl_anc weights : {'elastic_glm': 0.3228, 'additive_gam': 0.3306, 'hist_gbdt': 0.1756, 'regularized_rf': 0.1709}
+sl_anc metrics : {'oof_logloss': 0.1733, 'youden_threshold': 0.1725}
+sl_full weights: {'elastic_glm': 0.2503, 'additive_gam': 0.2975, 'hist_gbdt': 0.2138, 'regularized_rf': 0.2384}
+sl_full metrics: {'oof_logloss': 0.1712, 'youden_threshold': 0.0713}</pre>
+</div>
+
+      <p>
+        Across the 1,500 training applications, <code>sl_anc</code> spreads stacking weight across all four families (<code>0.3306</code> on <code>additive_gam</code>, <code>0.3228</code> on <code>elastic_glm</code>, <code>0.1756</code> on <code>hist_gbdt</code>, and <code>0.1709</code> on <code>regularized_rf</code>), and its out-of-fold Youden threshold lands at <code>0.1725</code> (<code>17.25%</code>, the exact cutoff shown on the primer).
+      </p>
+    </section>
+
+    <section class="reading section" id="disagreement">
+      <h2>Measuring counterfactual model disagreement.</h2>
+      <p>
+        King and Zeng (2006) showed that counterfactual claims become fragile when distinct models that fit the observed data comparably well diverge at the query point <math><msup><mi>x</mi><mo>′</mo></msup></math>. If dispersion were measured purely with the simplex weights <math><mi>w</mi></math>, any ensemble that concentrated on a single learner would report zero disagreement everywhere.
+      </p>
+      <p>
+        <code>predict_with_dispersion()</code> avoids that degeneracy by blending the simplex weights 50/50 with uniform weights across the <math><mrow><mi>M</mi><mo>=</mo><mn>4</mn></mrow></math> learners and returning a <code>SuperLearnerPrediction</code> dataclass:
+      </p>
+<figure class="equation-card">
+  <div class="math-scroll" tabindex="0" role="region" aria-label="Model disagreement equation">
+<math display="block"><mrow><msub><mi>w</mi><mrow><mtext mathvariant="normal">disp</mtext><mo>,</mo><mi>m</mi></mrow></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><msub><mi>w</mi><mi>m</mi></msub><mo>+</mo><mfrac><mn>1</mn><mrow><mn>2</mn><mi>M</mi></mrow></mfrac><mo>,</mo><mspace width="1.8em"></mspace><msub><mi>μ</mi><mtext mathvariant="normal">disp</mtext></msub><mrow><mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>′</mo></msup><mo form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><munderover><mo>∑</mo><mrow><mi>m</mi><mo>=</mo><mn>1</mn></mrow><mi>M</mi></munderover><msub><mi>w</mi><mrow><mtext mathvariant="normal">disp</mtext><mo>,</mo><mi>m</mi></mrow></msub><mspace width="0.167em"></mspace><msub><mi>f</mi><mi>m</mi></msub><mrow><mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>′</mo></msup><mo form="postfix" stretchy="false">)</mo></mrow></mrow></math>
+<math display="block"><mrow><msub><mi>σ</mi><mtext mathvariant="normal">MD</mtext></msub><mrow><mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>′</mo></msup><mo form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><msqrt><mrow><munderover><mo>∑</mo><mrow><mi>m</mi><mo>=</mo><mn>1</mn></mrow><mi>M</mi></munderover><msub><mi>w</mi><mrow><mtext mathvariant="normal">disp</mtext><mo>,</mo><mi>m</mi></mrow></msub><mspace width="0.167em"></mspace><msup><mrow><mo form="prefix" stretchy="false">{</mo><msub><mi>f</mi><mi>m</mi></msub><mrow><mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>′</mo></msup><mo form="postfix" stretchy="false">)</mo></mrow><mo>−</mo><msub><mi>μ</mi><mtext mathvariant="normal">disp</mtext></msub><mrow><mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>′</mo></msup><mo form="postfix" stretchy="false">)</mo></mrow><mo form="postfix" stretchy="false">}</mo></mrow><mn>2</mn></msup></mrow></msqrt></mrow></math>
+  </div>
+  <figcaption class="equation-caption"><strong>Inter-learner dispersion.</strong> Centering around <math><mrow><msub><mi>μ</mi><mtext mathvariant="normal">disp</mtext></msub><mrow><mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>′</mo></msup><mo form="postfix" stretchy="false">)</mo></mrow></mrow></math> makes <math><mrow><msub><mi>σ</mi><mtext mathvariant="normal">MD</mtext></msub><mrow><mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>′</mo></msup><mo form="postfix" stretchy="false">)</mo></mrow></mrow></math> a proper weighted standard deviation bounded above by <math><mrow><mfrac><mn>1</mn><mn>2</mn></mfrac><mrow><mo form="prefix" stretchy="false">(</mo><msub><mo>max</mo><mi>m</mi></msub><msub><mi>f</mi><mi>m</mi></msub><mo>−</mo><msub><mo>min</mo><mi>m</mi></msub><msub><mi>f</mi><mi>m</mi></msub><mo form="postfix" stretchy="false">)</mo></mrow></mrow></math> via Popoviciu's inequality, while guaranteeing every base family at least <math><mrow><mn>1</mn><mi>/</mi><mrow><mo form="prefix" stretchy="false">(</mo><mn>2</mn><mi>M</mi><mo form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>0.125</mn></mrow></math> audit share.</figcaption>
+</figure>
+
+      <p>
+        Compare <code>sl_full.predict_with_dispersion()</code> across three rows: File 04's observed profile, a realistic propagated budget plan (<code>auto_paydown_usd = 225, savings_transfer_usd = 250</code>), and an off-manifold profile pairing zero inquiries and zero overdraft alerts with <code>92%</code> card utilization and <code>0.2</code> months of cushion.
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="Python code"><code>app = d.df.loc[1889, list(d.feature_columns)].to_dict()
+scm_spline = LinearStructuralModel(d.dag, outcome="loan_default", method="spline").fit(train)
+
+cf_realistic = scm_spline.intervene(app, {"auto_paydown_usd": 225.0, "savings_transfer_usd": 250.0})
+cf_offmanifold = {
+    **app,
+    "hard_inquiries_12m": 0.0,
+    "overdraft_alerts_12m": 0.0,
+    "revolving_util_pct": 92.0,
+    "cushion_months": 0.2,
+}
+query_3 = pd.DataFrame(
+    [app, cf_realistic, cf_offmanifold],
+    index=["factual", "realistic", "offmanifold"],
+)[list(d.feature_columns)]
+
+ps_full = sl_full.predict_with_dispersion(query_3)
+summary_3 = pd.DataFrame({
+    "mean_risk": ps_full.mean_risk,
+    "disagreement": ps_full.model_disagreement,
+    "min_risk": ps_full.min_risk,
+    "max_risk": ps_full.max_risk,
+}, index=query_3.index)
+print(summary_3.round(4).to_string())
+print(pd.DataFrame(ps_full.per_learner_risks, index=query_3.index).round(4).to_string())</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">             mean_risk  disagreement  min_risk  max_risk
+factual         0.2730        0.0606    0.2015    0.3425
+realistic       0.0211        0.0112    0.0089    0.0379
+offmanifold     0.6380        0.1445    0.4688    0.8674
+             elastic_glm  additive_gam  hist_gbdt  regularized_rf
+factual           0.3083        0.3425     0.2015          0.2134
+realistic         0.0123        0.0238     0.0089          0.0379
+offmanifold       0.8674        0.5866     0.6297          0.4688</pre>
+</div>
+
+      <p>
+        On the realistic propagated plan, all four learners agree that default risk drops near <code>2%</code> (from <code>0.0089</code> to <code>0.0379</code>, with <code>disagreement = 0.0112</code>). On the synthetic off-manifold combination (zero inquiries and zero overdraft alerts alongside <code>92%</code> utilization), <code>elastic_glm</code> predicts <code>0.8674</code> while <code>regularized_rf</code> predicts <code>0.4688</code>, pushing <code>disagreement</code> up to <code>0.1445</code>.
+      </p>
+    </section>
+
+    <section class="reading section" id="custom">
+      <h2>Passing your own <code>scikit-learn</code> or custom risk model.</h2>
+      <p>
+        You do not have to use <code>CapreSuperLearner</code>. Both <code>CapreExplainer</code> and <code>causal_shap_local()</code> accept any Python callable taking a <code>pandas.DataFrame</code> and returning a 1D array (or 2-column <code>predict_proba</code> matrix) of event probabilities in <code>[0, 1]</code>, wrapping <code>scikit-learn</code> pipelines, <code>xgboost</code>, <code>lightgbm</code>, PyTorch models, or an institutional underwriting model directly:
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="Python code"><code>from sklearn.linear_model import LogisticRegression
+
+glm_anc = LogisticRegression(C=np.inf, max_iter=1000).fit(
+    train[list(d.ancestor_columns)], train["loan_default"]
+)
+pred_glm = lambda X: glm_anc.predict_proba(X[list(d.ancestor_columns)])[:, 1]
+
+comp = pd.DataFrame({
+    "glm_risk": pred_glm(query_3),
+    "sl_risk": sl_anc.predict_risk(query_3),
+}, index=query_3.index).T
+print(comp.round(4).to_string())</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">          factual  realistic  offmanifold
+glm_risk   0.3384     0.0218       0.9400
+sl_risk    0.3108     0.0252       0.9157</pre>
+</div>
+
+      <div class="tour-note">
+        <strong>Supplying custom disagreement with custom predictors</strong>
+        When you pass a custom callable predictor to <code>CapreExplainer</code> instead of a <code>CapreSuperLearner</code> instance, you can still gate on epistemic uncertainty by supplying <code>dispersion_fn</code> and <code>causal_dispersion_fn</code> callables (for example, bootstrap standard errors or ensemble standard deviations across model draws).
+      </div>
+    </section>
+
+    <section class="reading section" id="overlap">
+      <h2>Checking training support with Kish effective sample size.</h2>
+      <p>
+        Even when learners agree, a candidate counterfactual can lie in a sparse corner of feature space where few historical borrowers were observed. <code>MahalanobisOverlapIndex(columns).fit(train)</code> quantifies local cohort density without fitting a separate density model by whitening the regularized training covariance (<code>ridge=0.01</code>) and computing Kish's effective sample size across <math><mi>d</mi></math> whitened dimensions:
+      </p>
+<figure class="equation-card">
+  <div class="math-scroll" tabindex="0" role="region" aria-label="Mahalanobis Kish effective sample size equation">
+<math display="block"><mrow><msub><mi>w</mi><mi>i</mi></msub><mrow><mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>′</mo></msup><mo form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mo>exp</mo><mspace width="-0.167em"></mspace><mrow><mo form="prefix" stretchy="false">{</mo><mo>−</mo><mfrac><mn>1</mn><mrow><mn>2</mn><mspace width="0.167em"></mspace><mi>d</mi><mspace width="0.167em"></mspace><msup><mi>h</mi><mn>2</mn></msup></mrow></mfrac><msup><mrow><mo form="prefix" stretchy="false">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><msup><mi>x</mi><mo>′</mo></msup><mo form="postfix" stretchy="false">)</mo></mrow><mo>⊤</mo></msup><msup><mrow><mo form="prefix" stretchy="false">(</mo><mover><mi>Σ</mi><mo stretchy="false">^</mo></mover><mo>+</mo><mi>λ</mi><mi>D</mi><mo form="postfix" stretchy="false">)</mo></mrow><mrow><mo>−</mo><mn>1</mn></mrow></msup><mrow><mo form="prefix" stretchy="false">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><msup><mi>x</mi><mo>′</mo></msup><mo form="postfix" stretchy="false">)</mo></mrow><mo form="postfix" stretchy="false">}</mo></mrow><mo>,</mo><mspace width="1.4em"></mspace><mtext mathvariant="normal">ESS</mtext><mrow><mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>′</mo></msup><mo form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mfrac><msup><mrow><mo form="prefix" stretchy="false">{</mo><msubsup><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></msubsup><msub><mi>w</mi><mi>i</mi></msub><mrow><mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>′</mo></msup><mo form="postfix" stretchy="false">)</mo></mrow><mo form="postfix" stretchy="false">}</mo></mrow><mn>2</mn></msup><mrow><msubsup><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></msubsup><msub><mi>w</mi><mi>i</mi></msub><msup><mrow><mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>′</mo></msup><mo form="postfix" stretchy="false">)</mo></mrow><mn>2</mn></msup></mrow></mfrac></mrow></math>
+  </div>
+  <figcaption class="equation-caption"><strong>Local effective sample size.</strong> <math><mrow><mtext mathvariant="normal">ESS</mtext><mrow><mo form="prefix" stretchy="false">(</mo><msup><mi>x</mi><mo>′</mo></msup><mo form="postfix" stretchy="false">)</mo></mrow></mrow></math> ranges from <code>1</code> up to <code>n_ref_</code>, controlled by <code>bandwidth_scale</code> <math><mi>h</mi></math> (default <code>0.35</code> in Python, scaled by dimension <math><mi>d</mi></math>). Use <code>ess_ratio_batch()</code> when you want the sample-size fraction <math><mrow><mtext mathvariant="normal">ESS</mtext><mi>/</mi><msub><mi>n</mi><mtext mathvariant="normal">ref</mtext></msub></mrow></math>.</figcaption>
+</figure>
+
+      <p>
+        Evaluate <code>ess_batch()</code> across all eight columns (where suppressing alerts while keeping <code>92%</code> utilization breaks the joint correlation) and across the six causal ancestors (contrasting File 04's realistic budget plan against pushing all three levers to their outer bounds simultaneously).
+      </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="Python code"><code>cf_extreme = scm_spline.intervene(
+    app,
+    {"auto_paydown_usd": 600.0, "savings_transfer_usd": 500.0, "extra_work_hours": 16.0},
+)
+ov_full = MahalanobisOverlapIndex(d.feature_columns).fit(train)
+ov_anc = MahalanobisOverlapIndex(d.ancestor_columns).fit(train)
+
+ess_full = ov_full.ess_batch(query_3)
+q3_anc = pd.DataFrame(
+    [app, cf_realistic, cf_extreme],
+    index=["factual", "realistic", "extreme"],
+)[list(d.ancestor_columns)]
+ess_anc = ov_anc.ess_batch(q3_anc)
+
+print("8-feature ESS :", dict(zip(query_3.index, np.round(ess_full, 1).tolist())))
+print("6-ancestor ESS:", dict(zip(q3_anc.index, np.round(ess_anc, 1).tolist())))</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">8-feature ESS : {'factual': 134.6, 'realistic': 108.6, 'offmanifold': 34.9}
+6-ancestor ESS: {'factual': 112.5, 'realistic': 88.6, 'extreme': 1.4}</pre>
+</div>
+
+      <p>
+        File 04's factual ancestor profile sits inside a neighborhood of <code>112.5</code> effective training applicants, and the realistic propagated transfer plan retains solid empirical support (<code>ESS = 88.6</code>). Pushing paydown to <code>$600</code>, savings to <code>$500</code> and extra work to <code>16</code> hours all at once collapses ancestor support to <code>1.4</code> borrowers. In <a href="./05-searching-for-recourse.html">Part 5</a>, <code>min_overlap_ess</code> turns this diagnostic into an admissibility floor.
+      </p>
+    </section>
+
+    <section class="reading section" id="try">
+      <h2>Try it.</h2>
+      <ol class="tour-list">
+        <li>Run <code>sl_full.predict_with_dispersion(d.df.iloc[1500:][list(d.feature_columns)])</code> and compute the maximum ratio of <code>model_disagreement</code> to <code>0.5 * (max_risk - min_risk)</code> across all 500 holdout rows. Does it stay at or below <code>1.0</code>?</li>
+        <li>Evaluate <code>ov_anc.ess_batch(pd.DataFrame([app])[list(d.ancestor_columns)], bandwidth_scale=bw)</code> at <code>bw = 0.20</code>, <code>0.35</code> and <code>0.70</code>. How does <code>bandwidth_scale</code> change the neighborhood width?</li>
+        <li>Why do we fit <code>sl_anc</code> on <code>d.ancestor_columns</code> for causal recourse instead of passing <code>sl_full</code> with <code>hard_inquiries_12m</code> and <code>overdraft_alerts_12m</code> held constant at File 04's observed counts?</li>
+      </ol>
+      <details>
+        <summary>Answers</summary>
+        <div class="detail-body">
+          <p>
+            <strong>1.</strong> Yes: the maximum ratio across the 500 holdout rows is <code>0.9720</code>, strictly below <code>1.0</code>. Because <code>model_disagreement</code> is a proper weighted standard deviation around its own weighted center, Popoviciu's bound <math><mrow><msub><mi>σ</mi><mtext mathvariant="normal">MD</mtext></msub><mo>≤</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mrow><mo form="prefix" stretchy="false">(</mo><mo>max</mo><mo>−</mo><mo>min</mo><mo form="postfix" stretchy="false">)</mo></mrow></mrow></math> holds at every query point.
+          </p>
+          <p>
+            <strong>2.</strong> Smaller bandwidths narrow the Gaussian kernel to immediate neighbors (<code>ESS = 5.4</code> at <code>bw = 0.20</code>), the default <code>bw = 0.35</code> spans a local neighborhood of <code>112.5</code> borrowers, and <code>bw = 0.70</code> averages broadly across the cohort (<code>ESS = 889.0</code> out of 1,500 rows).
+          </p>
+          <p>
+            <strong>3.</strong> Conditioning on downstream recording counts of latent <code>U_distress</code> (<code>hard_inquiries_12m = 7, overdraft_alerts_12m = 6</code>) partially conditions on <code>U_distress</code> itself, distorting upstream slopes and holding a high-alert borrower's predicted risk artificially elevated even after real balance-sheet improvements. Fitting <code>sl_anc</code> on observed ancestors avoids conditioning on non-ancestor recording channels.
+          </p>
+        </div>
+      </details>
+      <p class="tour-pager">
+        <a href="./03-structural-equations-and-propagation.html">← Part 3: structural equations and propagation</a>
+        <a href="./05-searching-for-recourse.html">Next: Part 5, searching for recourse →</a>
+      </p>
+    </section>
+  </main>
+
+  <footer class="site-footer reading-wide">
+    <p>CAPRE package tour. Output shown was produced with capre 0.4.0 on Python 3.13. Synthetic data throughout.</p>
+    <p><a href="https://github.com/andystats/capre">GitHub repository</a> · <a href="https://pypi.org/project/capre/">PyPI package</a> · <a href="https://github.com/andystats/capre/blob/main/LICENSE">MIT license</a>.</p>
+  </footer>
+</body>
+</html>

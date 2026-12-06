@@ -55,6 +55,7 @@ Only a predictor and training data are required. `price_table`, `dag` and `scm` 
 
 ## Vignettes and Interactive Companion
 
+- **Python Package Tour (5 Parts):** https://andystats.github.io/capre/tour/python/
 - **Python PDF Vignette (User Guide):** https://andystats.github.io/capre/vignettes/capre-python-guide.pdf
 - **Interactive Visual Primer:** https://andystats.github.io/capre/
 - **CAPRE for the Classroom (R & Python Workshops):** https://andystats.github.io/capre/classroom/
