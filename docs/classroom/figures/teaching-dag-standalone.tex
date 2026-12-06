@@ -1,0 +1,13 @@
+% Wraps the teaching graph for export. The kit builder turns this into teaching-dag.pdf and teaching-dag.svg.
+\documentclass[border=6pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,shapes.geometric}
+\renewcommand{\familydefault}{\sfdefault}
+\pdfinfoomitdate=1 \pdftrailerid{} \pdfsuppressptexinfo=15
+\begin{document}
+\providecommand{\dagfocus}{0}
+\input{teaching-dag}
+\end{document}

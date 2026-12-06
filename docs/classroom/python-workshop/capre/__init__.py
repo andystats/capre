@@ -44,4 +44,4 @@ __all__ = [
     "build_safe_recourse_summary",
 ]
 
-__version__ = "0.4.0.dev0"
+__version__ = "0.4.0"

@@ -1,0 +1,5 @@
+# The classroom kit records a SHA-256 digest for every file it ships.
+# Its text files keep LF line endings on every platform so those digests hold after a fresh clone.
+docs/classroom/** text=auto eol=lf
+docs/classroom/**/*.pdf binary
+docs/downloads/*.zip binary

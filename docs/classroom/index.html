@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="A hands-on R and Python workshop of about 90 minutes on causal recourse, with a synthetic credit-underwriting cohort and a separate oracle answer key.">
+  <meta name="description" content="A hands-on R and Python workshop of about 90 minutes on causal recourse: six flagged loan files, two searches, a causal graph and an answer key.">
   <title>CAPRE for the Classroom</title>
   <link rel="stylesheet" href="../style.css">
   <style>
@@ -22,108 +22,107 @@
     .classroom nav { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem 1.2rem; margin-top: 1.5rem; }
     .classroom .download { padding: .47rem .9rem; background: #087278; color: #fff; text-decoration: none; border-radius: .2rem; }
     .classroom section { border-top: 1px solid #cdd9d6; padding: 2rem 0; }
+    .classroom figure { margin: 1.2rem 0 .4rem; }
+    .classroom figure img { display: block; width: 100%; height: auto; }
+    .classroom figcaption { color: #426763; font-size: .94rem; max-width: 65ch; margin-top: .6rem; }
     .classroom table { border-collapse: collapse; width: 100%; font-size: 1rem; }
-    .classroom th, .classroom td { border: 0; border-bottom: 1px solid #e0e7e4; padding: .42rem .35rem .42rem 0; text-align: left; vertical-align: top; }
+    .classroom th, .classroom td { border: 0; border-bottom: 1px solid #e0e7e4; padding: .42rem .9rem .42rem 0; text-align: left; vertical-align: top; }
     .classroom thead th { color: #426763; font-size: .91rem; }
-    .classroom tbody th { white-space: nowrap; width: 6rem; font-weight: 550; }
+    .classroom tbody th { white-space: nowrap; font-weight: 650; }
     .classroom .tracks { display: flex; flex-wrap: wrap; gap: 1.5rem; }
     .classroom .tracks > div { flex: 1 1 18rem; min-width: 0; }
     .classroom pre { background: #eff4f2; color: #193d42; font: .91rem/1.6 var(--mono, monospace); padding: .85rem; overflow-x: auto; margin: .7rem 0; }
     .classroom pre code { color: inherit; background: transparent; padding: 0; font: inherit; }
-    .classroom .steps { max-width: 65ch; margin: .5rem 0 0; padding-left: 1.4rem; }
-    .classroom .steps li { margin: .3rem 0; }
     .classroom .terms { background: #eff4f2; border-left: 4px solid #087e83; margin: .5rem 0 1rem; padding: 1rem 1.2rem; }
     .classroom .terms dt { font-weight: 650; margin-top: .8rem; }
     .classroom .terms dt:first-child { margin-top: 0; }
     .classroom .terms dd { margin: .15rem 0 0; max-width: 62ch; }
-    .classroom .eq { font-family: var(--serif, Georgia, serif); font-style: italic; white-space: nowrap; }
     .classroom footer { padding-bottom: 2.5rem; font-size: .94rem; }
   </style>
 </head>
 <body class="classroom">
   <main>
     <header>
-      <a href="../index.html">← CAPRE primer</a>
+      <a href="https://andystats.github.io/capre/">← CAPRE primer</a>
       <h1>CAPRE for the Classroom</h1>
-      <p class="intro">A cash-flow underwriting review can lower a default risk score below its 0.18 cutoff by muting banking-app overdraft alerts and bureau inquiries. Would the same household gain safer repayment capacity? Compare that shortcut with a joint budget restructuring session. The workshop runs about 90 minutes in R or Python: mostly hands-on coding, with some math.</p>
+      <p class="intro">A lender's model flags a loan file when its default risk score is above 0.18. The workshop follows six flagged files. A search can bring every one of their scores back under the cutoff. Did it lower anyone's risk? Students run the search twice, once with prices only and once with the lender's causal graph, and check both against an answer key. The workshop takes about 90 minutes at the keyboard, in R or Python.</p>
       <nav aria-label="Workshop materials">
-        <a class="download" href="../downloads/capre-classroom-kit.zip" download>Download the classroom kit (ZIP)</a>
-        <a href="study-guide.pdf">Educator guide (PDF)</a>
+        <a class="download" href="https://andystats.github.io/capre/downloads/capre-classroom-kit.zip">Download the classroom kit (ZIP)</a>
         <a href="slides.pdf">Teaching slides (PDF)</a>
         <a href="concept-sheet.pdf">Concepts and formulas (PDF)</a>
       </nav>
     </header>
-    <section aria-labelledby="schedule">
-      <h2 id="schedule">What the session covers</h2>
-      <ol class="steps">
-        <li>Meet APP-0486 and name the two proposed edits.</li>
-        <li>Trace the path from cash-flow distress to overdraft alerts and default.</li>
-        <li>Compare four searches and follow transfers into utilization and cushion.</li>
-        <li>Price a shared banking session and calculate its effort coordinates.</li>
-        <li>Read learner disagreement and local effective sample size.</li>
-        <li>Work the first four exercises in pairs. Save your predicted changes.</li>
-        <li>Reveal the oracle in exercise 5 and explain one discrepancy.</li>
-      </ol>
+    <section aria-labelledby="graph">
+      <h2 id="graph">The lender's graph</h2>
+      <p>An arrow from A to B says: change A, and B can change. Overdraft alerts and hard inquiries predict default because hidden distress drives all three. No arrow leaves either count, so muting an alert changes what the lender sees and nothing else.</p>
+      <figure>
+        <img src="figures/teaching-dag.svg" width="623" height="315" alt="A causal graph with ten nodes. Savings transfer, extra work hours and auto paydown are levers. Savings transfer points into cash cushion. Extra work hours points into cash cushion and card utilization. Auto paydown points into card utilization and default. Card utilization points into cash cushion and default, and cash cushion points into default. Credit history points into card utilization and default. Hidden distress, drawn dashed, points into the levers, the two balances, default, and the two recording counts, overdraft alerts and hard inquiries. No arrow leaves the recording counts.">
+        <figcaption>The graph is stored as DAGitty text in <a href="data/workshop-design.json"><code>data/workshop-design.json</code></a>. One line reads it into the package, and the same text pastes into <a href="https://dagitty.net">dagitty.net</a>.</figcaption>
+      </figure>
+    </section>
+    <section aria-labelledby="exercises">
+      <h2 id="exercises">Three exercises</h2>
+      <p>Every code chunk runs as written. Students write a prediction before each exercise and answer two to five questions after it.</p>
+      <table>
+        <thead>
+          <tr><th scope="col">Exercise</th><th scope="col">Students do</th><th scope="col">Students see</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">1. Read the graph</th><td>Read the graph into the package and ask which columns have a path of arrows to default.</td><td>Alerts predict default and cannot change it.</td></tr>
+          <tr><th scope="row">2. Search twice</th><td>Run the package's search with a price table. Run it again with the graph added.</td><td>Without the graph the plan mutes alerts. With it the plan moves a cause and a balance responds.</td></tr>
+          <tr><th scope="row">3. Open the key</th><td>Compare each plan with the applicant's true risk.</td><td>Which plans lowered true risk, and why some still fall short of the cutoff.</td></tr>
+        </tbody>
+      </table>
+      <p>Four optional extensions cover the price of the recording counts, a shared banking session, model disagreement with local support, and a cohort without confounded levers.</p>
     </section>
     <section aria-labelledby="terms">
-      <h2 id="terms">Key terms and formulas</h2>
+      <h2 id="terms">Key terms</h2>
       <dl class="terms">
-        <dt>Goodhart's law</dt>
-        <dd>When a measure becomes a target, it ceases to be a good measure (Strathern's 1997 wording of Goodhart's observation).</dd>
-        <dt>Silencing the alarm (the Goodhart trap)</dt>
-        <dd>A search lowers a fitted score by editing a recorded count that has no directed path to the outcome. The score falls and the risk does not: <span class="eq">P(Y = 1 | do(proxy cut), u, e) = P(Y = 1 | u, e)</span>.</dd>
-        <dt>Observing and intervening</dt>
-        <dd><span class="eq">P(Y = 1 | X = x)</span> describes applicants whose file shows <var>x</var>. <span class="eq">P(Y = 1 | do(X = x))</span> describes what happens when <var>X</var> is set to <var>x</var>. They differ when <var>X</var> and <var>Y</var> share a cause.</dd>
-        <dt>Identifiable</dt>
-        <dd>A causal quantity that can be written using only the distribution of measured variables. Hidden distress points into every lever and into default in this cohort, so no adjustment is possible and the oracle key supplies the comparison.</dd>
-        <dt>Classifier flip and recourse</dt>
-        <dd>A flip moves the fitted score across the 0.18 cutoff. Recourse moves the applicant's risk under intervention across it at a cost inside the budget.</dd>
-        <dt>Effort cost</dt>
-        <dd><span class="eq">C = K + Σ<sub>j</sub> c<sub>j</sub><sup>±</sup> |δ<sub>j</sub>|<sup>γ<sub>j</sub></sup> ≤ B</span>, where <var>δ<sub>j</sub></var> is the change in training SDs, <var>c<sub>j</sub><sup>±</sup></var> the price for that direction and <var>K</var> the setup charges.</dd>
-        <dt>Decision rule</dt>
-        <dd><span class="eq">p<sub>SL</sub> + λ<sub>MD</sub> σ<sub>MD</sub> ≤ 0.18</span>, where <var>p<sub>SL</sub></var> is the ensemble score and <var>σ<sub>MD</sub></var> the spread of the fitted learners at the proposed profile.</dd>
-        <dt>Local support</dt>
-        <dd><span class="eq">ESS = (Σ<sub>i</sub> a<sub>i</sub>)<sup>2</sup> / Σ<sub>i</sub> a<sub>i</sub><sup>2</sup></span> for kernel weights <var>a<sub>i</sub></var> on the training applicants.</dd>
+        <dt>Default risk score</dt>
+        <dd>What a fitted model predicts from the columns in the file. A score above 0.18 flags the file.</dd>
+        <dt>True risk</dt>
+        <dd>The applicant's real chance of default. Only a simulator can show it.</dd>
+        <dt>Flip and recourse</dt>
+        <dd>A flip moves the score across the cutoff. Recourse moves true risk across it, at a cost within the budget of 3.5.</dd>
+        <dt>Silencing the alarm</dt>
+        <dd>Lowering the score by changing a column that has no path of arrows to default. This is Goodhart's law: when a measure becomes a target, it ceases to be a good measure.</dd>
+        <dt>Lever</dt>
+        <dd>A column the applicant can change that has a path of arrows to default.</dd>
       </dl>
-      <p>The <a href="concept-sheet.pdf">concepts and formulas sheet (PDF)</a> gives each of these in full, with causal graphs, the adjustment formula and the equations CAPRE computes.</p>
+      <p>The <a href="concept-sheet.pdf">concepts and formulas sheet (PDF)</a> has the graph, each of these ideas, and the formulas for the extensions.</p>
     </section>
     <section aria-labelledby="start">
       <h2 id="start">Start the student worksheet</h2>
-      <p>Extract the whole kit and choose a language track. Work through exercises 1 to 4 on the 600 simulated loan files (seed 20261128, 9.8% default prevalence, 0.18 cutoff) before opening the oracle key.</p>
+      <p>Extract the whole kit and choose a language. Both worksheets use the same 600 simulated loan files, in <a href="data/credit-underwriting-cohort.csv"><code>data/credit-underwriting-cohort.csv</code></a>.</p>
       <div class="tracks">
         <div>
-          <h3>R workshop</h3>
-          <p>Open <a href="r-workshop/student-worksheet.Rmd"><code>r-workshop/student-worksheet.Rmd</code></a> in RStudio with <code>r-workshop/</code> as the working directory. Uses standard R and <code>jsonlite</code>.</p>
+          <h3>R</h3>
+          <p>Open <a href="r-workshop/student-worksheet.Rmd"><code>r-workshop/student-worksheet.Rmd</code></a> in RStudio and run the chunks in order. It needs base R and <code>jsonlite</code>.</p>
         </div>
         <div>
-          <h3>Python workshop</h3>
-          <p>Open <a href="python-workshop/student_workshop.ipynb"><code>python-workshop/student_workshop.ipynb</code></a> in Jupyter with <code>python-workshop/</code> as the kernel directory. Uses NumPy, pandas and scikit-learn.</p>
+          <h3>Python</h3>
+          <p>Open <a href="python-workshop/student_workshop.ipynb"><code>python-workshop/student_workshop.ipynb</code></a> in Jupyter and run the cells in order. It needs NumPy, pandas, scikit-learn and matplotlib.</p>
         </div>
       </div>
     </section>
-    <section aria-labelledby="cohort">
-      <h2 id="cohort">The cohort and the reveal</h2>
-      <p>Fit the models to the <a href="data/credit-underwriting-cohort.csv">teaching cohort (CSV)</a>. Overdraft alerts and bureau inquiries predict default because they reflect hidden cash-flow distress; zero effect from alerts to default is set by construction in this simulator. Their role changes when a search treats them as levers.</p>
-      <details>
-        <summary>After exercise 4: reveal the oracle key and run the automated audit</summary>
-        <div class="detail-body">
-          <p>Match each flagged applicant to its <a href="data/oracle-answer-key.csv">oracle answer key (CSV)</a>. Check the action, starting risk, 0.18 cutoff and 3.5-unit budget. The <a href="r-workshop/instructor-solutions.Rmd">R solutions</a> and <a href="python-workshop/instructor_solutions.ipynb">Python solutions</a> work through all five exercises, and the command-line scripts write the full graded tables and comparison plot to <code>output/</code>:</p>
-          <div class="tracks">
-            <div>
-              <h3>R automated audit</h3>
-              <pre><code>cd r-workshop
+    <section aria-labelledby="instructors">
+      <h2 id="instructors">For instructors</h2>
+      <p>The <a href="instructor/educator-guide.pdf">educator guide (PDF)</a> has the lesson plan, the results for both languages and answer notes. The worked solutions check every number they quote: <a href="instructor/r-solutions.Rmd">R solutions</a> and <a href="instructor/python_solutions.ipynb">Python solutions</a>. To make a copy for students who should not see the answers, delete the <code>instructor/</code> folder, both slide files and <code>figures/lab-numbers.tex</code>. Slides 10 to 12 show the results of exercise 3. The concept sheet's source reads the numbers file, so in that copy hand out its PDF as it is.</p>
+      <p>Exercise 3 opens the <a href="data/oracle-answer-key.csv">answer key (CSV)</a>. Ask students to leave it closed until then. Each track also has a command-line lab that runs every search and writes the graded tables to <code>output/</code>.</p>
+      <div class="tracks">
+        <div>
+          <h3>R lab</h3>
+          <pre><code>cd r-workshop
 Rscript class-lab.R output</code></pre>
-            </div>
-            <div>
-              <h3>Python automated audit</h3>
-              <pre><code>cd python-workshop
-python class_lab.py --output-dir output</code></pre>
-            </div>
-          </div>
         </div>
-      </details>
+        <div>
+          <h3>Python lab</h3>
+          <pre><code>cd python-workshop
+python class_lab.py --output-dir output</code></pre>
+        </div>
+      </div>
     </section>
   </main>
-  <footer><a href="README.md">File guide, setup and rebuild instructions</a></footer>
+  <footer><a href="README.md">Setup, file map and rebuild instructions</a></footer>
 </body>
 </html>

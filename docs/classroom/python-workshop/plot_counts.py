@@ -39,8 +39,8 @@ def comparison_plot(summary, path):
     canvas = np.full((360, 880, 3), 255, dtype=np.uint8)
     ink, teal, brown = (25, 61, 66), (8, 126, 131), (145, 97, 56)
     label(canvas, 18, 15, "Flagged cases", ink, scale=3)
-    label(canvas, 18, 56, "Classifier flip", teal)
-    label(canvas, 256, 56, "Oracle recourse within budget", brown)
+    label(canvas, 18, 56, "Score flip", teal)
+    label(canvas, 256, 56, "Recourse within budget", brown)
     for i, row in enumerate(summary.itertuples()):
         y = 95 + i * 66
         label(canvas, 18, y+9, row.mode.replace("_", " "), ink)

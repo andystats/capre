@@ -1,7 +1,9 @@
 % Editable lecture deck. The hidden notes hold discussion prompts. Add or remove frames freely.
+% Every number comes from figures/lab-numbers.tex, which the kit builder writes from the lab runs.
 \documentclass[aspectratio=169]{beamer}
 \usepackage[T1]{fontenc}
-\usepackage{lmodern,amsmath,booktabs,tabularx,array,graphicx}
+\usepackage{lmodern,amsmath,booktabs,tabularx,array,graphicx,tikz}
+\usetikzlibrary{arrows.meta,shapes.geometric}
 \geometry{paperwidth=13.333in,paperheight=7.5in}
 \definecolor{teal}{HTML}{087E83}
 \definecolor{ink}{HTML}{193D42}
@@ -22,6 +24,12 @@
 \newcommand{\emphteal}[1]{{\color{teal}\bfseries #1}}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \renewcommand{\arraystretch}{1.23}
+\input{figures/lab-numbers}
+\input{figures/six-cases}
+% The teaching graph at a given width: \showdag[focus]{width}. See figures/teaching-dag.tex for the focus numbers.
+\newcommand{\showdag}[2][0]{{\def\dagfocus{#1}\centering\resizebox{#2}{!}{\input{figures/teaching-dag}}\par}}
+% One file's value from the R run: \rrun{search}{file}{name}.
+\newcommand{\rrun}[3]{\lab{R:#1:#2:#3}}
 \hypersetup{pdftitle={CAPRE for the Classroom},pdfsubject={A workshop on causal recourse in credit underwriting},pdfauthor={CAPRE for the Classroom}}
 \pdfinfoomitdate=1 \pdftrailerid{} \pdfsuppressptexinfo=15
 \begin{document}
@@ -30,191 +38,239 @@
 \vspace*{0pt}
 {\fontsize{21}{26}\selectfont\color{teal}CAPRE for the Classroom\par}
 \vspace{.33in}
-{\fontsize{44}{50}\selectfont\bfseries Can a lower default risk score\\buy a safer loan?\par}
+{\fontsize{44}{50}\selectfont\bfseries The search lowered the score.\\Did it lower the risk?\par}
 \vspace{.38in}
-\bodytext Two proposals for one simulated loan applicant
+\bodytext Six flagged loan files, two searches and one answer key
 \gap
-\quiet{About 90 minutes of hands-on coding, with some math, in R or Python}
-\note{Ask learners to name an edit that lowers a cash-flow underwriting default risk score without improving repayment capacity. Hand out the concept sheet.}
+\quiet{About 90 minutes at the keyboard, in R or Python. The cohort is synthetic.}
+\note{Hand out the concept sheet. Ask for one way to lower a default risk score without becoming a safer borrower.}
 \end{frame}
 
-\begin{frame}{Underwriting flags APP-0486}
+\begin{frame}{Two flagged applicants}
 \bodytext
-\begin{tabular}{@{}lr@{\hspace{.52in}}lr@{}}
-\toprule Monthly auto paydown & 125 USD & Overdraft alerts (12m) & 7\\
-Monthly reserve transfer & 50 USD & Hard inquiries (12m) & 8\\ \bottomrule
+\begin{tabular}{@{}l@{\hspace{.6in}}r@{\hspace{.6in}}r@{}}
+\toprule & \textbf{APP-0517} & \textbf{APP-0556}\\ \midrule
+Savings transfer, USD a month & \lab{file:APP-0517:savings_transfer_usd} & \lab{file:APP-0556:savings_transfer_usd}\\
+Auto paydown, USD a month & \lab{file:APP-0517:auto_paydown_usd} & \lab{file:APP-0556:auto_paydown_usd}\\
+Overdraft alerts, last 12 months & \lab{file:APP-0517:overdraft_alerts_12m} & \lab{file:APP-0556:overdraft_alerts_12m}\\
+Default risk score & \rrun{prices}{APP-0517}{score-before} & \rrun{prices}{APP-0556}{score-before}\\ \bottomrule
 \end{tabular}
 \gap
-One proposal mutes 7 overdraft alerts and trims 7 hard inquiries.
-Another raises paydown to 300 USD and reserve transfers to 250 USD.
+A score above \lab{cutoff} flags the file. Each applicant asks one thing.
 \gap
-\emphteal{Which change could lower 12-month default risk below the 0.18 cutoff?}
-\note{Cohort default prevalence is 9.8 percent across 600 simulated files, with an 0.18 default risk score cutoff. Ask partners to commit to a prediction before seeing the causal graph.}
+\emphteal{What could I change to get under the cutoff?}
+\quiet{Scores from the R run. The Python models score the two files at \lab{Py:prices:APP-0517:score-before} and \lab{Py:prices:APP-0556:score-before}.}
+\note{The cohort is synthetic: \lab{files} files, of which \lab{default-rate} percent default. Ask partners to name one change each applicant might try, and to say whether it would make the applicant safer or only look safer.}
 \end{frame}
 
-\begin{frame}{Why overdraft alerts predict default}
-\bodytext
-\includegraphics[width=.97\linewidth]{figures/proxy-paths.pdf}
-\gap
-Cash-flow distress drives banking-app overdraft alerts, inquiries, and default.
-Follow the arrows out of the app and bureau counts.
-\quiet{Selected paths in the simulator. Zero effect from alerts to default is set by construction.}
-\note{No arrow leaves the alert or inquiry counts in this simulator. Note that in field trials automatic overdraft SMS alerts reduced overdraft charges by about a quarter, so real alerts are not inert.}
+\begin{frame}{The lender's graph}
+\showdag[0]{.82\linewidth}
+\vspace{.06in}
+\bodytext An arrow from A to B says: change A, and B can change.
+\quiet{\lab{nodes} nodes and \lab{arrows} arrows. The kit stores the graph as DAGitty text, and one line reads it into the package.}
+\note{Have learners trace one path from a lever to default with a finger. Ask what the dashed arrows have in common.}
 \end{frame}
 
-\begin{frame}{Silencing the alarm: the Goodhart trap}
+\begin{frame}{Why the counts predict default}
+\showdag[1]{.82\linewidth}
+\vspace{.06in}
+\bodytext Training files with 10 or more alerts: \lab{alerts-high}\% defaulted. With 5 or fewer: \lab{alerts-low}\%.
+\quiet{Hidden distress drives the counts and it drives default. No arrow leaves the counts.}
+\note{This is exercise 1. The counts carry news about distress, which is why a model leans on them. Field studies report that overdraft text alerts can cut fees, so real alerts are not inert. In this simulator they are, by construction.}
+\end{frame}
+
+\begin{frame}{Silencing the alarm}
 \bodytext
-Frequent overdraft alerts track acute cash-flow strain. Muting those counts to
-resemble a liquid household can push a default risk score below 0.18.
+A search that knows only prices looks for the cheapest way under the cutoff.
 \gap
-The unit-level contrast holds latent distress and financial balances fixed.
-\[
- P(Y=1\mid \mathrm{do}(\mathrm{proxy\ cut}),u,e)
- = P(Y=1\mid u,e).
-\]
-\quiet{Here \(u,e\) hold the applicant's latent distress and structural disturbances fixed.}
-\note{Ask what mechanism would have to enter the graph for an overdraft alert itself to lower default, such as timely borrower transfers before a fee posts. The cobra story is a quick parallel: a bounty on dead cobras is said to have led people to breed them. Its historical record is thin, so present it as a story.}
+\begin{tabular}{@{}l@{\hspace{.5in}}l@{}}
+\toprule Plan for APP-0517 & \rrun{prices}{APP-0517}{plan}\\
+Cost & \rrun{prices}{APP-0517}{cost} of a budget of \lab{budget}\\
+Default risk score & \rrun{prices}{APP-0517}{score-before} to \rrun{prices}{APP-0517}{score-after}\\ \bottomrule
+\end{tabular}
+\gap
+\emphteal{The score moved. Did the applicant?}
+\quiet{Goodhart's law: when a measure becomes a target, it ceases to be a good measure.}
+\gap
+\quiet{R run. The Python search picks \lab{Py:prices:APP-0517:plan}, at a cost of \lab{Py:prices:APP-0517:cost}.}
+\note{The wording of Goodhart's law is Strathern's 1997 paraphrase. A quick parallel is the cobra story, in which a bounty on dead cobras is said to have led people to breed them. Its historical record is thin, so present it as a story.}
+\end{frame}
+
+\begin{frame}[fragile]{Bringing in the graph}
+\fontsize{17}{21.5}\selectfont
+\begin{verbatim}
+dag <- capre_dag_from_dagitty(design$dag)       # read the graph
+
+# search with prices only
+capre_explain(row, model, train, features, "loan_default",
+              price_table = prices, ...)
+
+# search with prices and the graph
+capre_explain(row, model, train, features, "loan_default",
+              price_table = prices, ...,
+              dag = dag, scm = equations, causal_predict_fn = cause_model)
+\end{verbatim}
+\vspace{.02in}
+\fontsize{18.5}{24}\selectfont
+\begin{tabularx}{\linewidth}{@{}l@{\hspace{.3in}}Y@{}}
+\toprule
+\texttt{dag} & Which columns may move: only those with a path of arrows to default.\\
+\texttt{scm} & One fitted equation for each balance, so a balance can respond to a lever.\\
+\texttt{causal\_predict\_fn} & A model fitted on the six causes. It never sees the recording counts.\\ \bottomrule
+\end{tabularx}
+\note{This is exercise 2. The second call is the first call plus three arguments, and all three come from the graph. In Python they go to CapreExplainer as dag, scm and causal\_predict\_proba\_fn, with causal\_dispersion\_fn for the second model's disagreement.}
+\end{frame}
+
+\begin{frame}{A locked balance responds}
+\showdag[2]{.82\linewidth}
+\vspace{.06in}
+\bodytext APP-0517: \rrun{graph}{APP-0517}{plan}. Cash cushion: \lab{file:APP-0517:cushion_months} to \rrun{graph}{APP-0517}{cushion-after} months.
+\quiet{R run. Cost \rrun{graph}{APP-0517}{cost}, against \rrun{prices}{APP-0517}{cost} for muting alerts. The six-cause model scores the file at \rrun{graph}{APP-0517}{score-before} before the plan and \rrun{graph}{APP-0517}{score-after} after it.}
+\note{Nobody sets a balance directly. The fitted equations move the cushion when the savings transfer moves, and the six-cause model scores the new file. The real plan costs several times the cheap one. The Python plan is \lab{Py:graph:APP-0517:plan}, with the cushion at \lab{Py:graph:APP-0517:cushion-after} months and a cost of \lab{Py:graph:APP-0517:cost}.}
+\end{frame}
+
+\begin{frame}{At the keyboard}
+\bodytext
+\begin{tabularx}{\linewidth}{@{}l@{\hspace{.35in}}l@{\hspace{.35in}}Y@{}}
+\toprule
+\textcolor{teal}{\textbf{1}} & \textbf{Read the graph} & Which columns have a path of arrows to default?\\
+\textcolor{teal}{\textbf{2}} & \textbf{Search twice} & With prices only. Again with the graph.\\
+\textcolor{teal}{\textbf{3}} & \textbf{Open the key} & Which plans lowered true risk?\\ \bottomrule
+\end{tabularx}
+\gap
+\quiet{R: open \texttt{r-workshop/student-worksheet.Rmd}. \quad Python: open \texttt{python-workshop/student\_workshop.ipynb}.}
+\gap
+\emphteal{Each exercise opens with a Predict prompt. Write your answer first.}
+\note{Pair an operator with a recorder. Every chunk runs as written, so the work is in the predictions and the questions.}
+\end{frame}
+
+\begin{frame}{Stop here}
+\bodytext
+Run exercises 1 and 2. Do not open the key yet.
+\gap
+Both searches bring the score under \lab{cutoff} for the files they plan for.
+\gap
+\emphteal{For how many of the six files does each search bring true risk under \lab{cutoff}?}
+\gap
+\quiet{Write two numbers, one for each search. Exercise 3 opens the key.}
+\note{Leave this frame up while the room works. Collect a show of hands for each search before moving on.}
+\end{frame}
+
+\begin{frame}{The key: search with prices only}
+\begin{columns}[c,onlytextwidth]
+\begin{column}{.66\linewidth}
+\resizebox{\linewidth}{!}{\casechart{R}{prices}}
+\end{column}
+\begin{column}{.30\linewidth}
+\bodytext
+\lab{R:prices:flips} of \lab{flagged} scores cross the cutoff.
+\gap
+\emphteal{\lab{R:prices:lower} of \lab{flagged} applicants are any safer.}
+\quiet{R run. \lab{R:prices:recording} of \lab{R:prices:flips} plans change a recording count.}
+\end{column}
+\end{columns}
+\vspace{.1in}
+{\centering\resizebox{.6\linewidth}{!}{\casekey}\par}
+\note{Each row is one file. The upper arrow is the score. The lower mark is true risk from the answer key. Ask what the graph says about why nothing moved.}
+\end{frame}
+
+\begin{frame}{The key: search with prices and the graph}
+\begin{columns}[c,onlytextwidth]
+\begin{column}{.66\linewidth}
+\resizebox{\linewidth}{!}{\casechart{R}{graph}}
+\end{column}
+\begin{column}{.30\linewidth}
+\bodytext
+True risk falls for \lab{R:graph:lower} of \lab{flagged}.
+\gap
+\emphteal{It ends under the cutoff for \lab{R:graph:under}.}
+\quiet{R run. The Python run picks other plans and agrees on which \lab{Py:graph:under} cross.}
+\end{column}
+\end{columns}
+\vspace{.1in}
+{\centering\resizebox{.6\linewidth}{!}{\casekey}\par}
+\note{Give the room a minute with this chart before the next frame. Ask what the three files that fall short have in common.}
+\end{frame}
+
+\begin{frame}{Why three fall short}
+\showdag[3]{.70\linewidth}
+\vspace{.08in}
+\fontsize{19}{24.5}\selectfont
+\begin{columns}[t,onlytextwidth]
+\begin{column}{.47\linewidth}
+\emphteal{The records flatter every lever.} For all six plans the score falls by more than true risk does.
+\end{column}
+\begin{column}{.47\linewidth}
+\emphteal{The model cannot see hidden distress.} In the R run the six-cause model scores APP-0556 at \rrun{graph}{APP-0556}{score-before}. Its true risk is \rrun{graph}{APP-0556}{true-before}.
+\end{column}
+\end{columns}
+\note{People who save more also have less hidden distress, so the records make saving look more protective than it is. The three files that fall short are the three whose score started below their true risk. The search returns the lowest-cost plan it finds whose score clears the cutoff with a margin for disagreement among the learners, so it buys no more than the model asks for. The graph tells you which changes are real. It does not tell you how much risk is hidden. In Python the six-cause model scores APP-0556 at \lab{Py:graph:APP-0556:score-before}.}
 \end{frame}
 
 \begin{frame}{Terms for today}
 \fontsize{19}{25}\selectfont
 \begin{tabularx}{\linewidth}{@{}l@{\hspace{.35in}}Y@{}}
 \toprule
-\textcolor{teal}{\textbf{Goodhart's law}} & When a measure becomes a target, it ceases to be a good measure.\\
-\textcolor{teal}{\textbf{Silencing the alarm}} & A search lowers the score by editing a recorded count with no arrow path to the outcome.\\
-\textcolor{teal}{\textbf{Classifier flip}} & The fitted score crosses the cutoff.\\
-\textcolor{teal}{\textbf{Recourse}} & The applicant's risk under intervention crosses it, at a cost inside the budget.\\
-\textcolor{teal}{\textbf{Ancestor}} & A feature with a path of arrows into the outcome. Only ancestors can be levers.\\ \bottomrule
+\textcolor{teal}{\textbf{Default risk score}} & What a fitted model predicts from the columns in the file.\\
+\textcolor{teal}{\textbf{True risk}} & The applicant's real chance of default. Only a simulator can show it.\\
+\textcolor{teal}{\textbf{Flip}} & The score crosses the cutoff.\\
+\textcolor{teal}{\textbf{Recourse}} & True risk crosses the cutoff, at a cost within the budget.\\
+\textcolor{teal}{\textbf{Silencing the alarm}} & Lowering the score by changing a column with no path of arrows to the outcome.\\
+\textcolor{teal}{\textbf{Lever}} & A column the applicant can change that has a path of arrows to the outcome.\\ \bottomrule
 \end{tabularx}
 \gap
-\quiet{The concept sheet in the kit gives each definition with its formula.}
-\note{Goodhart's wording here is Strathern's 1997 paraphrase. Ask which of the two counts on the previous frame a lender could turn into a target.}
+\quiet{The concept sheet in the kit gives each term with its formula.}
+\note{Ask which of the two recording counts a lender could turn into a target, and what would happen to the score if it did.}
 \end{frame}
 
-\begin{frame}{What the four searches allow}
+\begin{frame}{What would you tell the applicant?}
+\bodytext
+Pick one of the six files. In two sentences, say what you would advise.
+\gap
+\emphteal{What would you want to check before you promise that it works?}
+\gap
+\quiet{Exit ticket. Use one result from your run, and name one thing the answer key showed that real records could not.}
+\note{Real lending records never come with an answer key. Collect one exit ticket from each pair.}
+\end{frame}
+
+\appendix
+
+\begin{frame}{Extra: the four search modes}
 \bodytext
 \begin{tabularx}{\linewidth}{@{}lY@{}}
-\toprule \textbf{Mode} & \textbf{Rule for a proposed edit}\\ \midrule
-Flat, unpriced & Score any edited input using standardized distance.\\
-Flat, priced & Apply effort prices and lock history and balances.\\
-Flat, locked, priced & Also exclude overdraft alerts and inquiries.\\
-Causal, priced & Also propagate cash-flow actions to mediators.\\ \bottomrule
+\toprule \textbf{Mode in the summary table} & \textbf{What the search may do}\\ \midrule
+\texttt{flat\_unpriced} & Change any column. Cost is distance, with no budget.\\
+\texttt{flat\_priced} & Pay the price of each change, within the budget. This is the search with prices only.\\
+\texttt{flat\_locked\_priced} & Also leave out columns with no path to default.\\
+\texttt{causal\_priced} & Also let the balances respond. This is the search with the graph.\\ \bottomrule
 \end{tabularx}
 \gap
-\quiet{The first two score eight measured features. The last two score the six observed ancestors.}
-\note{Ask which columns enter prediction while locked against direct edits: credit-history years, revolving utilization, and reserve cushion.}
+\quiet{The command-line labs print one row for each mode.}
+\note{The third mode knows which columns are causes and holds the balances still. In the R run it finds a plan for \lab{R:locked:flips} of the \lab{flagged} files, and in Python for \lab{Py:locked:flips}.}
 \end{frame}
 
-\begin{frame}{A locked mediator can respond}
+\begin{frame}{Extra: what a change costs}
 \bodytext
-Paydown and savings transfers alter revolving utilization and reserve cushion.
-Holding those balances fixed during a flat search starves the predicted response.
-\gap
+Measure a change in training standard deviations, \(\delta_j\). Each lever has a price \(c_j\) and an exponent \(\gamma_j\). Each banking session costs a setup charge.
 \[
- e_i=M_i-g(P_i),\qquad M'_i=g(P'_i)+e_i .
+ C=K+\sum_j c_j\,|\delta_j|^{\gamma_j},\qquad C\le \lab{budget}.
 \]
 \gap
-Keep the applicant's residual. Update parent levers. Recompute utilization and
-cushion and score the profile with the six-ancestor model.
-\note{In this cohort flat locked search finds zero flips because frozen utilization and cushion mask the cash-flow improvement.}
+For \lab{session:file}, two transfers set up together cost \emphteal{\lab{session:together}}. Set up one at a time they cost \lab{session:separately}.
+\quiet{The difference is one setup charge of \lab{setup}. Extensions A and B.}
+\note{An exponent above one makes each further step cost more than the last. For APP-0559 the shared session decides whether the lender's bundle fits the budget.}
 \end{frame}
 
-\begin{frame}{What does one budget session cost?}
+\begin{frame}{Extra: do the models know this file?}
 \bodytext
-For APP-0486, counseling raises paydown to 300 USD and savings to 250 USD.
-\gap
-\begin{tabular}{@{}lr@{}}
-\toprule Variable effort for both transfers & 2.458\\
-Shared setup for one banking session & 0.450\\ \midrule
-\textbf{Joint budget session} & \textbf{2.908}\\
-Two separately initiated sessions & 3.358\\ \bottomrule
-\end{tabular}
-\gap
-\quiet{On APP-0559, sharing the setup lowers effort from 3.763 to 3.313, fitting inside 3.5.}
-\note{Have the class recover the second 0.450 setup by subtraction. Effort units represent standardized household adjustment disutility.}
-\end{frame}
-
-\begin{frame}{The effort-equalizing coordinate warp}
-\bodytext
-Let \(\delta_j\) be the change in training SDs. Pick the slope for its direction.
+The search asks for more than a low score. The learners must also agree.
 \[
- z_j=\operatorname{sign}(\delta_j)\sqrt{c_j^\pm|\delta_j|^{\gamma_j}},
- \qquad C=K+\|z\|_2^2 .
+ \hat p+\lambda\,\sigma\le \lab{cutoff},\qquad
+ \mathrm{ESS}=\frac{(\sum_i a_i)^2}{\sum_i a_i^2}.
 \]
 \gap
-After paying setup \(K\), a bundle fits when its squared radius is at most
-\(B-K\). A steeper slope makes the same dollar change travel farther
-in effort coordinates.
-\quiet{Compare the two coordinates for APP-0486 in exercise 3.}
-\note{Monotonicity rules forbid downward edits on paydown, savings transfers, and extra work hours.}
-\end{frame}
-
-\begin{frame}{When fitted learners disagree}
-\bodytext
-King and Zeng (2006) show why distant counterfactuals give modeling choices more
-influence. CAPRE compares fitted learners at a proposed profile.
-\[
- \hat p_{\mathrm{SL}}+\lambda_{\mathrm{MD}}\sigma_{\mathrm{MD}}\leq 0.18
-\]
-\gap
-At mean 0.15 and spread 0.08, a penalty of 0.5 gives \emphteal{0.19}.
-Would the proposal pass at zero penalty?
-\quiet{The spread combines stack and uniform weights. It has no confidence-level interpretation.}
-\note{Attribute the extreme-counterfactual argument to King and Zeng. The blended dispersion is CAPRE's sensitivity penalty.}
-\end{frame}
-
-\begin{frame}{How many files support this profile?}
-\bodytext
-Nearby training applicants receive more kernel weight. Kish effective sample size
-describes how concentrated those weights are.
-\[
- \mathrm{ESS}=\frac{(\sum_i a_i)^2}{\sum_i a_i^2}
-\]
-\gap
-Four equal weights give \emphteal{4}. Weights \(0.7, 0.1, 0.1, 0.1\) give
-\emphteal{1.92}. What happens if every weight is divided by ten?
-\quiet{Read ESS beside model spread. Both measures depend on the feature space.}
-\note{Common scaling cancels. Avoid interpreting high ESS as proof of unconfoundedness.}
-\end{frame}
-
-\begin{frame}{At the keyboard}
-\bodytext
-\begin{tabularx}{\linewidth}{@{}lY@{}}
-\toprule \textbf{R} & Open \texttt{student-worksheet.Rmd}.\\
-\textbf{Python} & Open \texttt{student\_workshop.ipynb}.\\ \bottomrule
-\end{tabularx}
-\gap
-Find the six flagged files. Compare cost-only alert shortcuts at two proxy prices.
-Reconstruct the joint session cost. Stress-test reserve cushion and check ESS.
-\gap
-\emphteal{Save one proposed action and its predicted risk before opening the key.}
-\note{Pair an operator with a recorder. If time is short, compare APP-0559 and APP-0589.}
-\end{frame}
-
-\begin{frame}{The oracle reveal}
-\bodytext
-\begin{tabular}{@{}lrrrr@{}}
-\toprule \textbf{Applicant} & \textbf{Factual} & \textbf{Proxy cut} & \textbf{Budget bundle} & \textbf{Cost}\\ \midrule
-APP-0486 & .284 & .284 & .013 & 2.908\\
-APP-0556 & .783 & .783 & .043 & 3.860\\
-APP-0559 & .731 & .731 & .056 & 3.313\\
-APP-0589 & .805 & .805 & .056 & 3.691\\ \bottomrule
-\end{tabular}
-\gap
-Who crosses 0.18 within 3.5 effort units? Which applicants achieve real risk
-reductions that exceed the household budget cap?
-\quiet{Omitted rows APP-0517 (cost 2.841) and APP-0584 (cost 3.036) also pass within budget.}
-\note{Four of six pass the prescribed bundle within 3.5 units. Under optimized search, causal priced achieves 3 of 6 valid recourse flips in both R and Python, while flat priced achieves 0 of 6.}
-\end{frame}
-
-\begin{frame}{What would you tell the credit counselor?}
-\bodytext
-Pick one proposed plan. Give the starting risk, the edited risk, and the effort cost.
-Trace the financial path by which the action alters default risk.
-\gap
-\emphteal{Which part of that recommendation still requires longitudinal evidence?}
-\gap
-\quiet{Exit ticket, two sentences. Cite one result from your run and one assumption about latent distress, budget adherence, or data support.}
-\note{Synthetic experiments provide a unit-level oracle comparator. In observational lending records the oracle is unobserved. Collect one exit ticket per pair.}
+\(\sigma\) is the spread across the learners. ESS says how many training files, in effect, stand behind the proposed file. Four equal weights give \emphteal{4}. Weights \(0.7, 0.1, 0.1, 0.1\) give \emphteal{1.92}.
+\quiet{Read the two together. Learners can agree where none of them has data. Extension C.}
+\note{The argument about distant counterfactuals is King and Zeng 2006. The spread has no confidence level. A large ESS does not show that an effect is free of confounding.}
 \end{frame}
 \end{document}

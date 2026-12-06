@@ -1,0 +1,243 @@
+# CAPRE instructor solutions (R)
+
+These are the answers to `r-workshop/student-worksheet.Rmd`. Run the chunks from the `instructor/` folder. Every number in the answer text is checked by a `stopifnot()` in the chunk above it, so a chunk that runs without error confirms its answers.
+
+```{r setup}
+source("../r-workshop/capre-exercise.R")
+cohort <- read.csv(file.path(data_dir, "credit-underwriting-cohort.csv"))
+fit <- fit_workshop(cohort)
+prices <- workshop_prices()
+same <- function(x, y) isTRUE(all.equal(as.vector(x), y))
+# TRUE for each plan, given as the JSON text in an actions column, that changes overdraft alerts and nothing else.
+only_alerts <- function(actions) {
+  vapply(actions, function(a) identical(names(jsonlite::fromJSON(a)), "overdraft_alerts_12m"), logical(1))
+}
+ids <- fit$cases$applicant_id
+# The price of each recording count, up and down.
+count_prices <- vapply(recording_counts, function(f) c(prices[[f]]$cost_up, prices[[f]]$cost_down), numeric(2))
+stopifnot(design$threshold == 0.18, design$budget == 3.5, all(count_prices == 0.08),
+          nrow(cohort) == 600, nrow(fit$train) == 480, !any(ids %in% fit$train$applicant_id),
+          identical(ids, c("APP-0486", "APP-0517", "APP-0556", "APP-0559", "APP-0584", "APP-0589")))
+```
+
+The cohort has 600 files. The models are fitted on 480 of them. The six flagged files come from the other 120: APP-0486, APP-0517, APP-0556, APP-0559, APP-0584 and APP-0589.
+
+## Exercise 1. Read the graph
+
+```{r exercise1}
+alerts <- cut(fit$train$overdraft_alerts_12m, c(-Inf, 5, 9, Inf), labels = c("0 to 5", "6 to 9", "10 or more"))
+rates <- tapply(fit$train$loan_default, alerts, mean)
+dag <- capre_dag_from_dagitty(design$dag)
+causes <- capre_ancestors(dag, "loan_default", observed_only = TRUE)
+print(graph_roles(dag, prices))
+stopifnot(same(round(100 * rates, 1), c(0.5, 4.3, 35.8)),
+          length(dag$nodes) == 10, nrow(dag$edges) == 18,
+          identical(capre_parents(dag, "overdraft_alerts_12m"), "U_distress"),
+          identical(capre_parents(dag, "hard_inquiries_12m"), "U_distress"),
+          length(capre_children(dag, "overdraft_alerts_12m")) == 0,
+          identical(capre_children(dag, "savings_transfer_usd"), "cushion_months"),
+          "loan_default" %in% capre_children(dag, "cushion_months"),
+          setequal(causes, ancestors), length(causes) == 6,
+          setequal(capre_non_ancestors(dag, "loan_default"), recording_counts),
+          setequal(capre_confounded_ancestors(dag, "loan_default"), setdiff(causes, "credit_history_years")))
+```
+
+**Prediction.** No. Alerts predict default well: 0.5% of training files with 0 to 5 alerts defaulted, 4.3% with 6 to 9, and 35.8% with 10 or more. The graph has 10 nodes and 18 arrows, and no arrow leaves `overdraft_alerts_12m`. Switching alerts off changes what the lender sees. It does not change the applicant.
+
+1. `hard_inquiries_12m` and `overdraft_alerts_12m`. One thing points into each: hidden distress (`U_distress`). Distress also points into default, which is why the counts predict default without causing it.
+2. It goes to `cushion_months`, and `cushion_months` points to `loan_default`. A savings transfer lowers default only by building the cushion.
+3. Applicants who save a lot also tend to have less hidden distress, so they default less for two reasons at once. The records cannot split the two, and saving looks more protective than it is. The same holds for five of the six causes. Credit history is the only cause that hidden distress does not reach. Keep this answer in mind for exercise 3.
+
+## Exercise 2. Search twice
+
+```{r exercise2}
+# The price table prints the columns the worksheet describes, under one line for the shared banking session.
+# Fix the display settings for the capture, so the check does not depend on the width of the console.
+display <- options(width = 200, OutDec = ".")
+printed <- capture.output(print(prices))
+options(display)
+cat(printed, sep = "\n")
+stopifnot(identical(trimws(printed[2]), "Shared domain setup: budget = 0.45"),
+          identical(strsplit(trimws(printed[3]), " +")[[1]],
+                    c("feature", "domain", "mod", "setup", "up", "down", "conv", "bounds", "step")))
+
+row <- fit$cases[fit$cases$applicant_id == "APP-0517", ]
+without_graph <- capre_explain(row, fit$full, fit$train, features, "loan_default", price_table = prices,
+                               threshold = design$threshold, budget = design$budget,
+                               total_cfs = 1L, max_anchor_levers = 3L, lambda_md = 0.5, seed = design$seed)
+with_graph <- capre_explain(row, fit$full, fit$train, features, "loan_default", price_table = prices,
+                            dag = dag, scm = fit$scm, causal_predict_fn = fit$ancestor,
+                            threshold = design$threshold, budget = design$budget,
+                            total_cfs = 1L, max_anchor_levers = 3L, lambda_md = 0.5, seed = design$seed)
+print(without_graph)
+print(with_graph)
+cheap <- without_graph$options[[1]]
+real <- with_graph$options[[1]]
+after <- real$propagated_state
+stopifnot(without_graph$mode == "flat_priced", with_graph$mode == "causal_priced",
+          identical(cheap$actions, list(overdraft_alerts_12m = 4)), row$overdraft_alerts_12m == 10,
+          identical(real$actions, list(savings_transfer_usd = 325)), row$savings_transfer_usd == 125,
+          same(round(c(cheap$total_cost, real$total_cost), 2), c(0.16, 1.86)),
+          same(round(c(without_graph$risk_before, cheap$risk_after), 2), c(0.63, 0.11)),
+          same(round(c(with_graph$risk_before, real$risk_after), 2), c(0.65, 0.14)),
+          same(round(c(row$cushion_months, after$cushion_months), 2), c(2.19, 4.27)),
+          same(after$revolving_util_pct, row$revolving_util_pct))
+
+# The two calls above are the calls that predict_cases() makes for this file.
+pred <- predict_cases(fit)
+lab <- function(mode) pred$plans[pred$plans$applicant_id == "APP-0517" & pred$plans$mode == mode, ]
+as_json <- function(actions) as.character(jsonlite::toJSON(actions, auto_unbox = TRUE, digits = NA))
+stopifnot(identical(lab("flat_priced")$actions, as_json(cheap$actions)),
+          identical(lab("causal_priced")$actions, as_json(real$actions)),
+          same(c(lab("flat_priced")$model_after, lab("causal_priced")$model_after), c(cheap$risk_after, real$risk_after)),
+          same(c(lab("flat_priced")$search_cost, lab("causal_priced")$search_cost), c(cheap$total_cost, real$total_cost)))
+
+edits <- function(mode) lapply(pred$plans$actions[pred$plans$mode == mode], jsonlite::fromJSON)
+cost <- function(mode) round(range(pred$plans$search_cost[pred$plans$mode == mode]), 2)
+moved <- table(vapply(edits("causal_priced"), names, character(1)))
+after_scores <- pred$plans$model_after[pred$plans$mode %in% c("flat_priced", "causal_priced")]
+stopifnot(all(only_alerts(pred$plans$actions[pred$plans$mode == "flat_priced"])),
+          same(cost("flat_priced"), c(0.06, 0.18)), same(cost("causal_priced"), c(1.50, 3.04)),
+          moved[["savings_transfer_usd"]] == 3, moved[["extra_work_hours"]] == 2, moved[["auto_paydown_usd"]] == 1,
+          all(pred$plans$status[pred$plans$mode %in% c("flat_priced", "causal_priced")] == "flip"),
+          same(round(range(after_scores), 2), c(0.11, 0.15)))
+```
+
+**Prediction.** Without the graph the search changes overdraft alerts, from 10 to 4. With the graph it changes the savings transfer, from 125 to 325 USD.
+
+1. Every plan from the search without the graph changes `overdraft_alerts_12m` and nothing else. For APP-0517 that plan costs 0.16. The graph-aware plan costs 1.86. Across the six files the cheap plans cost 0.06 to 0.18 and the graph-aware plans cost 1.50 to 3.04. A search that only knows prices takes the cheapest flip it finds, and muting alerts costs far less than moving a lever.
+2. The applicant moved `savings_transfer_usd`. `cushion_months` moved in response, from 2.19 to 4.27. `revolving_util_pct` did not move, because no arrow runs from savings to it. Across the six files, three graph-aware plans raise the savings transfer, two add work hours, and one raises the paydown.
+3. No. Both searches end with scores from 0.11 to 0.15 for every file. The score before also differs between the two searches (0.63 and 0.65 for APP-0517), because each search scores with its own model. A score says what a model predicts. It does not say whether the change behind it is real.
+
+## Exercise 3. Open the key
+
+```{r exercise3}
+key <- read.csv(file.path(data_dir, "oracle-answer-key.csv"))
+graded <- audit_workshop(fit, pred, key)
+cases <- case_table(fit, graded)
+show_cases(cases)
+plot_cases(fit, graded)
+cheap_plans <- subset(cases, search == "prices only")
+graph_plans <- subset(cases, search == "prices and graph")
+crossed <- graph_plans$true_after <= design$threshold
+score_drop <- graph_plans$score_before - graph_plans$score_after
+true_drop <- graph_plans$true_before - graph_plans$true_after
+stopifnot(all(cheap_plans$true_after == cheap_plans$true_before), all(cheap_plans$verdict == "no change"),
+          all(true_drop > 0), sum(crossed) == 3,
+          identical(graph_plans$applicant_id[crossed], c("APP-0486", "APP-0517", "APP-0584")),
+          same(round(graph_plans$true_before, 2), c(0.28, 0.54, 0.78, 0.73, 0.39, 0.81)),
+          same(round(graph_plans$true_after, 3), c(0.016, 0.140, 0.338, 0.396, 0.175, 0.516)),
+          same(round(graph_plans$score_before, 2), c(0.90, 0.65, 0.64, 0.52, 0.56, 0.69)),
+          all(score_drop > true_drop),
+          same(round(score_drop, 2), c(0.76, 0.51, 0.51, 0.36, 0.43, 0.56)),
+          same(round(true_drop, 2), c(0.27, 0.40, 0.45, 0.34, 0.21, 0.29)),
+          identical(graph_plans$score_before < graph_plans$true_before, !crossed),
+          identical(graph_plans$verdict == "truly under the cutoff", crossed),
+          sum(graded$summary$oracle_recourse[graded$summary$mode == "flat_priced"]) == 0,
+          sum(graded$summary$oracle_recourse[graded$summary$mode == "causal_priced"]) == 3)
+
+bundle_rows <- subset(graded$fixed, plan == "budget_bundle")
+over <- bundle_rows$true_cost > design$budget
+stopifnot(all(bundle_rows$oracle_after < 0.06), sum(bundle_rows$oracle_recourse) == 4,
+          identical(bundle_rows$applicant_id[over], c("APP-0556", "APP-0589")),
+          same(round(bundle_rows$true_cost[over], 2), c(3.86, 3.69)), identical(bundle_rows$oracle_recourse, !over))
+```
+
+**Prediction.** Zero of six for the search with prices only. Three of six for the search with the graph.
+
+1. Zero, for all six. No arrow leaves the recording counts, so changing a count changes nothing downstream. The score fell because the model reads the counts as a sign of distress. The distress is still there.
+2. True risk falls for all six. It ends under 0.18 for three: APP-0486 (0.28 to 0.016), APP-0517 (0.54 to 0.140) and APP-0584 (0.39 to 0.175). It stays above for three: APP-0556 (0.78 to 0.338), APP-0559 (0.73 to 0.396) and APP-0589 (0.81 to 0.516).
+3. `score_drop` is bigger for every plan. The score falls by 0.76, 0.51, 0.51, 0.36, 0.43 and 0.56. True risk falls by 0.27, 0.40, 0.45, 0.34, 0.21 and 0.29. This is exercise 1, question 3, in numbers. The equations were fitted on records in which people who save more also have less hidden distress, so each lever looks stronger than it is.
+4. APP-0556, APP-0559 and APP-0589 started with a score below their true risk (0.64 against 0.78, 0.52 against 0.73, 0.69 against 0.81). Those are the three files that fall short. The other three started with a score above their true risk (0.90 against 0.28, 0.65 against 0.54, 0.56 against 0.39), and they cross. The six-cause model cannot see hidden distress. It gives one score to every applicant with the same six recorded values, and an applicant with more distress than that average carries risk the score does not show. The search returns the lowest-cost plan it finds whose score clears the cutoff with a margin for disagreement among the learners. For those applicants the score clears the cutoff and true risk does not.
+5. APP-0556 and APP-0589. The bundle brings true risk under 0.06 for every file, but it costs those two applicants 3.86 and 3.69, and the budget is 3.5. Recourse has to be something the person can afford. The bundle is real recourse for four of six files.
+
+The lesson to draw out: the graph is what separates a change in the score from a change in the person. It does not remove hidden distress. A graph-aware plan is a better promise, and it still needs checking against outcomes.
+
+## Optional extensions
+
+### A. Can a higher price fix the search without the graph?
+
+```{r extension-a}
+priced <- function(price) {
+  graded <- audit_workshop(fit, predict_cases(fit, recording_price = price), key)
+  graded$plans[graded$plans$mode == "flat_priced", ]
+}
+high <- priced(1.60)
+higher <- priced(6.00)
+kept <- higher$status == "flip"
+kept_plan <- jsonlite::fromJSON(higher$actions[kept])
+alerts_before <- fit$cases$overdraft_alerts_12m[match(high$applicant_id, ids)]
+alerts_after <- vapply(high$actions, function(a) as.numeric(jsonlite::fromJSON(a)$overdraft_alerts_12m), numeric(1))
+stopifnot(all(high$status == "flip"), all(only_alerts(high$actions)),
+          all(alerts_after < alerts_before),
+          same(round(range(high$search_cost), 2), c(0.43, 2.76)), all(high$oracle_after == high$oracle_before),
+          sum(higher$status == "no_option") == 5, identical(higher$applicant_id[kept], "APP-0584"),
+          identical(names(kept_plan), "savings_transfer_usd"), kept_plan$savings_transfer_usd == 225,
+          same(round(c(higher$oracle_before[kept], higher$oracle_after[kept]), 2), c(0.39, 0.19)),
+          !higher$oracle_recourse[kept])
+```
+
+At 1.60 the search still mutes alerts for all six files. It pays more: 0.43 to 2.76, up from 0.06 to 0.18. True risk does not move. At 6.00 the counts are out of reach and the search finds no plan for five files. For APP-0584 it raises the savings transfer to 225 USD, which lowers true risk from 0.39 to 0.19, still above the cutoff.
+
+A price can make silencing the alarm expensive. It cannot tell the search which columns are causes, and it cannot make a balance respond to a lever. The graph does both.
+
+### B. What does a shared banking session cost?
+
+```{r extension-b}
+session_costs <- function(file) {
+  bundle <- fixed_actions(file)$budget_bundle
+  one_at_a_time <- vapply(names(bundle), function(f) capre_total_cost(prices, file, bundle[f], fit$scales), numeric(1))
+  c(separately = sum(one_at_a_time), together = capre_total_cost(prices, file, bundle, fit$scales))
+}
+sessions <- t(vapply(seq_len(nrow(fit$cases)), function(i) session_costs(fit$cases[i, ]), numeric(2)))
+rownames(sessions) <- ids
+print(round(sessions, 2))
+decided <- sessions[, "separately"] > design$budget & sessions[, "together"] <= design$budget
+stopifnot(design$budget_setup == 0.45, same(sessions[, "separately"] - sessions[, "together"], rep(0.45, 6)),
+          same(round(sessions["APP-0486", ], 2), c(3.36, 2.91)), same(round(sessions["APP-0559", ], 2), c(3.76, 3.31)),
+          identical(ids[decided], "APP-0559"))
+```
+
+Every applicant saves 0.45, the price of one banking session. APP-0486 pays 3.36 for the two transfers set up one at a time and 2.91 for both together. For APP-0559 the saving decides the matter: 3.76 separately is over the budget of 3.5, and 3.31 together fits. It is the only file where the session makes the difference.
+
+### C. Do the models know this part of the data?
+
+```{r extension-c}
+first <- fit$cases[1, ]
+bundle <- fixed_actions(first)$budget_bundle
+state <- capre_intervene(fit$scm, first, bundle)
+q <- rbind(first[causes], as.data.frame(state[causes]))
+q <- rbind(q, q[2, ])
+q$cushion_months[3] <- q$cushion_months[3] + 4 * fit$scales["cushion_months"]
+rownames(q) <- c("as recorded", "after the bundle", "extreme cushion")
+p <- capre_predict_superlearner(fit$ancestor, q)
+support <- data.frame(score = p$mean_risk, disagreement = p$model_disagreement,
+                      ess = capre_overlap_ess(fit$train, causes, q), row.names = rownames(q))
+print(support)
+stopifnot(same(round(support$ess, 1), c(27.1, 43.4, 1.0)), same(round(support$disagreement, 2), c(0.17, 0.03, 0.11)),
+          which.min(support$ess) == 3, which.max(support$disagreement) == 1)
+```
+
+The extreme row has the least support: an effective sample size of 1.0, against 27.1 for the file as recorded and 43.4 after the bundle. Disagreement does not follow support. It is largest for the file as recorded (0.17), where the training files are plentiful, and it is 0.11 on the extreme row and 0.03 after the bundle. The two warning signs measure different things. Learners can agree with each other in a region where none of them has data, so check both.
+
+### D. A world with less hidden distress
+
+```{r extension-d}
+other <- run_capre_exercise(gamma_u = 0)
+print(other$summary[, c("mode", "n_flagged", "model_flips", "recording_plans", "oracle_recourse")])
+world <- function(mode) other$plans[other$plans$mode == mode, ]
+stopifnot(identical(world("causal_priced")$applicant_id, c("APP-0584", "APP-0589")),
+          all(only_alerts(world("flat_priced")$actions)),
+          all(world("flat_priced")$oracle_after == world("flat_priced")$oracle_before),
+          all(world("causal_priced")$status == "flip"),
+          same(round(world("causal_priced")$oracle_before, 2), c(0.38, 0.58)),
+          same(round(world("causal_priced")$oracle_after, 2), c(0.19, 0.51)),
+          same(round(world("causal_priced")$model_before, 2), c(0.27, 0.19)),
+          sum(world("causal_priced")$oracle_recourse) == 0)
+```
+
+The workshop follows two files in this world, APP-0584 and APP-0589, so every count here is out of two. `n_flagged` is the number of files the workshop follows: the first six held-out files that meet its selection rule (low paydown, low savings, few extra work hours, many alerts), or fewer when fewer meet it. Only two meet it here. It is not a count of every file the model scores above 0.18. Compare this run with its own key, not with exercise 3: the cohort, the models and the files all changed.
+
+Without the graph, both plans mute alerts and true risk does not move. With the graph, true risk falls for both files (0.38 to 0.19, and 0.58 to 0.51) and neither ends under 0.18.
+
+The graph-aware model starts both files too low: 0.27 against a true 0.38, and 0.19 against a true 0.58. Hidden distress no longer touches the levers, but it still raises default directly, and the six-cause model still cannot see it. Taking a hidden cause out of the levers does not put it into the score.

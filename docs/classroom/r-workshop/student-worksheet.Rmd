@@ -1,68 +1,228 @@
-# CAPRE student worksheet
+# CAPRE student worksheet (R)
 
-Work in this student worksheet from the `r-workshop/` directory (seed 20261128). Use the synthetic credit cohort for exercises 1 to 4. Open the oracle key in exercise 5. The default risk score cutoff is 0.18 and the effort budget is 3.5.
+**The question for today:** the search lowered the score, so did it lower the risk?
+
+A lender gives each loan applicant a default risk score. A file with a score above 0.18 is flagged. This worksheet follows six flagged applicants, who ask what they could change to get under the cutoff. Every change has a price in effort, and each applicant has a budget of 3.5.
+
+The cohort is synthetic. A simulator made it, so an answer key exists with each applicant's true chance of default. You open the key in exercise 3 and not before.
+
+How to work: open this file in RStudio from the `r-workshop/` folder and run the chunks from top to bottom (the green arrow on a chunk, or Ctrl+Shift+Enter inside it). Each of the three exercises starts with a **Predict** prompt. Write your prediction on paper before you run the chunk below it.
 
 ```{r setup}
 source("capre-exercise.R")
-```
-
-## 1. Who enters the comparison?
-
-Load the cohort. Recover the split and the flag using the recorded variables. Which two predictors leave the model when you require an observed causal path to default? Inspect the mixing weights on the training folds.
-
-```{r exercise1}
 cohort <- read.csv(file.path(data_dir, "credit-underwriting-cohort.csv"))
-fit <- fit_workshop(cohort)
-# YOUR TURN
-# List the eligible IDs and both omitted feature names. Explain how overdraft alerts can track cash-flow distress.
+fit <- fit_workshop(cohort)      # two models and the fitted equations, from 480 training files
+prices <- workshop_prices()      # the price of moving each column
+fit$cases[, c("applicant_id", features)]
 ```
 
-## 2. Which edits buy a classifier flip?
+The table shows the six files. The lender records eight columns.
 
-Search with all four modes before revealing any oracle values. For `flat_priced` (cost-only search), inspect the actual action names. Raise the directional proxy price from 0.08 to 1.60 and count the selected plans that still use a proxy.
+| Columns | What they are |
+| :--- | :--- |
+| `auto_paydown_usd`, `savings_transfer_usd`, `extra_work_hours` | Things an applicant can change. These are the **levers**. |
+| `revolving_util_pct`, `cushion_months` | Balances. Nobody sets a balance directly. It moves when a lever moves. |
+| `credit_history_years` | History. It cannot be changed. |
+| `hard_inquiries_12m`, `overdraft_alerts_12m` | **Recording counts**: how often something was logged about the applicant. |
 
-```{r exercise2}
+## Exercise 1. Read the graph
+
+**Predict.** Overdraft alerts are a strong predictor of default in this cohort. If an applicant switched their alerts off, would their chance of default change? Write yes or no, and one reason.
+
+```{r exercise1-alerts}
+alerts <- cut(fit$train$overdraft_alerts_12m, c(-Inf, 5, 9, Inf), labels = c("0 to 5", "6 to 9", "10 or more"))
+round(tapply(fit$train$loan_default, alerts, mean), 3)   # share of training files that defaulted
+```
+
+Now read the lender's causal graph. It is stored as DAGitty text, the format that dagitty.net reads. One line brings it into the package.
+
+```{r exercise1-graph}
+cat(design$dag, "\n")
+dag <- capre_dag_from_dagitty(design$dag)
+plot(dag, outcome = "loan_default", price_table = prices)
+graph_roles(dag, prices)
+```
+
+Ask the graph some questions.
+
+```{r exercise1-queries}
+capre_parents(dag, "overdraft_alerts_12m")       # what points into alerts?
+capre_children(dag, "overdraft_alerts_12m")      # what do alerts point to?
+capre_children(dag, "savings_transfer_usd")      # what does a savings transfer point to?
+causes <- capre_ancestors(dag, "loan_default", observed_only = TRUE)
+causes                                           # recorded columns with a directed path to default
+capre_non_ancestors(dag, "loan_default")         # recorded columns with no such path
+capre_confounded_ancestors(dag, "loan_default")  # causes the records cannot separate from hidden distress
+```
+
+**Questions**
+
+1. Which two columns have no directed path to default? What is the one thing that points into them?
+2. `savings_transfer_usd` has one arrow out. Where does it go, and how does a change in savings reach default?
+3. Five of the six causes are listed as confounded. Hidden distress makes people save less and also makes them default more. What does that do to a comparison between applicants who save a lot and applicants who save a little?
+
+## Exercise 2. Search twice
+
+Every change has a price. Read the price table first. `up` is the price of raising a column by one training standard deviation, and `down` is the price of lowering it. `Inf` means that direction is not allowed. `setup` is charged once for touching the column at all, and `conv` above 1 makes a bigger move cost more than its share. `bounds` and `step` give the values a column may take. A row of dashes is a column nobody can set directly. The `Shared domain setup` line gives a charge that a whole domain shares. Paydown and savings transfers are in the `budget` domain: they use one banking session, which costs 0.45 (extension B). Here `budget` is the name of that domain, not the applicant's budget of 3.5.
+
+```{r exercise2-table}
+prices
+```
+
+**Predict.** You ask the search for a cheap change that takes the score for APP-0517 under 0.18. It knows the price of every change and nothing else. Which column will it change? Now give it the graph as well. Which column will it change?
+
+First search: a model, the training files, and a price table.
+
+```{r exercise2-prices}
+row <- fit$cases[fit$cases$applicant_id == "APP-0517", ]
+without_graph <- capre_explain(row, fit$full, fit$train, features, "loan_default", price_table = prices,
+                               threshold = design$threshold, budget = design$budget,
+                               total_cfs = 1L, max_anchor_levers = 3L, lambda_md = 0.5, seed = design$seed)
+without_graph
+```
+
+The package prints `Risk` for what this worksheet calls the score: the model's prediction. It is not the applicant's true risk, which only the key in exercise 3 shows.
+
+Second search: the same call with three more arguments. All three come from the graph.
+
+- `dag` is the graph you read in exercise 1. It limits the search to columns with a directed path to default.
+- `scm` holds two fitted equations, one for each balance. `fit_workshop()` made it with `capre_fit_scm(dag, train, "loan_default")`. It lets a balance respond when a lever moves.
+- `causal_predict_fn` is a second model. It was fitted on the six cause columns only, so it never sees the recording counts.
+
+```{r exercise2-graph}
+with_graph <- capre_explain(row, fit$full, fit$train, features, "loan_default", price_table = prices,
+                            dag = dag, scm = fit$scm, causal_predict_fn = fit$ancestor,
+                            threshold = design$threshold, budget = design$budget,
+                            total_cfs = 1L, max_anchor_levers = 3L, lambda_md = 0.5, seed = design$seed)
+with_graph
+```
+
+The two searches report different scores before any change. Each one scores the file with its own model: eight columns in the first search, six cause columns in the second.
+
+Look at what the graph-aware plan does to the file.
+
+```{r exercise2-balances}
+after <- with_graph$options[[1]]$propagated_state
+round(rbind(before = unlist(row[causes]), after = unlist(after[causes])), 2)
+```
+
+`predict_cases()` runs the same two searches for all six files. It also runs two more search modes that the summary table uses.
+
+```{r exercise2-all}
 pred <- predict_cases(fit)
-high <- predict_cases(fit, proxy_cost = 1.60)
-# YOUR TURN
-# Tabulate status by mode. Count a two-action plan once if either action changes an overdraft-alert or inquiry count.
+subset(pred$plans, mode %in% c("flat_priced", "causal_priced"),
+       c(applicant_id, mode, actions, search_cost, model_before, model_after))
 ```
 
-## 3. What does a shared banking session cost?
+**Questions**
 
-For APP-0486, price the two automated transfers in the prescribed bundle separately and together. Use the training SDs and recover the joint price from the squared effort coordinates. Repeat with log-price SD 0.35.
+1. Which columns do the plans from the search without the graph change? Compare the cost for APP-0517 with the cost of the graph-aware plan.
+2. In the graph-aware plan for APP-0517, which column did the applicant move, and which column moved in response?
+3. Both searches bring the score under 0.18 for all six files. Can the scores alone tell you which plans lower the chance of default?
 
-```{r exercise3}
-row <- fit$cases[1, ]
-bundle <- fixed_actions(row)$budget_bundle
-ref <- workshop_prices()
-rated <- workshop_prices(price_noise_sd = 0.35)
-# YOUR TURN
-# Use the pricing and warp functions. Identify the setup term that appears twice in separate sessions.
-```
+**Predict for exercise 3.** For how many of the six files does each search bring the *true* chance of default under 0.18? Write two numbers.
 
-## 4. Does the class have support for this prediction?
+## Exercise 3. Open the key
 
-Compare the first factual profile, the propagated budget bundle, and a stress test that adds four training SDs to reserve cushion. Compute ensemble default risk score, dispersion, and Kish ESS over the same six columns. Compare the decision at penalties 0, 0.5, and 1.
+The key holds each applicant's true chance of default. `audit_workshop()` replays every chosen plan on the simulator and records the true chance of default after the plan. Real data never comes with this key.
 
-```{r exercise4}
-state <- capre_intervene(fit$scm, row, bundle)
-q <- rbind(row[ancestors], as.data.frame(state[ancestors]))
-q <- rbind(q, q[2, ])
-q$cushion_months[3] <- q$cushion_months[3] + 4 * fit$scales["cushion_months"]
-rownames(q) <- c("factual", "propagated", "stress")
-# YOUR TURN
-# Use capre_predict_superlearner(fit$ancestor, q) and capre_overlap_ess(fit$train, ancestors, q).
-# Report the profile with the smallest ESS and why learners might still agree there.
-```
-
-## 5. Which flips survive the oracle audit?
-
-Open the separate key now. Compare each optimized plan with its own replay and both prescribed plans with their matched risks. Repeat with distress coupling set to zero at the same seed. Report how the set of flagged IDs changes.
-
-```{r exercise5}
+```{r exercise3-key}
 key <- read.csv(file.path(data_dir, "oracle-answer-key.csv"))
 graded <- audit_workshop(fit, pred, key)
-# YOUR TURN
-# Explain why APP-0556 and APP-0589 miss budget-valid recourse on the prescribed bundle while causal_priced succeeds on three files.
+cases <- case_table(fit, graded)
+show_cases(cases)       # the plans first, then the score and the true risk before and after each plan
+plot_cases(fit, graded)
 ```
+
+**Questions**
+
+1. Look at the plans from the search with prices only. By how much does true risk change? Use the graph to say why.
+2. Look at the six graph-aware plans. For how many does true risk fall? For how many does it end under 0.18?
+
+Three graph-aware plans fall short. Line up what the model expected with what happened.
+
+```{r exercise3-why}
+graph_plans <- subset(cases, search == "prices and graph")
+print(with(graph_plans, data.frame(file = applicant_id, score_drop = round(score_before - score_after, 2),
+                                   true_drop = round(true_before - true_after, 2),
+                                   score_minus_truth = round(score_before - true_before, 2), verdict)),
+      row.names = FALSE)
+```
+
+3. For each plan, compare `score_drop` with `true_drop`. Which is bigger? Go back to exercise 1, question 3, and say why.
+4. `score_minus_truth` is the score before the plan minus the true risk before the plan. Which files started with a score below their true risk? What happened to those files? What can the six-cause model not see?
+
+A bigger plan would cross for every file. The lender wrote one down in advance: raise the paydown to 300 USD and the savings transfer to 250 USD.
+
+```{r exercise3-bundle}
+subset(graded$fixed, plan == "budget_bundle", c(applicant_id, oracle_after, true_cost, oracle_recourse))
+```
+
+5. The bundle brings true risk under 0.18 for all six files. For which two files is it not real recourse, and why?
+
+## Optional extensions
+
+Each extension stands alone. All four need the objects from exercises 1 to 3.
+
+### A. Can a higher price fix the search without the graph?
+
+The price of the recording counts is 0.08. Raise it and search again without the graph.
+
+```{r extension-a}
+for (price in c(1.60, 6.00)) {
+  cat("\nPrice of the recording counts:", price, "\n")
+  print(subset(predict_cases(fit, recording_price = price)$plans, mode == "flat_priced",
+               c(applicant_id, status, actions, search_cost)), row.names = FALSE)
+}
+```
+
+What does the search do at 1.60? What does it do at 6.00? At either price, does the search know which columns are causes?
+
+### B. What does a shared banking session cost?
+
+Setting up a transfer takes one banking session, and the session costs 0.45. Two transfers set up together share one session.
+
+```{r extension-b}
+session_costs <- function(file) {   # the lender's bundle for one file: two transfers
+  bundle <- fixed_actions(file)$budget_bundle
+  one_at_a_time <- vapply(names(bundle), function(f) capre_total_cost(prices, file, bundle[f], fit$scales), numeric(1))
+  c(separately = sum(one_at_a_time), together = capre_total_cost(prices, file, bundle, fit$scales))
+}
+sessions <- t(vapply(seq_len(nrow(fit$cases)), function(i) session_costs(fit$cases[i, ]), numeric(2)))
+rownames(sessions) <- fit$cases$applicant_id
+round(sessions, 2)
+```
+
+How much does each applicant save by setting up both transfers together? For which file does that saving decide whether the bundle fits a budget of 3.5?
+
+### C. Do the models know this part of the data?
+
+The six-cause model is a blend of four learners. Their disagreement is one warning sign. A second is the effective sample size (ESS): roughly, how many training files stand behind the score for this file. The last row below adds four training standard deviations to the cushion after the lender's bundle.
+
+```{r extension-c}
+first <- fit$cases[1, ]
+bundle <- fixed_actions(first)$budget_bundle
+state <- capre_intervene(fit$scm, first, bundle)
+q <- rbind(first[causes], as.data.frame(state[causes]))
+q <- rbind(q, q[2, ])
+q$cushion_months[3] <- q$cushion_months[3] + 4 * fit$scales["cushion_months"]
+rownames(q) <- c("as recorded", "after the bundle", "extreme cushion")
+p <- capre_predict_superlearner(fit$ancestor, q)
+data.frame(score = p$mean_risk, disagreement = p$model_disagreement,
+           ess = capre_overlap_ess(fit$train, causes, q), row.names = rownames(q))
+```
+
+Which row has the smallest ESS? Is the learners' disagreement largest in that row? What does that tell you about using disagreement as the only warning sign?
+
+### D. A world with less hidden distress
+
+`gamma_u = 0` builds a different cohort. Hidden distress no longer reaches the three levers or the two balances. It still drives the recording counts and default. The models are fitted again, and the run has its own key. The workshop picks the files it follows with the same selection rule as before: held-out files with low paydown, low savings, few extra work hours and many overdraft alerts. It takes the first six that meet the rule, or fewer when fewer do. `n_flagged` is how many files it follows.
+
+```{r extension-d}
+other <- run_capre_exercise(gamma_u = 0)
+other$summary[, c("mode", "n_flagged", "model_flips", "recording_plans", "oracle_recourse")]
+subset(other$plans, mode %in% c("flat_priced", "causal_priced"),
+       c(applicant_id, mode, actions, model_before, model_after, oracle_before, oracle_after))
+```
+
+How many files does the workshop follow in this world? Do the graph-aware plans lower true risk? Compare `model_before` with `oracle_before` for the graph-aware rows. Hidden distress no longer touches the levers. Does the model see it now?

@@ -84,6 +84,18 @@ def check_local_html_links(html_path: pathlib.Path, issues: list[tuple[str, str]
             issues.append((str(html_path.relative_to(REPO)), f"broken_local_link: {target}"))
 
 
+# The kit's binary files, as .gitattributes marks them. Every other classroom file is text.
+KIT_BINARY = {".pdf"}
+
+
+def kit_sha256(path: pathlib.Path) -> str:
+    """Digest of a classroom file as the kit ships it. Text ships with LF, whatever line ends the checkout gave it."""
+    data = path.read_bytes()
+    if path.suffix not in KIT_BINARY:
+        data = data.replace(b"\r\n", b"\n")
+    return hashlib.sha256(data).hexdigest()
+
+
 def main() -> None:
     issues: list[tuple[str, str]] = []
 
@@ -92,6 +104,8 @@ def main() -> None:
         + sorted((REPO / "manuscript" / "sections").glob("*.tex"))
         + sorted((REPO / "manuscript" / "figures_src").glob("*.tex"))
         + sorted((REPO / "docs" / "classroom").glob("*.tex"))
+        + sorted((REPO / "docs" / "classroom" / "instructor").glob("*.tex"))
+        + sorted((REPO / "docs" / "classroom" / "figures").glob("*.tex"))
         + sorted((REPO / "python" / "vignettes").glob("*.tex"))
     )
     prose_files = (
@@ -112,6 +126,7 @@ def main() -> None:
         + sorted((REPO / "r" / "vignettes").glob("*.Rmd"))
         + sorted((REPO / "r" / "vignettes").glob("*.Rnw"))
         + sorted((REPO / "docs" / "classroom" / "r-workshop").glob("*.Rmd"))
+        + sorted((REPO / "docs" / "classroom" / "instructor").glob("*.Rmd"))
     )
 
     for f in tex_files:
@@ -149,7 +164,8 @@ def main() -> None:
                 issues.append((str(f.relative_to(REPO)), f"banned({pat}): {m.group(0)}"))
 
     # Check Jupyter notebooks in classroom kit
-    for nb_path in sorted((REPO / "docs" / "classroom" / "python-workshop").glob("*.ipynb")):
+    for nb_path in (sorted((REPO / "docs" / "classroom" / "python-workshop").glob("*.ipynb"))
+                    + sorted((REPO / "docs" / "classroom" / "instructor").glob("*.ipynb"))):
         nb = json.loads(nb_path.read_text(encoding="utf-8"))
         if nb.get("nbformat") != 4:
             issues.append((str(nb_path.relative_to(REPO)), "invalid_nbformat"))
@@ -195,7 +211,7 @@ def main() -> None:
         issues.append(("docs/downloads/capre-classroom-kit.zip", "missing_zip_or_provenance"))
     else:
         prov = json.loads(prov_path.read_text(encoding="utf-8"))
-        prov_sha = hashlib.sha256(prov_path.read_bytes()).hexdigest()
+        prov_sha = kit_sha256(prov_path)
         with zipfile.ZipFile(zip_path) as zf:
             bad_zip = zf.testzip()
             if bad_zip is not None:
@@ -205,6 +221,34 @@ def main() -> None:
                 issues.append(("docs/downloads/capre-classroom-kit.zip", "provenance_digest_mismatch"))
             if len(prov.get("files", {})) < 30:
                 issues.append(("docs/classroom/provenance.json", "too_few_files"))
+            names = zf.namelist()
+            if "README.md" not in names:
+                issues.append(("docs/downloads/capre-classroom-kit.zip", "readme_not_at_zip_root"))
+            if any(name.endswith("package_classroom_kit.py") for name in names):
+                issues.append(("docs/downloads/capre-classroom-kit.zip", "builder_inside_zip"))
+            # The archive must hold the manifest's files and nothing else, byte for byte.
+            expected = {**prov.get("files", {}), "provenance.json": prov_sha}
+            if sorted(names) != sorted(expected) or any(
+                    hashlib.sha256(zf.read(name)).hexdigest() != expected[name] for name in set(names) & set(expected)):
+                issues.append(("docs/downloads/capre-classroom-kit.zip", "members_differ_from_provenance"))
+        # A ZIP older than its sources fails here: every shipped file must still match its recorded digest.
+        for name, digest in prov.get("files", {}).items():
+            shipped = REPO / "docs" / "classroom" / name
+            if not shipped.is_file() or kit_sha256(shipped) != digest:
+                issues.append((f"docs/classroom/{name}", "differs_from_provenance_rebuild_the_kit"))
+        # The kit holds copies of the package source. A source change without a kit rebuild fails here.
+        origins = prov.get("upstream_files", {})
+        for name, origin in origins.items():
+            copy, upstream = REPO / "docs" / "classroom" / name, REPO / origin
+            if not upstream.is_file():
+                issues.append((f"docs/classroom/{name}", f"copied_from_missing_{origin}_rebuild_the_kit"))
+            elif copy.is_file() and kit_sha256(copy) != kit_sha256(upstream):
+                issues.append((f"docs/classroom/{name}", f"differs_from_{origin}_rebuild_the_kit"))
+        # A module added to either package must reach the kit too.
+        for module in [*(REPO / "r" / "R").glob("*.R"), *(REPO / "python" / "src" / "capre").glob("*.py")]:
+            origin = module.relative_to(REPO).as_posix()
+            if origin not in origins.values():
+                issues.append((origin, "missing_from_classroom_kit_rebuild_the_kit"))
 
     # Confidentiality check
     for p in REPO.rglob("*"):

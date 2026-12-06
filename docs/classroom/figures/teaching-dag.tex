@@ -1,0 +1,81 @@
+% The teaching graph: ten nodes and every arrow in data/workshop-design.json.
+% Load tikz with the libraries arrows.meta and shapes.geometric before \input of this file.
+% Set \dagfocus first to choose what is emphasised:
+%   0 the whole graph            1 why the recording counts predict default
+%   2 the lever paths            3 hidden distress into the levers and balances
+% The kit builder compares the \dagedge lines below with the DAGitty text and stops if they differ.
+\providecommand{\dagfocus}{0}
+\definecolor{dagLever}{HTML}{075D65}\definecolor{dagLeverFill}{HTML}{EEF7F7}
+\definecolor{dagBalance}{HTML}{17365D}\definecolor{dagBalanceFill}{HTML}{EEF2F8}
+\definecolor{dagLocked}{HTML}{5B6461}\definecolor{dagLockedFill}{HTML}{F5F6F5}
+\definecolor{dagCount}{HTML}{A83A10}\definecolor{dagCountFill}{HTML}{FBEFE8}
+\definecolor{dagHidden}{HTML}{6C7370}\definecolor{dagOutcome}{HTML}{242A29}
+\begin{tikzpicture}[x=1cm, y=1cm,
+  box/.style={rectangle, rounded corners=3.5pt, line width=.9pt, minimum height=1cm, minimum width=4.2cm,
+              inner xsep=6pt, font=\fontsize{14}{16}\selectfont},
+  caption/.style={font=\fontsize{12}{14}\selectfont, text=dagOutcome, inner sep=1pt},
+  tip/.style={-{Stealth[length=7.5pt,width=6pt]}},
+  causes/.style={tip, draw=dagOutcome, line width=1pt},
+  hidden/.style={tip, draw=dagHidden, line width=.9pt, densely dashed},
+  strong/.style={line width=2.2pt},
+  % End an arrow near the top right corner of its target, so it stays clear of the box above.
+  enter corner/.style={to path={-- ([xshift=#1]\tikztotarget.north east)}},
+  faint/.style={opacity=.16, text opacity=.2},
+  % One style per group of nodes and per group of arrows. \dagfocus fills them in below.
+  levers/.style={}, balances/.style={}, history/.style={}, counts/.style={}, distress/.style={}, outcome/.style={},
+  lever paths/.style={}, history paths/.style={}, into counts/.style={}, into default/.style={}, into levers/.style={}]
+\ifcase\dagfocus\relax
+\or \tikzset{levers/.style=faint, balances/.style=faint, history/.style=faint, lever paths/.style=faint,
+             history paths/.style=faint, into levers/.style=faint,
+             into counts/.style={strong, draw=dagCount}, into default/.style={strong, draw=dagCount}}
+\or \tikzset{counts/.style=faint, distress/.style=faint, history/.style=faint, history paths/.style=faint,
+             into counts/.style=faint, into default/.style=faint, into levers/.style=faint,
+             lever paths/.style={strong, draw=dagLever}}
+\or \tikzset{counts/.style=faint, history/.style=faint, history paths/.style=faint, into counts/.style=faint,
+             into levers/.style={strong, draw=dagCount}, into default/.style={strong, draw=dagCount}}
+\fi
+\providecommand{\dagedge}{}
+\renewcommand{\dagedge}[3][]{\draw[#1] (#2) to (#3);}
+
+\node[box, levers, draw=dagLever, fill=dagLeverFill, text=dagLever] (savings_transfer_usd) at (0, 3.5) {Savings transfer};
+\node[box, levers, draw=dagLever, fill=dagLeverFill, text=dagLever] (extra_work_hours) at (0, 1.75) {Extra work hours};
+\node[box, levers, draw=dagLever, fill=dagLeverFill, text=dagLever] (auto_paydown_usd) at (0, 0) {Auto paydown};
+\node[box, balances, draw=dagBalance, fill=dagBalanceFill, text=dagBalance] (cushion_months) at (8.9, 2.45) {Cash cushion};
+\node[box, balances, draw=dagBalance, fill=dagBalanceFill, text=dagBalance] (revolving_util_pct) at (6.5, .55) {Card utilization};
+\node[box, history, draw=dagLocked, fill=dagLockedFill, text=dagLocked] (credit_history_years) at (10.5, -1.55) {Credit history};
+\node[box, counts, draw=dagCount, fill=dagCountFill, text=dagCount] (hard_inquiries_12m) at (16.4, 5.75) {Hard inquiries};
+\node[box, counts, draw=dagCount, fill=dagCountFill, text=dagCount] (overdraft_alerts_12m) at (16.4, 4.4) {Overdraft alerts};
+\node[box, distress, ellipse, densely dashed, draw=dagHidden, text=dagHidden, minimum width=4.9cm, minimum height=1.2cm]
+  (U_distress) at (5.2, 5.6) {Hidden distress};
+\node[box, outcome, draw=dagOutcome, fill=dagOutcome, text=white, font=\fontsize{14}{16}\selectfont\bfseries, minimum width=3.2cm]
+  (loan_default) at (16.4, .95) {Default};
+
+% Key to the box colours, in two rows. It stays at full strength in every focus state.
+\foreach \x/\y/\edge/\fill/\label in {.4/-3.5/dagLever/dagLeverFill/{Lever: the applicant can move it},
+    8.6/-3.5/dagBalance/dagBalanceFill/{Balance: locked, it responds to levers},
+    .4/-4.2/dagLocked/dagLockedFill/{History: locked},
+    8.6/-4.2/dagCount/dagCountFill/{Recording count: no arrow out}} {
+  \node[rectangle, rounded corners=1.5pt, draw=\edge, fill=\fill, line width=.8pt, minimum width=.62cm,
+        minimum height=.38cm, anchor=west] (key) at (\x, \y) {};
+  \node[caption, anchor=west] at ([xshift=4pt]key.east) {\label};
+}
+
+\dagedge[hidden, into levers, enter corner=0pt]{U_distress}{savings_transfer_usd}
+\dagedge[hidden, into levers, enter corner=-10pt]{U_distress}{extra_work_hours}
+\dagedge[hidden, into levers, enter corner=-5pt]{U_distress}{auto_paydown_usd}
+\dagedge[hidden, into levers]{U_distress}{revolving_util_pct}
+\dagedge[hidden, into levers]{U_distress}{cushion_months}
+\dagedge[hidden, into counts]{U_distress}{hard_inquiries_12m}
+\dagedge[hidden, into counts]{U_distress}{overdraft_alerts_12m}
+\dagedge[hidden, into default]{U_distress}{loan_default}
+\dagedge[causes, lever paths]{savings_transfer_usd}{cushion_months}
+\dagedge[causes, lever paths]{extra_work_hours}{cushion_months}
+\dagedge[causes, lever paths]{extra_work_hours}{revolving_util_pct}
+\dagedge[causes, lever paths]{auto_paydown_usd}{revolving_util_pct}
+\dagedge[causes, lever paths, out=-30, in=-116, looseness=.78]{auto_paydown_usd}{loan_default}
+\dagedge[causes, lever paths]{revolving_util_pct}{cushion_months}
+\dagedge[causes, lever paths]{revolving_util_pct}{loan_default}
+\dagedge[causes, lever paths]{cushion_months}{loan_default}
+\dagedge[causes, history paths]{credit_history_years}{revolving_util_pct}
+\dagedge[causes, history paths]{credit_history_years}{loan_default}
+\end{tikzpicture}

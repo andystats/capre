@@ -1,15 +1,17 @@
-% Editable student study guide: definitions and formulas for the workshop.
+% Editable student guide: the graph, the core ideas, and the formulas for the extensions.
+% Every lab number comes from figures/lab-numbers.tex, which the kit builder writes from the lab runs.
 \documentclass[10pt,letterpaper]{article}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage[margin=.6in,top=.62in,bottom=.62in,headheight=12pt,headsep=8pt,footskip=18pt]{geometry}
-\usepackage{xcolor,amsmath,amssymb,booktabs,tabularx,array,fancyhdr,titlesec}
+\usepackage{xcolor,amsmath,amssymb,booktabs,tabularx,array,fancyhdr,titlesec,graphicx,tikz}
+\usetikzlibrary{arrows.meta,shapes.geometric}
 \definecolor{teal}{HTML}{087E83}
 \definecolor{ink}{HTML}{193D42}
 \definecolor{muted}{HTML}{53696A}
 \definecolor{tint}{HTML}{EFF4F2}
 \usepackage[colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal]{hyperref}
-\hypersetup{pdftitle={CAPRE for the Classroom: concepts and formulas},pdfsubject={A student study guide to causal recourse in credit underwriting},pdfauthor={CAPRE for the Classroom}}
+\hypersetup{pdftitle={CAPRE for the Classroom: concepts and formulas},pdfsubject={A student guide to causal recourse in credit underwriting},pdfauthor={CAPRE for the Classroom}}
 \pdfinfoomitdate=1 \pdftrailerid{} \pdfsuppressptexinfo=15
 \renewcommand{\familydefault}{\sfdefault}
 \setlength{\parindent}{0pt}
@@ -28,27 +30,70 @@
 \newcommand{\defbox}[2]{\par\noindent\fcolorbox{tint}{tint}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{%
   \small\setlength{\parskip}{2pt}\setlength{\abovedisplayskip}{3pt}\setlength{\belowdisplayskip}{3pt}{\bfseries\color{teal}#1}\par #2}}\par}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+% The page total for the footer, written once the last page has shipped.
+\makeatletter
+\AtEndDocument{\clearpage\immediate\write\@auxout{\string\newlabel{lastpage}{{}{\the\numexpr\value{page}-1\relax}{}{}{}}}}
+\makeatother
+\input{figures/lab-numbers}
 \begin{document}
-{\small\color{teal}Student study guide \enspace / \enspace R or Python}\par
+{\small\color{teal}Student guide \enspace / \enspace R or Python}\par
 {\fontsize{20}{23}\selectfont\bfseries\color{ink}Concepts and formulas\par}
 
-Terms and equations for the workshop. The cutoff is \(\tau=0.18\), the effort budget
-is \(B=3.5\), and \(Y=1\) means default within 12 months.
+One question runs through the workshop: the search lowered the score, so did it lower the
+risk? The cutoff is \(\tau=\lab{cutoff}\), the effort budget is \(B=\lab{budget}\), and
+\(Y=1\) means default within 12 months.
 
-\section{Causal basics}
+\section{The lender's graph}
+{\def\dagfocus{0}\centering\resizebox{.74\linewidth}{!}{\input{figures/teaching-dag}}\par}
 
-\defbox{Causal graph}{A directed acyclic graph has one node per variable. An arrow
-\(A\to B\) says that \(A\) is a direct cause of \(B\). The \emph{parents} of \(B\) are
-the nodes with an arrow into \(B\). \(A\) is an \emph{ancestor} of \(B\), and \(B\) a
-\emph{descendant} of \(A\), when a path of arrows leads from \(A\) to \(B\). A
-\emph{latent} node is a variable nobody measured. In the teaching graph that node is
-cash-flow distress, \(U\).}
+\defbox{Reading the graph}{An arrow \(A\to B\) says that \(A\) is a direct cause of
+\(B\): change \(A\), and \(B\) can change. The \emph{parents} of \(B\) are the nodes with an
+arrow into \(B\). \(A\) is an \emph{ancestor} of \(B\) when a path of arrows leads from
+\(A\) to \(B\). The dashed node is \emph{hidden}: nobody measured it. Here it is hidden
+distress, \(U\). The two recording counts have no arrow out, so they are ancestors of
+nothing.}
 
 \defbox{Observing and intervening}{\(P(Y=1\mid X=x)\) describes applicants whose
 file happens to show \(X=x\). \(P(Y=1\mid \mathrm{do}(X=x))\) describes what would
 happen if \(X\) were set to \(x\), with every arrow into \(X\) removed. The two differ
 when \(X\) and \(Y\) share a cause. A risk model estimates the first. A plan for an
 applicant needs the second.}
+
+\defbox{Silencing the alarm}{A search for the cheapest way to lower a fitted score will
+pick a recorded count that is cheap to change, even when the count has no path of arrows
+to default. The score falls and the risk stays where it was. Suppose the edited columns
+\(X_S\) have no path to \(Y\). For the applicant's own distress \(u\) and disturbances \(e\)
+\[
+ P(Y=1\mid \mathrm{do}(X_S=x'_S),u,e)=P(Y=1\mid u,e).
+\]
+This is Goodhart's law: \textquotedblleft When a measure becomes a target, it ceases to
+be a good measure\textquotedblright{} (Strathern 1997, after Goodhart 1984).}
+
+\defbox{Flip and recourse}{A \emph{flip} moves the default risk score from above
+\(\tau\) to \(\tau\) or below. \emph{Recourse} moves the applicant's true risk across
+the same line at a cost the applicant can pay (Karimi, Sch\"olkopf and Valera 2021). In
+the lab a plan counts as recourse when true risk starts above \(\tau\), ends at \(\tau\)
+or below, and the true cost is at most \(B\). True risk comes from the answer key. Real
+records never come with one.}
+
+\defbox{What the graph adds}{The search with the graph differs from the search with
+prices only in three ways. \emph{Which columns may move.} A \emph{lever} is a column the
+plan may change directly, and it must be an ancestor of \(Y\). The recording counts drop
+out. \emph{The balances respond.} Card utilization and cash cushion are \emph{locked}: no
+plan sets them directly. A fitted equation for each lets them move when their parents
+move. \emph{A model of causes.} The score comes from a model fitted on the six ancestors
+of \(Y\). It never sees the recording counts.}
+
+\defbox{Why a plan that uses the graph can still fall short}{Hidden distress points into
+the levers, the balances and default. People who save more also tend to have less hidden
+distress, so the records make each lever look more protective than it is. A model also
+cannot see hidden distress, so its score can start below an applicant's true risk. The
+search returns the lowest-cost plan it finds whose score clears the cutoff with a margin
+for disagreement among the learners (page 2), so it buys no more than the model asks for. The graph tells you which changes are real. It does not
+tell you how much risk is hidden. Exercise 3 shows how far that goes.}
+
+\newpage
+\section{Formulas for the extensions}
 
 \defbox{Confounding and adjustment}{A \emph{backdoor path} from \(X\) to \(Y\) begins
 with an arrow into \(X\), for example
@@ -57,19 +102,16 @@ variables blocks every backdoor path and holds no descendant of \(X\). Adjusting
 \(Z\) then gives the effect of the intervention (Pearl 1995):
 \[
  P(Y=1\mid \mathrm{do}(X=x))=\sum_z P(Y=1\mid X=x,Z=z)\,P(Z=z).
-\]}
+\]
+A causal quantity is \emph{identifiable} when the graph lets you write it as a formula
+in the measured variables alone. The adjustment formula above is one such formula. When
+a hidden node points straight into both \(X\)
+and \(Y\), no measured set blocks that path. In the teaching graph \(U\) points into
+paydown, savings transfers, work hours, utilization, cushion and default, so the package
+flags all five causes as confounded.}
 
-\defbox{Identifiability}{A causal quantity is \emph{identifiable} when the graph lets
-you write it using only the distribution of the measured variables, as in the
-adjustment formula above. When a latent node points straight into both \(X\) and
-\(Y\), no measured set blocks that path and no adjustment is possible. In the teaching
-graph \(U\) points into paydown, savings transfers, work hours, utilization, cushion
-and default, so \texttt{capre\_confounded\_ancestors()} flags all five causes. The
-fitted models can still be wrong about what a plan does. The oracle key in exercise 5
-shows how far.}
-
-\defbox{Counterfactual for one applicant}{Three steps answer what would have happened
-to this file. For a mediator \(M\) with parents \(P\) and a fitted equation \(g\):
+\defbox{One applicant, one what-if}{Three steps answer what would have happened to this
+file. For a balance \(M\) with parents \(P\) and a fitted equation \(g\):
 \[
  \text{abduct } e=M-g(P),\qquad \text{act } P\to P',\qquad
  \text{predict } M'=g(P')+e .
@@ -77,83 +119,41 @@ to this file. For a mediator \(M\) with parents \(P\) and a fitted equation \(g\
 The residual \(e\) carries what is particular to the applicant. CAPRE keeps it fixed,
 recomputes utilization and cushion, and clips them to the training range.}
 
-\section{Goodhart's law and the trap}
-
-\defbox{Goodhart's law}{\textquotedblleft When a measure becomes a target, it ceases to be a good
-measure.\textquotedblright{} This is Strathern's (1997) wording of an observation by Goodhart (1984)
-about monetary targets. A count that tracks distress stops tracking it once people
-act on the count itself. A familiar parallel is the cobra story, in which a bounty on dead
-cobras is said to have led people to breed them (Siebert 2001). Its historical record
-is thin.}
-
-\defbox{Silencing the alarm (the Goodhart trap)}{A search that looks for the cheapest way to
-lower a fitted score will choose a recorded count that is cheap to change, even when
-the count is not an ancestor of the outcome. The score falls and the risk stays where
-it was. Suppose the edited features \(X_S\) have no path of arrows to \(Y\). For
-the applicant's own distress \(u\) and disturbances \(e\)
-\[
- P(Y=1\mid \mathrm{do}(X_S=x'_S),u,e)=P(Y=1\mid u,e).
-\]
-Here the counts are overdraft alerts and hard inquiries. Muting them silences an alarm
-and leaves the strain that set it off.}
-
-\defbox{Classifier flip and recourse}{A \emph{classifier flip} moves the fitted score
-from above \(\tau\) to \(\tau\) or below. \emph{Recourse} moves the applicant's
-risk under intervention across the same line at a cost the applicant can pay (Karimi,
-Sch\"olkopf and Valera 2021). In the lab an action counts as oracle recourse when the
-true risk starts above \(\tau\), ends at \(\tau\) or below, and the true cost is at
-most \(B\).}
-
-\newpage
-\section{The equations CAPRE uses}
-
-\defbox{Graph gate}{A \emph{lever} is a feature the plan may change directly. The
-causal modes allow a lever only when it is an ancestor of \(Y\). A \emph{locked}
-feature enters the prediction and cannot be edited directly. Credit history,
-utilization and cushion are locked here. The two balances can still move when their
-parents move.}
-
-\defbox{Effort cost}{Measure a change in training standard deviations,
-\(\delta_j=(x'_j-x_j)/s_j\). Each direction has a price \(c_j^{\pm}\) and each lever
-an exponent \(\gamma_j\). A plan also pays a setup charge once for each workflow it
-starts, and \(K\) is the sum of those charges.
+\defbox{Effort cost and effort coordinates (extensions A and B)}{Measure a change in training standard
+deviations, \(\delta_j=(x'_j-x_j)/s_j\). Each direction has a price \(c_j^{\pm}\) and
+each lever an exponent \(\gamma_j\). A plan also pays a setup charge once for each
+banking session it starts, and \(K\) is the sum of those charges.
 \[
  C=K+\sum_j c_j^{\pm}\,|\delta_j|^{\gamma_j},\qquad C\le B .
 \]
-An exponent above one makes each further step cost more than the last. The unpriced
-flat search uses \(\sum_j|\delta_j|\) and ignores the budget.}
-
-\defbox{Effort coordinates}{Take the signed square root of each lever's variable
-effort. Total effort is then a setup charge plus a squared distance, and a budget is
-a ball.
+An exponent above one makes each further step cost more than the last. Take the signed
+square root of each lever's variable effort, and total effort becomes a setup charge
+plus a squared distance. A budget is a ball.
 \[
  z_j=\operatorname{sign}(\delta_j)\sqrt{c_j^{\pm}|\delta_j|^{\gamma_j}},\qquad
  C=K+\lVert z\rVert_2^2,\qquad \lVert z\rVert_2^2\le B-K .
 \]
-For APP-0486 the two transfers have \(\lVert z\rVert_2^2=2.458\) and share one
-setup of \(0.450\), so \(C=2.908\).}
+For \lab{session:file} the lender's two transfers have
+\(\lVert z\rVert_2^2=\lab{session:variable}\) and share one setup of \(\lab{setup}\), so
+\(C=\lab{session:together}\).}
 
-\defbox{Ensemble score and spread}{Each of \(M\) learners gives a probability
-\(p_m(x')\) at the proposed profile. Cross-validated log loss sets weights
+\defbox{Ensemble score, spread and the decision rule (extension C)}{Each of \(M\) learners gives a
+probability \(p_m(x')\) at the proposed file. Cross-validated log loss sets weights
 \(w_m\ge 0\) that sum to one (van der Laan, Polley and Hubbard 2007).
 \[
  \hat p=\sum_m w_m p_m,\qquad v_m=\tfrac12 w_m+\tfrac{1}{2M},\qquad
  \sigma_{\mathrm{MD}}=\sqrt{\sum_m v_m\Bigl(p_m-\sum_k v_k p_k\Bigr)^{2}} .
 \]
 The spread \(\sigma_{\mathrm{MD}}\) is large where the learners extrapolate
-differently (King and Zeng 2006). It has no confidence level.}
-
-\defbox{Decision rule}{A candidate passes the model test when
-\[
- \hat p(x')+\lambda_{\mathrm{MD}}\,\sigma_{\mathrm{MD}}(x')\le\tau .
-\]
+differently (King and Zeng 2006). It has no confidence level. A candidate passes the
+model test when \(\hat p(x')+\lambda_{\mathrm{MD}}\,\sigma_{\mathrm{MD}}(x')\le\tau\).
 The lab uses \(\lambda_{\mathrm{MD}}=0.5\). With \(\hat p=0.15\) and
 \(\sigma_{\mathrm{MD}}=0.08\) the left side is \(0.19\), which fails. At
 \(\lambda_{\mathrm{MD}}=0\) the same candidate passes.}
 
-\defbox{Local support}{Let \(d_i\) be the Mahalanobis distance from the proposed
-profile to training applicant \(i\), and \(h\) a bandwidth. The kernel weights and the
-Kish effective sample size are
+\defbox{Local support (extension C)}{Let \(d_i\) be the Mahalanobis distance from the
+proposed file to training applicant \(i\), and \(h\) a bandwidth. The kernel weights and
+the Kish effective sample size are
 \[
  a_i=\exp\!\Bigl(-\frac{d_i^{2}}{2h^{2}}\Bigr),\qquad
  \mathrm{ESS}(x')=\frac{\bigl(\sum_i a_i\bigr)^2}{\sum_i a_i^{2}} .
@@ -163,11 +163,13 @@ Multiplying every weight by one constant changes nothing, so compare ESS only wi
 one feature set and one bandwidth. A large ESS does not show that an effect is
 identifiable (Kish 1965).}
 
-\defbox{The search}{Among single actions and pairs, CAPRE keeps the candidates that
-respect the allowed directions and bounds, cost at most \(B\), and pass the decision
-rule. It returns them from lowest cost upward. The four modes build on one another:
-flat unpriced (any feature, cost \(\sum_j|\delta_j|\)), flat priced (prices, budget and
-locks), flat locked priced (adds the graph gate) and causal priced (adds propagation).}
+\defbox{The four search modes}{Among single actions and pairs, CAPRE keeps the candidates
+that respect the allowed directions and bounds, cost at most \(B\), and pass the decision
+rule. It returns them from lowest cost upward. The modes build on one another:
+\texttt{flat\_unpriced} (any column, cost \(\sum_j|\delta_j|\), no budget),
+\texttt{flat\_priced} (prices, budget and locks: the search with prices only),
+\texttt{flat\_locked\_priced} (adds the rule that a lever must be an ancestor of \(Y\))
+and \texttt{causal\_priced} (also lets the balances respond: the search with the graph).}
 
 \vspace{2pt}
 {\scriptsize\color{muted}\textbf{Sources.}
@@ -180,10 +182,8 @@ King, G. and Zeng, L. (2006). The dangers of extreme counterfactuals.
 Kish, L. (1965). \emph{Survey Sampling}. Wiley.
 Pearl, J. (1995). Causal diagrams for empirical research. \emph{Biometrika} 82,
 669--688.
-Siebert, H. (2001). \emph{Der Kobra-Effekt}. Deutsche Verlags-Anstalt.
 Strathern, M. (1997). \textquoteleft Improving ratings\textquoteright: audit in the British University system.
 \emph{European Review} 5, 305--321.
 van der Laan, M. J., Polley, E. C. and Hubbard, A. E. (2007). Super learner.
 \emph{Statistical Applications in Genetics and Molecular Biology} 6(1), Article 25.\par}
-\label{lastpage}
 \end{document}

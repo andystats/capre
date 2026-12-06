@@ -1,0 +1,287 @@
+% Editable educator guide. See README.md for the BibTeX and pdfLaTeX commands.
+% Every lab number comes from ../figures/lab-numbers.tex, which the kit builder writes from the lab runs.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=.82in,headheight=14pt,headsep=17pt,footskip=26pt]{geometry}
+\usepackage{xcolor,amsmath,amssymb,graphicx,booktabs,tabularx,array,enumitem,fancyhdr,titlesec,tikz}
+\usetikzlibrary{arrows.meta,shapes.geometric}
+\definecolor{teal}{HTML}{087E83}
+\definecolor{ink}{HTML}{193D42}
+\definecolor{muted}{HTML}{53696A}
+\usepackage[colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal]{hyperref}
+\hypersetup{pdftitle={CAPRE for the Classroom: educator guide},pdfsubject={An educator guide to causal recourse in credit underwriting},pdfauthor={CAPRE for the Classroom}}
+\pdfinfoomitdate=1 \pdftrailerid{} \pdfsuppressptexinfo=15
+\renewcommand{\familydefault}{\sfdefault}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5.8pt}
+\renewcommand{\arraystretch}{1.22}
+\renewcommand{\baselinestretch}{1.035}
+\setlist[enumerate]{leftmargin=19pt,itemsep=3pt,topsep=3pt}
+\setlist[itemize]{leftmargin=15pt,itemsep=2pt,topsep=2pt}
+\titleformat{\section}{\color{ink}\LARGE\bfseries}{}{0pt}{}
+\titleformat{\subsection}{\color{teal}\large\bfseries}{}{0pt}{}
+\titlespacing*{\section}{0pt}{0pt}{7.5pt}
+\titlespacing*{\subsection}{0pt}{8pt}{2pt}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{muted}CAPRE for the Classroom}
+\fancyhead[R]{\small\color{muted}Educator guide}
+\fancyfoot[R]{\small\color{muted}\thepage\ / \pageref*{lastpage}}
+\renewcommand{\headrulewidth}{0pt}
+\newcommand{\lead}[1]{{\large\color{ink}#1\par}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+% The page total for the footer, written once the last page has shipped.
+\makeatletter
+\AtEndDocument{\clearpage\immediate\write\@auxout{\string\newlabel{lastpage}{{}{\the\numexpr\value{page}-1\relax}{}{}{}}}}
+\makeatother
+\input{../figures/lab-numbers}
+\input{../figures/six-cases}
+% One table cell for a search result: \plan{R|Py}{prices|graph}{file} and \after{R|Py}{prices|graph}{file}{score|true}.
+\newcommand{\plan}[3]{\lab{#1:#2:#3:plan}}
+\newcommand{\after}[4]{\ifnum\lab{#1:#2:#3:has-plan}=1 \lab{#1:#2:#3:#4-before} to \lab{#1:#2:#3:#4-after}\else none\fi}
+\newcommand{\pricesrow}[1]{#1 & \plan{R}{prices}{#1} & \after{R}{prices}{#1}{score} & \plan{Py}{prices}{#1} & \after{Py}{prices}{#1}{score} & \lab{R:prices:#1:true-before}\\}
+\newcommand{\graphrow}[1]{#1 & \plan{R}{graph}{#1} & \after{R}{graph}{#1}{true} & \plan{Py}{graph}{#1} & \after{Py}{graph}{#1}{true} & \ifnum\lab{R:graph:#1:under}=1 yes\else no\fi\\}
+\newcommand{\bundlerow}[1]{#1 & \lab{R:graph:#1:true-before} & \lab{bundle:#1:true-after} & \lab{bundle:#1:cost} & \ifnum\lab{bundle:#1:fits}=1 within budget\else over budget\fi\\}
+\begin{document}
+{\small\color{teal}About 90 minutes \enspace / \enspace at the keyboard \enspace / \enspace R or Python}\par
+{\fontsize{30}{34}\selectfont\bfseries\color{ink}The search lowered the score.\\Did it lower the risk?\par}
+\lead{An educator guide to the CAPRE classroom kit}
+
+The workshop follows \lab{flagged} loan files that a lender's model scores above its
+cutoff of \lab{cutoff}. A search can bring every one of those scores back under the cutoff. One
+search knows only what each change costs. The other also knows the lender's causal
+graph. The cohort is simulated, so an answer key shows what each plan did to the
+applicant's true risk. The class reads that key last.
+
+\subsection{Learning goals}
+Students will
+\begin{enumerate}
+\item read a causal graph and say which columns can change default risk;
+\item run the package's search with and without the graph, and say what the graph adds;
+\item tell a flip (the score crosses the cutoff) from recourse (true risk crosses it,
+within budget) \cite{karimi2021recourse};
+\item explain why a plan that moves a real cause can still leave an applicant above the
+cutoff.
+\end{enumerate}
+
+\subsection{The class sequence}
+\begin{tabularx}{\linewidth}{@{}p{.62in}p{.95in}Y@{}}
+\toprule \textbf{Minutes} & \textbf{Slides} & \textbf{Activity} \\ \midrule
+10 & 1 and 2 & Two flagged files and the question. Pairs name one change for each applicant.\\
+10 & 3 and 4 & The lender's graph. Why the recording counts predict default.\\
+10 & 5 to 7 & Silencing the alarm. Bringing in the graph. A locked balance responds.\\
+30 & 8 and 9 & Pairs run exercises 1 and 2. Leave slide 9 up: it asks for a prediction.\\
+5 & 9 & Collect the predictions with a show of hands.\\
+15 & 10 to 12 & Pairs run exercise 3. Show the two charts and discuss why three fall short.\\
+10 & 13 and 14 & Terms and the exit ticket.\\ \bottomrule
+\end{tabularx}
+
+\subsection{Before class}
+Extract the kit and check that one worksheet runs on a classroom machine (the install
+lines are in \texttt{README.md}). Basic probability and one course that used regression
+are enough. Print \texttt{concept-sheet.pdf} for each student.
+
+This guide and the worked solutions sit in \texttt{instructor/}. For students who should
+not see the answers, delete that folder, both slide files and
+\texttt{figures/lab-numbers.tex}: slides 10 to 12 and the numbers file show the results
+of exercise 3. The concept sheet's source reads that file, so hand out its PDF as it is.
+The answer key stays in \texttt{data/} because exercise 3 opens it. Ask students to
+leave it closed until then.
+
+Slides 4 to 7 answer the Predict prompts of exercises 1 and 2. The open prediction is
+slide 9. For a class that should find those answers itself, run exercises 1 and 2 after
+slide 3.
+
+\newpage
+\section{The graph}
+\lead{The graph has \lab{nodes} nodes and \lab{arrows} arrows. Every document in the kit draws it.}
+
+{\def\dagfocus{0}\centering\resizebox{.9\linewidth}{!}{\input{../figures/teaching-dag}}\par}
+
+\begin{tabularx}{\linewidth}{@{}p{1.15in}p{2.05in}Y@{}}
+\toprule \textbf{Role} & \textbf{Columns} & \textbf{In the search with the graph} \\ \midrule
+Lever & Savings transfer, extra work hours, auto paydown & May be raised, at a price.\\
+Locked balance & Cash cushion, card utilization & Never set directly. A fitted equation moves each one when its parents move.\\
+Locked history & Credit history & Held fixed.\\
+Recording count & Overdraft alerts, hard inquiries & Left out. No path of arrows leads to default.\\
+Hidden & Hidden distress & Not in the data.\\ \bottomrule
+\end{tabularx}
+
+\subsection{Where the graph lives}
+The graph of record is the DAGitty text in \texttt{data/workshop-design.json}. One line
+reads it into the package (\texttt{capre\_dag\_from\_dagitty()} in R,
+\texttt{DAGSpec.from\_dagitty()} in Python), and the same text pastes into
+\href{https://dagitty.net}{dagitty.net}. The drawing is \texttt{figures/teaching-dag.tex}.
+
+\subsection{The cohort}
+The cohort has \lab{files} simulated applicants, and \lab{default-rate}\% of them
+default within 12 months. The first \lab{train} files train the models. The
+\lab{flagged} flagged files are the first held-out files that meet the rule in the design
+file: low paydown, low savings, few extra work hours and many overdraft alerts.
+
+\subsection{Say this about the simulator}
+In this simulator the two counts have no arrow out by construction. Real overdraft
+alerts are not inert: field trials found that automatic alerts cut overdraft charges
+\cite{fca2018alerts}. The lesson is about a column that predicts without causing, and
+which real column plays that part is an empirical question.
+
+\newpage
+\section{What the two searches find}
+\lead{The slides show the R run. Both tracks agree on which files truly cross.}
+
+\subsection{Search with prices only}
+{\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}lp{1.25in}lYl@{\hspace{9pt}}l@{}}
+\toprule & \textbf{R plan} & \textbf{Score} & \textbf{Python plan} & \textbf{Score} & \textbf{True risk}\\ \midrule
+\pricesrow{APP-0486}
+\pricesrow{APP-0517}
+\pricesrow{APP-0556}
+\pricesrow{APP-0559}
+\pricesrow{APP-0584}
+\pricesrow{APP-0589}
+\bottomrule
+\end{tabularx}}
+
+Every plan this search finds changes a recording count (R: \lab{R:prices:recording} of
+\lab{R:prices:flips} plans. Python: \lab{Py:prices:recording} of \lab{Py:prices:flips}).
+True risk does not move for any file.
+
+\subsection{Search with prices and the graph}
+{\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}lYlYll@{}}
+\toprule & \textbf{R plan} & \textbf{True risk} & \textbf{Python plan} & \textbf{True risk} & \textbf{Under \lab{cutoff}?}\\ \midrule
+\graphrow{APP-0486}
+\graphrow{APP-0517}
+\graphrow{APP-0556}
+\graphrow{APP-0559}
+\graphrow{APP-0584}
+\graphrow{APP-0589}
+\bottomrule
+\end{tabularx}}
+
+True risk falls for \lab{R:graph:lower} of \lab{flagged} files in R and for
+\lab{Py:graph:lower} of \lab{flagged} in Python. It ends at or under \lab{cutoff} for
+\lab{R:graph:under} files in each track, and they are the same files. The kit builder
+stops if either track stops showing this.
+
+\vspace{2pt}
+\noindent\resizebox{.485\linewidth}{!}{\casechart{R}{prices}}\hfill
+\resizebox{.485\linewidth}{!}{\casechart{R}{graph}}\par
+{\centering\resizebox{.5\linewidth}{!}{\casekey}\par}
+{\small\color{muted}The R run. Left: the search with prices only. Right: the search with
+prices and the graph. Each row puts one file's score above its true risk.\par}
+
+\newpage
+\section{Answer notes}
+\lead{The worked solutions assert every number they quote.}
+They are \texttt{instructor/r-solutions.Rmd} and
+\texttt{instructor/python\_solutions.ipynb}.
+
+\subsection{Exercise 1: read the graph}
+Overdraft alerts predict default because hidden distress drives both. Among the training
+files, \lab{alerts-low}\% of those with 5 or fewer alerts defaulted, \lab{alerts-mid}\% of
+those with 6 to 9, and \lab{alerts-high}\% of those with 10 or more. No arrow leaves
+either count, so changing a count changes nothing downstream.
+
+Six columns have a path of arrows to default: the three levers, the two balances and
+credit history. Savings transfers and work hours reach default only through the balances.
+Hidden distress points into five of the six, which is why the package flags those five as
+confounded.
+
+\subsection{Exercise 2: search twice}
+The second call is the first call plus the graph, the fitted equations and a model
+fitted on the six causes. Without them the plan for \lab{lead} is
+\lab{R:prices:\lab{lead}:plan}, at a cost of \lab{R:prices:\lab{lead}:cost}. With them it
+is \lab{R:graph:\lab{lead}:plan}, at a cost of \lab{R:graph:\lab{lead}:cost}, and the cash
+cushion responds: \lab{file:\lab{lead}:cushion_months} to
+\lab{R:graph:\lab{lead}:cushion-after} months (R run). Slides 2, 5 and 7 quote these
+R numbers. In Python the two plans are \lab{Py:prices:\lab{lead}:plan}, at a cost of
+\lab{Py:prices:\lab{lead}:cost}, and \lab{Py:graph:\lab{lead}:plan}, at a cost of
+\lab{Py:graph:\lab{lead}:cost}, with the cushion at
+\lab{Py:graph:\lab{lead}:cushion-after} months.
+
+Students will ask why the score before the plan differs between the two searches
+(\lab{R:prices:\lab{lead}:score-before} and \lab{R:graph:\lab{lead}:score-before} for
+\lab{lead}). The search with the graph scores the file with the six-cause model, which
+never sees the recording counts.
+
+\subsection{Exercise 3: open the key}
+Muting alerts lowers no one's true risk. Moving a cause lowers true risk for every file,
+and \lab{R:graph:under} of \lab{flagged} end under the cutoff. Two things explain the
+files that fall short. Slide 12 highlights both on the graph.
+
+\begin{itemize}
+\item \textbf{The records flatter every lever.} Hidden distress points into the levers
+and into default. People who save more also have less hidden distress, so the fitted
+equations and the model credit saving with more than it does. For all six plans, in both
+tracks, the score falls by more than true risk does.
+\item \textbf{The model cannot see hidden distress.} The files that fall short are
+those whose six-cause score started below true risk. The search returns the
+lowest-cost plan it finds whose score clears the cutoff with a margin for disagreement
+among the learners. For those files the score clears the cutoff and true risk does not.
+\end{itemize}
+
+A good closing question: would a bigger plan do it? The lender's fixed bundle raises
+paydown to at least \lab{bundle:paydown-goal} USD and savings to at least
+\lab{bundle:savings-goal} USD. It brings true risk to \lab{bundle:worst} or below for
+every file, and it fits the budget of \lab{budget} for \lab{bundle:fit-count} of
+\lab{flagged}.
+
+{\small
+\begin{tabularx}{\linewidth}{@{}lrrrY@{}}
+\toprule \textbf{File} & \textbf{True risk} & \textbf{After the bundle} & \textbf{Cost} & \textbf{Budget check}\\ \midrule
+\bundlerow{APP-0486}
+\bundlerow{APP-0517}
+\bundlerow{APP-0556}
+\bundlerow{APP-0559}
+\bundlerow{APP-0584}
+\bundlerow{APP-0589}
+\bottomrule
+\end{tabularx}}
+
+\newpage
+\section{Extensions and a shorter class}
+\lead{Each extension stands alone and takes 10 to 15 minutes. The appendix slides cover
+the formulas.}
+
+\subsection{A: raise the price of the recording counts}
+Students rerun the search with prices only after making the counts cost more. A higher
+price changes which plans are cheap. It does not tell the search which columns are
+causes. The two tracks differ in the details here, so check the solutions for your
+language before class.
+
+\subsection{B: one banking session or two}
+Each banking session has a setup charge of \lab{setup}. For \lab{session:file} the
+lender's bundle costs \lab{session:together} in one session and
+\lab{session:separately} in two. For APP-0559 it costs \lab{bundle:APP-0559:cost} in
+one, so a second setup charge would put it over the budget.
+
+\subsection{C: do the models know this file?}
+The search also asks whether the learners agree, and the lab reports an effective sample
+size: roughly, how many training files stand behind a score. Predictions far from the
+data can depend on the model's form more than on the records \cite{king2006}. Each
+ensemble blends its learners with weights set by cross-validated loss \cite{super2007},
+and the sample size is Kish's \cite{kish1965}. The point to draw out: learners can agree
+about a file unlike any they have seen.
+
+\subsection{D: a world without confounded levers}
+Setting \texttt{gamma\_u = 0} stops hidden distress from pointing into the levers and the
+balances in the simulator. The result is a new cohort with refitted models, its own
+answer key and fewer files that meet the selection rule. State how many files the run
+follows before you compare counts with the main run. The lender's graph is not redrawn, so the package still lists
+the same five causes as confounded.
+
+\subsection{If you have 45 minutes}
+Show slides 1 to 7. Run exercise 2 yourself on the projector for \lab{lead}. Have pairs
+write the prediction on slide 9, and go straight to slides 10 to 12. Set exercise 3 and
+the exit ticket as homework.
+
+\subsection{Rebuilding the kit}
+\texttt{scripts/package\_classroom\_kit.py} in the CAPRE repository rebuilds the data,
+figures, numbers and PDFs. It reruns both labs and every worksheet and stops if the
+lesson's facts no longer hold. To compile one document by hand, see \texttt{README.md}.
+
+{\scriptsize\renewcommand{\refname}{Readings}
+\titleformat{\section}{\color{teal}\large\bfseries}{}{0pt}{}\titlespacing*{\section}{0pt}{8pt}{2pt}
+\bibliographystyle{plain}\bibliography{references}}
+\end{document}

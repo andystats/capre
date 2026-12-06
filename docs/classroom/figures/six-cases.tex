@@ -1,0 +1,49 @@
+% The six-case chart. Every value comes from lab-numbers.tex, which the kit builder writes from the lab runs.
+% Load tikz with the library arrows.meta, \input lab-numbers.tex, and \input this file once in the preamble.
+%   \casechart{R}{prices}   the search with prices only, R run       (Py for the Python run)
+%   \casechart{R}{graph}    the search with prices and the graph
+%   \casekey                the key to the two colours
+\definecolor{caseScore}{HTML}{00929B}
+\definecolor{caseTrue}{HTML}{B4531A}
+\definecolor{caseInk}{HTML}{193D42}
+\definecolor{caseRule}{HTML}{C9D3D1}
+\tikzset{
+  case text/.style={font=\fontsize{9}{11}\selectfont, text=caseInk, inner sep=1.5pt},
+  case arrow/.style={-{Stealth[length=5.5pt,width=4.6pt]}, line width=1.5pt},
+  case dot/.style={circle, fill, inner sep=0pt, minimum size=5pt}}
+\newcommand{\casemark}[4]{% colour, row, value before, value after or empty
+  \if\relax\detokenize{#4}\relax\else \draw[case arrow, draw=#1] (#3, #2) -- (#4, #2);\fi
+  \node[case dot, #1] at (#3, #2) {};}
+\newcommand{\casechart}[2]{%
+\begin{tikzpicture}[x=8.2cm, y=-.92cm]
+  % One fixed frame, so the two charts come out the same size side by side.
+  \path[use as bounding box] (-.36, -.05) rectangle (1.22, 7.95);
+  \draw[caseRule, line width=.6pt] (0, 6.8) -- (1, 6.8);
+  \foreach \tick in {0, 0.2, 0.4, 0.6, 0.8, 1} {
+    \draw[caseRule, line width=.6pt] (\tick, 6.8) -- (\tick, 6.9);
+    \node[case text, anchor=north] at (\tick, 6.95) {\tick};}
+  \node[case text, anchor=north] at (.5, 7.45) {Chance of default};
+  \draw[caseInk, line width=.6pt, densely dashed] (\lab{cutoff}, .42) -- (\lab{cutoff}, 6.8);
+  \node[case text, anchor=south west] at (\lab{cutoff}, .42) {cutoff \lab{cutoff}};
+  \foreach \id [count=\row] in \labids {
+    \node[case text, anchor=east] at (-.13, \row) {\id};
+    \ifnum\lab{#1:#2:\id:has-plan}=1
+      \casemark{caseScore}{\row - .17}{\lab{#1:#2:\id:score-before}}{\lab{#1:#2:\id:score-after}}
+      \ifnum\lab{#1:#2:\id:moved}=1
+        \casemark{caseTrue}{\row + .17}{\lab{#1:#2:\id:true-before}}{\lab{#1:#2:\id:true-after}}
+        \node[case text, anchor=east] at ([xshift=-1.5pt]\lab{#1:#2:\id:true-after}, \row + .17) {\lab{#1:#2:\id:true-after}};
+      \else
+        \casemark{caseTrue}{\row + .17}{\lab{#1:#2:\id:true-before}}{}
+        \node[case text, anchor=west] at ([xshift=4pt]\lab{#1:#2:\id:true-before}, \row + .17) {\lab{#1:#2:\id:true-before}, no change};
+      \fi
+    \else
+      \node[case text] at (.5, \row) {no plan found};
+    \fi}
+\end{tikzpicture}}
+\newcommand{\casekey}{%
+\begin{tikzpicture}[x=1cm, y=1cm]
+  \draw[case arrow, draw=caseScore] (.9, 0) -- (0, 0); \node[case dot, caseScore] at (.9, 0) {};
+  \node[case text, anchor=west] at (1.05, 0) {Default risk score (the model)};
+  \draw[case arrow, draw=caseTrue] (7.4, 0) -- (6.5, 0); \node[case dot, caseTrue] at (7.4, 0) {};
+  \node[case text, anchor=west] at (7.55, 0) {True risk (the answer key)};
+\end{tikzpicture}}

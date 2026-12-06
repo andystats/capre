@@ -2,7 +2,7 @@
 data_dir <- file.path(lab_dir, "..", "data")
 design <- jsonlite::fromJSON(file.path(data_dir, "workshop-design.json"), simplifyVector = FALSE)
 features <- names(design$levers)
-proxies <- c("hard_inquiries_12m", "overdraft_alerts_12m")
+recording_counts <- c("hard_inquiries_12m", "overdraft_alerts_12m")
 dag <- capre_dag_from_dagitty(design$dag)
 ancestors <- intersect(features, capre_ancestors(dag, "loan_default", observed_only = TRUE))
 modes <- c("flat_unpriced", "flat_priced", "flat_locked_priced", "causal_priced")
@@ -19,8 +19,8 @@ workshop_uniforms <- function(seed, n) {
   values
 }
 
-workshop_prices <- function(proxy_cost = 0.08, price_noise_sd = 0, seed = design$seed) {
-  stopifnot(is.finite(proxy_cost), proxy_cost >= 0, is.finite(price_noise_sd), price_noise_sd >= 0)
+workshop_prices <- function(recording_price = 0.08, price_noise_sd = 0, seed = design$seed) {
+  stopifnot(is.finite(recording_price), recording_price >= 0, is.finite(price_noise_sd), price_noise_sd >= 0)
   noise_seed <- (as.double(seed) + 7919) %% 2147483646
   shocks <- exp(price_noise_sd * qnorm(workshop_uniforms(noise_seed, 32)))
   j <- 1L
@@ -28,8 +28,8 @@ workshop_prices <- function(proxy_cost = 0.08, price_noise_sd = 0, seed = design
   for (f in features) {
     spec <- design$levers[[f]]
     if (!identical(spec$modifiable, FALSE)) {
-      spec$cost_up <- (if (f %in% proxies) proxy_cost else spec$cost_up) * shocks[j]
-      spec$cost_down <- (if (f %in% proxies) proxy_cost else Inf) * shocks[j + 1L]
+      spec$cost_up <- (if (f %in% recording_counts) recording_price else spec$cost_up) * shocks[j]
+      spec$cost_down <- (if (f %in% recording_counts) recording_price else Inf) * shocks[j + 1L]
       setup <- if (is.null(spec$setup_cost)) 0 else spec$setup_cost
       spec$setup_cost <- setup * shocks[j + 2L]
       spec$bounds <- unlist(spec$bounds)
@@ -55,8 +55,8 @@ split_cohort <- function(cohort) {
 
 fixed_actions <- function(row) {
   goal <- design$fixed
-  list(proxy_cut = list(hard_inquiries_12m = max(0, row$hard_inquiries_12m - goal$inquiry_cut),
-                        overdraft_alerts_12m = max(0, row$overdraft_alerts_12m - goal$alert_cut)),
+  list(silence_alarm = list(hard_inquiries_12m = max(0, row$hard_inquiries_12m - goal$inquiry_cut),
+                            overdraft_alerts_12m = max(0, row$overdraft_alerts_12m - goal$alert_cut)),
        budget_bundle = list(auto_paydown_usd = max(row$auto_paydown_usd, goal$paydown_goal),
                             savings_transfer_usd = max(row$savings_transfer_usd, goal$savings_goal)))
 }
@@ -105,7 +105,7 @@ simulate_workshop <- function(seed = design$seed, gamma_u = 1) {
     row <- split$cases[i, ]
     before <- p[match(row$applicant_id, cohort$applicant_id)]
     bundle <- fixed_actions(row)$budget_bundle
-    data.frame(applicant_id = row$applicant_id, oracle_risk_factual = before, oracle_risk_proxy_cut = before,
+    data.frame(applicant_id = row$applicant_id, oracle_risk_factual = before, oracle_risk_silence_alarm = before,
                oracle_risk_budget_bundle = oracle_after(row, bundle, before),
                oracle_true_cost_budget_bundle = capre_total_cost(true_prices, row, bundle, scales))
   }))

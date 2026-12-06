@@ -1,4 +1,4 @@
-"""Shared classroom design, paired credit simulation, and the post-search oracle."""
+"""Shared classroom design, paired credit simulation, and the answer key that grades each plan."""
 
 import json
 import math
@@ -15,7 +15,7 @@ DATA = Path(__file__).resolve().parents[1] / "data"
 DESIGN = json.loads((DATA / "workshop-design.json").read_text(encoding="utf-8"))
 SEED = DESIGN["seed"]
 FEATURES = list(DESIGN["levers"])
-PROXIES = ["hard_inquiries_12m", "overdraft_alerts_12m"]
+RECORDING_COUNTS = ["hard_inquiries_12m", "overdraft_alerts_12m"]
 DAG = DAGSpec.from_dagitty(DESIGN["dag"])
 ANCESTORS = [f for f in FEATURES if f in DAG.ancestors("loan_default", observed_only=True)]
 MODES = ("flat_unpriced", "flat_priced", "flat_locked_priced", "causal_priced")
@@ -37,8 +37,8 @@ def normal_scores(values):
     return np.fromiter(map(NormalDist().inv_cdf, values), dtype=float, count=len(values))
 
 
-def prices(proxy_cost=0.08, price_noise_sd=0.0, seed=SEED):
-    if not np.isfinite([proxy_cost, price_noise_sd]).all() or min(proxy_cost, price_noise_sd) < 0:
+def prices(recording_price=0.08, price_noise_sd=0.0, seed=SEED):
+    if not np.isfinite([recording_price, price_noise_sd]).all() or min(recording_price, price_noise_sd) < 0:
         raise ValueError("Prices and their log-scale SD must be finite and nonnegative.")
     # Separate stream; all scenarios use identical shocks when the seed is held fixed.
     noise_seed = (int(seed) + 7919) % 2147483646
@@ -47,8 +47,8 @@ def prices(proxy_cost=0.08, price_noise_sd=0.0, seed=SEED):
     for name, settings in DESIGN["levers"].items():
         kwargs = dict(settings)
         if kwargs.get("modifiable", True):
-            up = proxy_cost if name in PROXIES else kwargs["cost_up"]
-            down = proxy_cost if name in PROXIES else math.inf
+            up = recording_price if name in RECORDING_COUNTS else kwargs["cost_up"]
+            down = recording_price if name in RECORDING_COUNTS else math.inf
             kwargs.update(cost_up=up * next(shocks), cost_down=down * next(shocks),
                           setup_cost=kwargs.get("setup_cost", 0.0) * next(shocks))
         specs.append(LeverSpec(name, **kwargs))
@@ -73,8 +73,8 @@ def split_cohort(cohort):
 def fixed_actions(row):
     targets = DESIGN["fixed"]
     return {
-        "proxy_cut": {f: max(0, row[f] - targets[k]) for f, k in
-                      zip(PROXIES, ("inquiry_cut", "alert_cut"))},
+        "silence_alarm": {f: max(0, row[f] - targets[k]) for f, k in
+                          zip(RECORDING_COUNTS, ("inquiry_cut", "alert_cut"))},
         "budget_bundle": {"auto_paydown_usd": max(row["auto_paydown_usd"], targets["paydown_goal"]),
                           "savings_transfer_usd": max(row["savings_transfer_usd"], targets["savings_goal"])},
     }
@@ -126,7 +126,7 @@ def simulate(seed=SEED, gamma_u=1.0):
     for i, row in flagged.iterrows():
         actions = fixed_actions(row)
         key.append(dict(applicant_id=row.applicant_id, oracle_risk_factual=p[i],
-                        oracle_risk_proxy_cut=p[i],
+                        oracle_risk_silence_alarm=p[i],
                         oracle_risk_budget_bundle=oracle_after(row, actions["budget_bundle"], p[i]),
                         oracle_true_cost_budget_bundle=true_prices.total_cost(row, actions["budget_bundle"], scales)))
     return cohort, pd.DataFrame(key)
