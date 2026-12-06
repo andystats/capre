@@ -177,12 +177,56 @@
 .td-kv dd.is-caution{color:var(--caution)}
 .td-kv dd.is-good{color:var(--teal-dark)}
 
+/* under the hood: six-stage spec table (responsive @container stack) and glossary */
+.td-specs .section-lead h2{margin-block-end:16px}
+.td-specs .section-lead h3{margin-block:36px 10px;font-family:var(--serif);font-weight:400;font-size:clamp(23px,2.4vw,29px);line-height:1.25;letter-spacing:-.01em;color:var(--ink)}
+
+.td-spec-wrap{
+  overflow-x:auto;max-inline-size:100%;container-type:inline-size;
+  margin-block:28px 36px;border:1px solid var(--line);background:var(--paper);
+}
+.td-spec-wrap:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.td-spec-table{inline-size:100%;border-collapse:separate;border-spacing:0;margin:0}
+.td-spec-table caption{padding:11px 16px;border-block-end:1px solid var(--line);text-align:start;font:600 10.5px/1.3 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.td-spec-table thead{position:sticky;inset-block-start:0;z-index:1;background:var(--paper)}
+.td-spec-table th,.td-spec-table td{padding:13px 15px;border-block-end:1px solid var(--line);vertical-align:top;font-size:14.5px;line-height:1.58;text-align:start}
+.td-spec-table thead th{font:600 10.5px/1.35 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);background:var(--paper)}
+.td-spec-table tbody th{position:sticky;inset-inline-start:0;background:var(--paper);min-inline-size:150px;font-weight:600;color:var(--ink)}
+.td-spec-table tbody tr:last-child th,.td-spec-table tbody tr:last-child td{border-block-end:0}
+.td-spec-table td:last-child{min-inline-size:195px;font-size:13px;line-height:1.65}
+
+@container (width < 680px){
+  .td-spec-table,.td-spec-table caption,.td-spec-table thead,.td-spec-table tbody,.td-spec-table tr,.td-spec-table th,.td-spec-table td{display:block}
+  .td-spec-table thead{display:none}
+  .td-spec-table{
+    --label-2:"Inputs & defaults";
+    --label-3:"Exact mechanism";
+    --label-4:"R & Python entry points";
+  }
+  .td-spec-table tbody tr{border-block-end:2px solid var(--line)}
+  .td-spec-table tbody tr:last-child{border-block-end:0}
+  .td-spec-table tbody th{position:sticky;inset-block-start:0;z-index:2;background:var(--panel-wash);border-block-end:1px solid var(--line);min-inline-size:0}
+  .td-spec-table td,.td-spec-table td:last-child{min-inline-size:0;padding:10px 15px}
+  .td-spec-table td:nth-child(2)::before{content:var(--label-2) ": ";display:block;font:600 10px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-block-end:2px}
+  .td-spec-table td:nth-child(3)::before{content:var(--label-3) ": ";display:block;font:600 10px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-block-end:2px}
+  .td-spec-table td:nth-child(4)::before{content:var(--label-4) ": ";display:block;font:600 10px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-block-end:2px}
+}
+
+.td-glossary{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px;
+  margin:22px 0 0;border-block-start:1px solid var(--line);
+}
+.td-glossary > div{padding-block:15px 16px;border-block-end:1px solid var(--line)}
+.td-glossary dt{font:600 11.5px/1.4 var(--mono);letter-spacing:.04em;color:var(--teal-dark);margin-block-end:5px}
+.td-glossary dd{margin:0;font-size:14.5px;line-height:1.62;color:var(--ink)}
+.td-nowrap{white-space:nowrap}
+
 @media (max-width:967px){
   .td-view{block-size:724px}
   .td-hud{position:static;inline-size:auto;padding:16px 0 4px}
   .td-build-grid{grid-template-columns:minmax(0,1fr)}
   .td-caption{inset-inline-start:14px;inset-block-end:54px;max-inline-size:calc(100% - 28px);font-size:19px}
   .td-toggle{inset-inline-end:auto;inset-inline-start:14px;inset-block-end:12px}
-  .td-seeing-doing,.td-tier-grid{grid-template-columns:minmax(0,1fr)}
+  .td-seeing-doing,.td-tier-grid,.td-glossary{grid-template-columns:minmax(0,1fr)}
   .td-kv > div{grid-template-columns:minmax(0,1fr);row-gap:3px}
 }

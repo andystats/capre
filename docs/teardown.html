@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=IBM+Plex+Mono:wght@400;600&family=Libre+Caslon+Display&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./tour/tour.css">
-  <link rel="stylesheet" href="./teardown.css?v=003">
+  <link rel="stylesheet" href="./teardown.css?v=004">
 </head>
 <body class="tour teardown">
   <header class="site-header">
@@ -481,6 +481,224 @@ graph &lt;- capre_dag_from_tiers(
       </div>
     </section>
 
+    <section class="reading-wide section td-specs" id="under-the-hood">
+      <div class="section-lead">
+        <p class="eyebrow">Under the hood · Technical specification</p>
+        <h2>How one call runs, step by step.</h2>
+        <p>
+          Continuous gradient descent struggles on tabular recourse problems: step-function trees have flat gradients, discrete lever increments such as $25 transfers or whole work hours are rounded away, and unconstrained optimizers wander outside historical support. When you pass one flagged row <math><mi>x</mi></math> to <code>capre_explain()</code> in R or <code>CapreExplainer.explain()</code> in Python, CAPRE runs a six-stage discrete pipeline instead.
+        </p>
+      </div>
+
+      <figure class="td-card td-schematic" id="td-pipeline-fig">
+        <figcaption>Illustration C · Six-stage execution pipeline for a single flagged row</figcaption>
+        <svg class="td-gate-svg" viewBox="0 0 1040 442" role="img" aria-labelledby="td-pipe-title td-pipe-desc">
+          <title id="td-pipe-title">Six-stage CAPRE solver execution flow</title>
+          <desc id="td-pipe-desc">Architectural flow diagram across six deterministic stages. Stage 01 resolves mode and builds empirical quantile or step grids. Stage 02 filters for observed outcome ancestors, drops non-ancestor recording sinks, and runs the adjustment-criterion confounding check. Stage 03 fits additive ridge or spline structural equations, abducts individual residuals, and computes local Interventional Causal Shapley priorities. Stage 04 propagates single-lever and multi-lever bundles via Act-and-Predict and prices directional convex effort with shared domain setup costs. Stage 05 enforces Super Learner disagreement-buffered validity and Mahalanobis Kish Effective Sample Size overlap before backward-pruning redundant levers. Stage 06 selects a diverse short list in two passes across effort domains and lever sets.</desc>
+
+          <text x="28" y="24" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" letter-spacing="1.4" fill="#075d65">EXECUTION BLUEPRINT · DETERMINISTIC SIX-STAGE PIPELINE FOR QUERY ROW x</text>
+
+          <!-- Stage 01 -->
+          <rect x="28" y="38" width="278" height="154" fill="#ffffff" stroke="#17365d" stroke-width="1.25"/>
+          <text x="44" y="59" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" letter-spacing="1.0" fill="#17365d">01 · MODE &amp; QUANTILE GRIDS</text>
+          <line x1="44" y1="69" x2="290" y2="69" stroke="#dcded5" stroke-width="1"/>
+          <text x="44" y="91" font-family="DM Sans, sans-serif" font-size="12.8" fill="#242a29">Inspects predictor, data, dag, prices</text>
+          <text x="44" y="112" font-family="DM Sans, sans-serif" font-size="12.8" fill="#242a29">Resolves mode = &quot;auto&quot; (5 modes)</text>
+          <text x="44" y="133" font-family="DM Sans, sans-serif" font-size="12.8" fill="#242a29">Stores medians and SDs s&#x2C7C;</text>
+          <text x="44" y="154" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#656c68">17 quantiles (2%..98%) or step grid</text>
+          <text x="44" y="175" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#656c68">checks baseline r(x) + &#x03BB;&#x00B7;&#x03C3;(x) &#x2264; &#x03C4;</text>
+
+          <line x1="306" y1="115" x2="352" y2="115" stroke="#087e8b" stroke-width="1.4" marker-end="url(#arr-teal)"/>
+
+          <!-- Stage 02 -->
+          <rect x="356" y="38" width="312" height="154" fill="#fafcfb" stroke="#087e8b" stroke-width="1.6"/>
+          <text x="372" y="59" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" letter-spacing="1.0" fill="#075d65">02 · CAUSAL GATE &amp; AUDIT</text>
+          <line x1="372" y1="69" x2="652" y2="69" stroke="#dcded5" stroke-width="1"/>
+          <text x="372" y="91" font-family="DM Sans, sans-serif" font-size="12.8" fill="#242a29">Traverses graph backward from Y</text>
+          <text x="372" y="112" font-family="DM Sans, sans-serif" font-size="12.8" fill="#242a29">Keeps observed ancestors An(Y)</text>
+          <text x="372" y="133" font-family="DM Sans, sans-serif" font-size="12.8" fill="#242a29">Tests adjustment criterion per lever</text>
+          <text x="372" y="154" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#075d65">pool = An(Y) &#x2229; modifiable levers</text>
+          <text x="372" y="175" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#656c68">flags unadjustable confounding</text>
+
+          <!-- Rejection chute under Stage 02 -->
+          <line x1="418" y1="192" x2="418" y2="213" stroke="#a83a10" stroke-width="1.2" marker-end="url(#arr-caution)"/>
+          <text x="430" y="212" font-family="IBM Plex Mono, monospace" font-size="10" fill="#a83a10">&#x2715; bars recording sinks (non-ancestors)</text>
+
+          <line x1="668" y1="115" x2="714" y2="115" stroke="#087e8b" stroke-width="1.4" marker-end="url(#arr-teal)"/>
+
+          <!-- Stage 03 -->
+          <rect x="718" y="38" width="294" height="154" fill="#ffffff" stroke="#087e8b" stroke-width="1.25"/>
+          <text x="734" y="59" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" letter-spacing="1.0" fill="#075d65">03 · ADDITIVE SCM &amp; SHAP</text>
+          <line x1="734" y1="69" x2="996" y2="69" stroke="#dcded5" stroke-width="1"/>
+          <text x="734" y="91" font-family="DM Sans, sans-serif" font-size="12.8" fill="#242a29">Fits X<tspan dy="3" font-size="9.5">v</tspan><tspan dy="-3"> = g&#x0302;</tspan><tspan dy="3" font-size="9.5">v</tspan><tspan dy="-3">(X</tspan><tspan dy="3" font-size="9.5">Pa(v)</tspan><tspan dy="-3">) + U</tspan><tspan dy="3" font-size="9.5">v</tspan><tspan dy="-3"> (ridge/spline)</tspan></text>
+          <text x="734" y="112" font-family="DM Sans, sans-serif" font-size="12.8" fill="#242a29">Abducts row residuals u&#x0302;&#x1D65; = x&#x1D65; &#x2212; g&#x0302;&#x1D65;(x)</text>
+          <text x="734" y="133" font-family="DM Sans, sans-serif" font-size="12.8" fill="#242a29">Local Interventional Causal Shapley</text>
+          <text x="734" y="154" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#075d65">preserves individual baseline u&#x0302;&#x1D65;</text>
+          <text x="734" y="175" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#656c68">20 topological permutations</text>
+
+          <!-- Return bus from Stage 03 to Stage 04 -->
+          <path d="M 865 192 L 865 235 L 175 235 L 175 256" fill="none" stroke="#087e8b" stroke-width="1.25" stroke-dasharray="5,4" marker-end="url(#arr-teal)"/>
+          <rect x="646" y="223" width="204" height="22" fill="#ffffff" stroke="#dcded5" stroke-width="1"/>
+          <text x="748" y="238" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#075d65">passes u&#x0302;&#x1D65; + lever priorities</text>
+
+          <!-- Stage 04 -->
+          <rect x="28" y="260" width="294" height="158" fill="#ffffff" stroke="#087e8b" stroke-width="1.25"/>
+          <text x="44" y="281" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" letter-spacing="1.0" fill="#075d65">04 · PROPAGATE &amp; PRICE</text>
+          <line x1="44" y1="291" x2="306" y2="291" stroke="#dcded5" stroke-width="1"/>
+          <text x="44" y="313" font-family="DM Sans, sans-serif" font-size="12.8" fill="#242a29">Batch-evaluates 1-lever grid moves</text>
+          <text x="44" y="334" font-family="DM Sans, sans-serif" font-size="12.8" fill="#242a29">Picks top 2 targets per priority lever</text>
+          <text x="44" y="355" font-family="DM Sans, sans-serif" font-size="12.8" fill="#242a29">Forms 2- &amp; 3-lever combinations</text>
+          <text x="44" y="376" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#075d65">Act + Predict: x&#x2032;&#x2090; = g&#x0302;(x, do(a))</text>
+          <text x="44" y="397" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#656c68">directional convex cost(a) &#x2264; B</text>
+
+          <line x1="322" y1="339" x2="368" y2="339" stroke="#087e8b" stroke-width="1.4" marker-end="url(#arr-teal)"/>
+
+          <!-- Stage 05 -->
+          <rect x="372" y="260" width="312" height="158" fill="#fafcfb" stroke="#087e8b" stroke-width="1.6"/>
+          <text x="388" y="281" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" letter-spacing="1.0" fill="#075d65">05 · ENSEMBLE &amp; ESS GUARDS</text>
+          <line x1="388" y1="291" x2="668" y2="291" stroke="#dcded5" stroke-width="1"/>
+          <text x="388" y="313" font-family="DM Sans, sans-serif" font-size="12.8" fill="#242a29">Scores Super Learner r(x&#x2032;&#x2090;) &amp; spread &#x03C3;</text>
+          <text x="388" y="334" font-family="DM Sans, sans-serif" font-size="12.8" fill="#242a29">Checks r(x&#x2032;&#x2090;) + &#x03BB;&#x00B7;&#x03C3;(x&#x2032;&#x2090;) &#x2264; &#x03C4;</text>
+          <text x="388" y="355" font-family="DM Sans, sans-serif" font-size="12.8" fill="#242a29">Checks Mahalanobis Kish ESS(x&#x2032;&#x2090;) &#x2265; m</text>
+          <text x="388" y="376" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#075d65">greedy backward lever pruning</text>
+          <text x="388" y="397" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#656c68">drops superfluous bundle levers</text>
+
+          <line x1="684" y1="339" x2="730" y2="339" stroke="#087e8b" stroke-width="1.4" marker-end="url(#arr-teal)"/>
+
+          <!-- Stage 06 -->
+          <rect x="734" y="260" width="278" height="158" fill="#edf3ef" stroke="#075d65" stroke-width="1.6"/>
+          <text x="750" y="281" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" letter-spacing="1.0" fill="#075d65">06 · TWO-PASS SHORT LIST</text>
+          <line x1="750" y1="291" x2="996" y2="291" stroke="#b9ccc4" stroke-width="1"/>
+          <text x="750" y="313" font-family="DM Sans, sans-serif" font-size="12.8" fill="#242a29">Sorts by (cost, bundle size, risk)</text>
+          <text x="750" y="334" font-family="DM Sans, sans-serif" font-size="12.8" fill="#242a29">Pass 1: cheapest per domain set</text>
+          <text x="750" y="355" font-family="DM Sans, sans-serif" font-size="12.8" fill="#242a29">Pass 2: cheapest per unused levers</text>
+          <text x="750" y="376" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#075d65">up to total_cfs plans (default 3)</text>
+          <text x="750" y="397" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#075d65">+ 11-step descent curve &amp; ICER</text>
+        </svg>
+        <p class="td-fig-note">
+          Every stage degrades cleanly when optional inputs are omitted: without a graph, Stages 02 and 03 pass all modifiable columns straight to Stage 04; without an ensemble, <math><mi>σ</mi></math> is zero unless a custom dispersion function is supplied; without a price table, Stage 04 measures effort in training standard deviations with no budget ceiling.
+        </p>
+      </figure>
+
+      <div tabindex="0" role="region" aria-labelledby="spec-table-caption" class="method-comparison tour-table td-spec-wrap">
+        <table class="td-spec-table">
+          <caption id="spec-table-caption">Component-by-component solver specification across R and Python</caption>
+          <thead>
+            <tr>
+              <th scope="col">Stage &amp; component</th>
+              <th scope="col">Inputs &amp; defaults</th>
+              <th scope="col">Exact mechanism</th>
+              <th scope="col">R &amp; Python entry points</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row"><span class="n">01</span>Mode &amp; grids</th>
+              <td><code>mode = &quot;auto&quot;</code>, 17 empirical quantiles (2nd to 98th percentile) or <code>step</code> increments within <code>bounds</code>.</td>
+              <td>Maps supplied inputs to one of five modes (<code>causal_priced</code>, <code>causal_unpriced</code>, <code>flat_priced</code>, <code>flat_locked_priced</code>, <code>flat_unpriced</code>), median-imputes missing values, records training standard deviations <math><msub><mi>s</mi><mi>j</mi></msub></math>, and pre-filters single-lever moves that fit inside budget <math><mi>B</mi></math>.</td>
+              <td><code>capre_explain()</code><br><code>CapreExplainer.explain()</code></td>
+            </tr>
+            <tr>
+              <th scope="row"><span class="n">02</span>Graph gate &amp; backdoor check</th>
+              <td>Full DAGitty graph or coarse buckets (<code>baseline</code>, <code>levers</code>, <code>mediators</code>, <code>sinks</code>); <code>rule = &quot;adjustment&quot;</code>.</td>
+              <td>Finds observed outcome ancestors <math><mrow><mpadded lspace="0"><mi>An</mi></mpadded><mo form="prefix" stretchy="false">(</mo><mi>Y</mi><mo form="postfix" stretchy="false">)</mo></mrow></math>, bars non-ancestor recording counts, and checks whether any observed covariate set satisfies the adjustment criterion for each cause (van der Zander, Li&#x15B;kiewicz and Textor, 2019), flagging levers where no adjustment is possible.</td>
+              <td><code>capre_dag_from_tiers()</code>, <code>capre_confounded_ancestors()</code><br><code>DAGSpec.from_tiers()</code>, <code>.confounded_ancestors()</code></td>
+            </tr>
+            <tr>
+              <th scope="row"><span class="n">03</span>Additive SCM &amp; Causal SHAP</th>
+              <td><code>method = &quot;ridge&quot;</code> (L2 penalty <math><msup><mn>10</mn><mrow><mo form="prefix" stretchy="false">&#x2212;</mo><mn>3</mn></mrow></msup></math>) or <code>&quot;spline&quot;</code> (cubic splines); 20 topological orders.</td>
+              <td>Walks observed nodes in topological order, fitting <math><mrow><msub><mi>X</mi><mi>v</mi></msub><mo>=</mo><msub><mover><mi>g</mi><mo stretchy="false">&#x02C6;</mo></mover><mi>v</mi></msub><mo form="prefix" stretchy="false">(</mo><msub><mi>X</mi><mrow><mpadded lspace="0"><mi>Pa</mi></mpadded><mo form="prefix" stretchy="false">(</mo><mi>v</mi><mo form="postfix" stretchy="false">)</mo></mrow></msub><mo form="postfix" stretchy="false">)</mo><mo>+</mo><msub><mi>U</mi><mi>v</mi></msub></mrow></math>. Abducts unit residuals <math><msub><mover><mi>u</mi><mo stretchy="false">&#x02C6;</mo></mover><mi>v</mi></msub></math> (Pearl, 2009) and estimates local Interventional Causal Shapley attributions (Heskes et al., 2020) to prioritize up to <code>max_anchor_levers = 8</code> levers.</td>
+              <td><code>capre_fit_scm()</code>, <code>capre_intervene()</code>, <code>capre_causal_shap_local()</code><br><code>LinearStructuralModel</code></td>
+            </tr>
+            <tr>
+              <th scope="row"><span class="n">04</span>Bundle propagation &amp; pricing</th>
+              <td><code>max_bundle_size = 3</code>, top 2 grid values per priority lever, budget <math><mi>B</mi></math>.</td>
+              <td>Evaluates all 1-lever grid moves in one vectorized batch, retains the deepest risk drop and best drop-per-cost value per lever, forms 2- and 3-lever combinations, propagates mediator shifts via Act-and-Predict, and prices directional convex effort plus shared domain setup costs <math><msub><mi>κ</mi><mi>d</mi></msub></math>.</td>
+              <td><code>capre_price_table()</code>, <code>capre_total_cost()</code><br><code>PriceTable.total_cost()</code></td>
+            </tr>
+            <tr>
+              <th scope="row"><span class="n">05</span>Ensemble &amp; overlap guards</th>
+              <td><code>cv_folds = 5</code>, margin weight <math><mi>λ</mi></math> (<code>lambda_md</code>), overlap floor <math><mi>m</mi></math> (<code>min_overlap_ess</code>).</td>
+              <td>Stacks four diverse learners by out-of-fold log loss (van der Laan, Polley and Hubbard, 2007), computes floored learner spread <math><mrow><mi>σ</mi><mo form="prefix" stretchy="false">(</mo><msubsup><mi>x</mi><mi>a</mi><mo lspace="0em" rspace="0em">&#x2032;</mo></msubsup><mo form="postfix" stretchy="false">)</mo></mrow></math> with weights <math><mrow><mn>0.5</mn><msub><mi>w</mi><mi>k</mi></msub><mo>+</mo><mn>0.5</mn><mo>/</mo><mi>K</mi></mrow></math>, checks <math><mrow><mi>r</mi><mo>+</mo><mi>λ</mi><mi>σ</mi><mo>&#x2264;</mo><mi>τ</mi></mrow></math> and Mahalanobis kernel Kish <math><mrow><mpadded lspace="0"><mi>ESS</mi></mpadded><mo>&#x2265;</mo><mi>m</mi></mrow></math> (Kish, 1965), and backward-prunes unneeded levers from passing bundles.</td>
+              <td><code>capre_superlearner()</code>, <code>capre_overlap_ess()</code><br><code>CapreSuperLearner</code>, <code>MahalanobisOverlapIndex</code></td>
+            </tr>
+            <tr>
+              <th scope="row"><span class="n">06</span>Two-pass selection</th>
+              <td><code>total_cfs = 3</code>, 11-point linear path interpolation.</td>
+              <td>Deduplicates and ranks passing plans by <code>(total_cost, bundle_size, risk_after)</code>. Pass 1 selects the cheapest plan from each distinct combination of effort domains; Pass 2 fills remaining slots from unused lever sets, attaching each plan's descent curve and ICER.</td>
+              <td><code>RecourseResult</code> / <code>capre_explain</code> list, <code>capre_to_json()</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="section-lead">
+        <h3>Acronyms and key vocabulary.</h3>
+        <p>
+          Every acronym and technical term used across the teardown, package help pages, and tour is defined below with its primary methodological source (full citations in <a href="#sources">Sources and technical references</a>).
+        </p>
+      </div>
+
+      <dl class="td-glossary">
+        <div>
+          <dt>CAPRE · Causal Price-Elastic Recourse</dt>
+          <dd>Counterfactual recourse method that restricts interventions to observed causal ancestors of the outcome, propagates lever changes through fitted structural equations, enforces ensemble-disagreement and overlap guards, and prices directional effort across operational domains.</dd>
+        </div>
+        <div>
+          <dt>DAG · Directed Acyclic Graph</dt>
+          <dd>A graph of variables (nodes) and one-way causal arrows with no directed cycles (Pearl, 1995). An arrow <math><mrow><mi>A</mi><mo>&#x2192;</mo><mi>B</mi></mrow></math> states that intervening on <math><mi>A</mi></math> can alter <math><mi>B</mi></math>. A <em>partial DAG</em> (role tiers) groups columns into ordered buckets without specifying arrows inside a bucket.</dd>
+        </div>
+        <div>
+          <dt>Ancestors vs. Recording Sinks</dt>
+          <dd><em>Ancestors</em> (<math><mrow><mpadded lspace="0"><mi>An</mi></mpadded><mo form="prefix" stretchy="false">(</mo><mi>Y</mi><mo form="postfix" stretchy="false">)</mo></mrow></math>) are variables with a directed causal path into outcome <span class="td-nowrap"><math><mi>Y</mi></math>.</span> <em>Recording sinks</em> (such as banking overdraft alerts or Intensive Care Unit, <code>ICU</code>, blood-draw tallies) sit downstream of latent strain or clinical surveillance and have no causal path to <math><mi>Y</mi></math> (Agniel, Kohane and Weber, 2018).</dd>
+        </div>
+        <div>
+          <dt>Backdoor Path &amp; Adjustment Criterion</dt>
+          <dd>A non-causal path from lever <math><mi>A</mi></math> to outcome <math><mi>Y</mi></math> entering <math><mi>A</mi></math> via a shared ancestor. When no subset of observed variables blocks all backdoor paths without conditioning on a causal descendant, no adjustment is possible and <code>capre_confounded_ancestors()</code> flags <math><mi>A</mi></math> (Shpitser, VanderWeele and Robins, 2010; van der Zander, Li&#x15B;kiewicz and Textor, 2019).</dd>
+        </div>
+        <div>
+          <dt>SCM · Structural Causal Model</dt>
+          <dd>A collection of structural equations <math><mrow><msub><mi>X</mi><mi>v</mi></msub><mo>=</mo><msub><mi>g</mi><mi>v</mi></msub><mo form="prefix" stretchy="false">(</mo><msub><mi>X</mi><mrow><mpadded lspace="0"><mi>Pa</mi></mpadded><mo form="prefix" stretchy="false">(</mo><mi>v</mi><mo form="postfix" stretchy="false">)</mo></mrow></msub><mo separator="true">,</mo><msub><mi>U</mi><mi>v</mi></msub><mo form="postfix" stretchy="false">)</mo></mrow></math> linking each observed variable to its direct graph parents <math><mrow><mpadded lspace="0"><mi>Pa</mi></mpadded><mo form="prefix" stretchy="false">(</mo><mi>v</mi><mo form="postfix" stretchy="false">)</mo></mrow></math> and an exogenous disturbance <math><msub><mi>U</mi><mi>v</mi></msub></math> (Pearl, 2009; Karimi, Sch&#xF6;lkopf and Valera, 2021).</dd>
+        </div>
+        <div>
+          <dt>Abduct, Act, Predict</dt>
+          <dd>Three-step computation of an individual counterfactual <math><msubsup><mi>x</mi><mi>a</mi><mo lspace="0em" rspace="0em">&#x2032;</mo></msubsup></math> in an additive SCM (Pearl, 2009): (1) <em>Abduct</em> unit residual <math><mrow><msub><mover><mi>u</mi><mo stretchy="false">&#x02C6;</mo></mover><mi>v</mi></msub><mo>=</mo><msub><mi>x</mi><mi>v</mi></msub><mo>&#x2212;</mo><msub><mover><mi>g</mi><mo stretchy="false">&#x02C6;</mo></mover><mi>v</mi></msub><mo form="prefix" stretchy="false">(</mo><msub><mi>x</mi><mrow><mpadded lspace="0"><mi>Pa</mi></mpadded><mo form="prefix" stretchy="false">(</mo><mi>v</mi><mo form="postfix" stretchy="false">)</mo></mrow></msub><mo form="postfix" stretchy="false">)</mo></mrow></math>; (2) <em>Act</em> by clamping intervened levers to <math><mi>a</mi></math>; (3) <em>Predict</em> downstream mediators in topological order using <math><mrow><msubsup><mi>x</mi><mi>v</mi><mo lspace="0em" rspace="0em">&#x2032;</mo></msubsup><mo>=</mo><msub><mover><mi>g</mi><mo stretchy="false">&#x02C6;</mo></mover><mi>v</mi></msub><mo form="prefix" stretchy="false">(</mo><msubsup><mi>x</mi><mrow><mpadded lspace="0"><mi>Pa</mi></mpadded><mo form="prefix" stretchy="false">(</mo><mi>v</mi><mo form="postfix" stretchy="false">)</mo></mrow><mo lspace="0em" rspace="0em">&#x2032;</mo></msubsup><mo form="postfix" stretchy="false">)</mo><mo>+</mo><msub><mover><mi>u</mi><mo stretchy="false">&#x02C6;</mo></mover><mi>v</mi></msub></mrow></math>.</dd>
+        </div>
+        <div>
+          <dt>OLS, L2 (Ridge) &amp; Natural Cubic Splines</dt>
+          <dd><em>Ordinary Least Squares</em> (<code>OLS</code>) fits unpenalized linear slopes. <em>L2 (Ridge)</em> regression adds a squared-slope penalty (Hoerl and Kennard, 1970) to stabilize correlated parent fits. <em>Natural Cubic Splines</em> fit smooth piecewise cubic curves when lever-to-mediator responses bend or saturate.</dd>
+        </div>
+        <div>
+          <dt>SHAP · Interventional Causal Shapley Values</dt>
+          <dd>Game-theoretic attribution (Shapley, 1953) adapted from <em>SHapley Additive exPlanations</em> to causal graphs (Heskes et al., 2020). Averages how much clamping each ancestor via <math><mrow><mpadded lspace="0"><mi>do</mi></mpadded><mo form="prefix" stretchy="false">(</mo><mo>&#x00B7;</mo><mo form="postfix" stretchy="false">)</mo></mrow></math> shifts the predicted score across random topological orderings of background rows.</dd>
+        </div>
+        <div>
+          <dt>SL · Super Learner (GLM, GAM, GBDT, RF)</dt>
+          <dd>Ensemble stacking diverse functional families via cross-validated binary log loss (van der Laan, Polley and Hubbard, 2007). R stacks a main-effects <em>Generalized Linear Model</em> (<code>GLM</code>), interaction ridge logistic regression, a spline <em>Generalized Additive Model</em> (<code>GAM</code>), and a quartile-bin kernel smoother; Python stacks interaction <code>GLM</code>, B-spline <code>GAM</code>, <em>Gradient Boosted Decision Trees</em> (<code>GBDT</code>), and <em>Random Forests</em> (<code>RF</code>).</dd>
+        </div>
+        <div>
+          <dt>OOF &amp; ROC Youden's J Cutoff</dt>
+          <dd><em>Out-of-Fold</em> (<code>OOF</code>) risk predictions score each training row using folds that never saw that row. Along the resulting <em>Receiver Operating Characteristic</em> (<code>ROC</code>) curve, <em>Youden's J statistic</em> (sensitivity plus specificity minus one; Youden, 1950) selects a default probability cutoff <math><mi>τ</mi></math>.</dd>
+        </div>
+        <div>
+          <dt>Model Dependence &amp; Learner Disagreement (&#x03C3;)</dt>
+          <dd>Sensitivity of counterfactual predictions to functional-form assumptions where data are sparse (King and Zeng, 2006). CAPRE computes spread <math><mrow><mi>σ</mi><mo form="prefix" stretchy="false">(</mo><msubsup><mi>x</mi><mi>a</mi><mo lspace="0em" rspace="0em">&#x2032;</mo></msubsup><mo form="postfix" stretchy="false">)</mo></mrow></math> across base learners using floored weights <math><mrow><mn>0.5</mn><msub><mi>w</mi><mi>k</mi></msub><mo>+</mo><mn>0.5</mn><mo>/</mo><mi>K</mi></mrow></math> and requires <math><mrow><mi>r</mi><mo form="prefix" stretchy="false">(</mo><msubsup><mi>x</mi><mi>a</mi><mo lspace="0em" rspace="0em">&#x2032;</mo></msubsup><mo form="postfix" stretchy="false">)</mo><mo>+</mo><mi>λ</mi><mi>σ</mi><mo form="prefix" stretchy="false">(</mo><msubsup><mi>x</mi><mi>a</mi><mo lspace="0em" rspace="0em">&#x2032;</mo></msubsup><mo form="postfix" stretchy="false">)</mo><mo>&#x2264;</mo><mi>τ</mi></mrow></math>.</dd>
+        </div>
+        <div>
+          <dt>ESS · Kish Effective Sample Size &amp; Positivity</dt>
+          <dd>Operationalizes <em>positivity</em> (covariate overlap). Using covariance-whitened <em>Mahalanobis distance</em> (Mahalanobis, 1936), training rows receive Gaussian kernel weights <math><msub><mi>a</mi><mi>i</mi></msub></math> around <math><msubsup><mi>x</mi><mi>a</mi><mo lspace="0em" rspace="0em">&#x2032;</mo></msubsup></math>, and <em>Kish's Effective Sample Size</em> <math><mrow><mpadded lspace="0"><mi>ESS</mi></mpadded><mo>=</mo><msup><mrow><mo form="prefix" stretchy="false">(</mo><mo>&#x2211;</mo><msub><mi>a</mi><mi>i</mi></msub><mo form="postfix" stretchy="false">)</mo></mrow><mn>2</mn></msup><mo>/</mo><mo>&#x2211;</mo><msubsup><mi>a</mi><mi>i</mi><mn>2</mn></msubsup></mrow></math> (Kish, 1965) counts comparable past cases.</dd>
+        </div>
+        <div>
+          <dt>Scope Subadditivity, Convexity (&#x03B3;) &amp; ICER</dt>
+          <dd><em>Scope subadditivity</em> charges a shared setup cost <math><msub><mi>κ</mi><mi>d</mi></msub></math> once when two levers in the same effort domain move together. <em>Convexity</em> (<math><mrow><msub><mi>γ</mi><mi>j</mi></msub><mo>&gt;</mo><mn>1</mn></mrow></math>) penalizes extreme single-lever moves more steeply than moderate ones. <em>Incremental Cost-Effectiveness Ratio</em> (<code>ICER</code>) measures effort units spent per percentage-point drop in predicted risk.</dd>
+        </div>
+        <div>
+          <dt>Silencing the Alarm &amp; Goodhart's Law</dt>
+          <dd>Lowering a risk score by editing a cheap recording count while leaving underlying risk unchanged. An instance of <em>Goodhart's law</em>: when a statistical measure becomes a target, it ceases to be a good measure (Goodhart, 1984; Strathern, 1997).</dd>
+        </div>
+      </dl>
+    </section>
+
     <details class="reading source-disclosure" id="parts">
       <summary>The four parts in one table</summary>
       <div class="detail-body">
@@ -541,6 +759,58 @@ graph &lt;- capre_dag_from_tiers(
       </div>
     </details>
 
+    <details class="reading source-disclosure" id="sources">
+      <summary>Sources and technical references</summary>
+      <div class="detail-body">
+        <ol class="source-list">
+          <li>
+            <a href="https://doi.org/10.1097/EDE.0000000000000078">Petersen &amp; van der Laan · Causal Models and Learning from Data: Integrating Causal Modeling and Statistical Estimation</a>
+            <span>Epidemiology 2014 (25:418-426). The Causal Roadmap separating causal question, structural model, identifiability, and statistical estimation.</span>
+          </li>
+          <li>
+            <a href="https://doi.org/10.1093/biomet/82.4.669">Pearl · Causal Diagrams for Empirical Research</a>
+            <span>Biometrika 1995 (82:669-688), and <em>Causality</em> (2nd ed., Cambridge University Press, 2009). Directed acyclic graphs, intervention operator <code>do(a)</code>, and Abduct-Act-Predict counterfactuals.</span>
+          </li>
+          <li>
+            <a href="https://doi.org/10.1145/3351095.3372850">Mothilal, Sharma &amp; Tan · Explaining Machine Learning Classifiers through Diverse Counterfactual Explanations</a>
+            <span>FAT* 2020. Plain counterfactual search across model inputs as a menu of options.</span>
+          </li>
+          <li>
+            <a href="https://doi.org/10.1145/3442188.3445899">Karimi, Sch&#xF6;lkopf &amp; Valera · Algorithmic Recourse: from Counterfactual Explanations to Interventions</a>
+            <span>FAccT 2021. Why input perturbations fail as recourse without structural causal equations.</span>
+          </li>
+          <li>
+            <a href="https://doi.org/10.1016/j.artint.2018.12.006">van der Zander, Li&#x15B;kiewicz &amp; Textor · Separators and Adjustment Sets in Causal Graphs: Complete Criteria and an Algorithmic Framework</a>
+            <span>Artificial Intelligence 2019 (270:1-40), building on Shpitser, VanderWeele &amp; Robins (UAI 2010) and Textor et al. (IJE 2016, <code>dagitty</code>). Constructive adjustment criterion used in <code>capre_confounded_ancestors()</code>.</span>
+          </li>
+          <li>
+            <a href="https://proceedings.neurips.cc/paper/2020/hash/32e54441e6382a7fbacbbbaf3c450059-Abstract.html">Heskes, Sijben, Bucur &amp; Claassen · Causal Shapley Values: Exploiting Causal Knowledge to Explain Individual Predictions</a>
+            <span>NeurIPS 2020, extending Shapley (1953). Interventional feature attribution respecting directed causal ancestry.</span>
+          </li>
+          <li>
+            <a href="https://doi.org/10.2202/1544-6115.1309">van der Laan, Polley &amp; Hubbard · Super Learner</a>
+            <span>Statistical Applications in Genetics and Molecular Biology 2007 (6:25). Cross-validated oracle ensembling across diverse functional families.</span>
+          </li>
+          <li>
+            <a href="https://doi.org/10.1093/pan/mpj004">King &amp; Zeng · The Dangers of Extreme Counterfactuals</a>
+            <span>Political Analysis 2006 (14:131-159). Counterfactual model dependence outside historical data support.</span>
+          </li>
+          <li>
+            <a href="https://openlibrary.org/books/OL5944789M/Survey_sampling">Kish · Survey Sampling</a>
+            <span>John Wiley &amp; Sons 1965, paired with Mahalanobis (1936, Proc. Natl. Inst. Sci. India 2:49-55). Effective Sample Size <code>ESS</code> under unequal kernel weights.</span>
+          </li>
+          <li>
+            <a href="https://doi.org/10.1080/00401706.1970.10488634">Hoerl &amp; Kennard · Ridge Regression: Biased Estimation for Nonorthogonal Problems</a>
+            <span>Technometrics 1970 (12:55-67), and Youden (Cancer 1950, 3:32-35) for the out-of-fold ROC <em>J</em> cutoff.</span>
+          </li>
+          <li>
+            <a href="https://doi.org/10.1136/bmj.k1479">Agniel, Kohane &amp; Weber · Biases in Electronic Health Record Data Due to Processes Within the Healthcare System</a>
+            <span>BMJ 2018 (361:k1479), alongside Strathern (European Review 1997, restating Goodhart 1984). Recording processes as proxies of severity and Goodhart's law.</span>
+          </li>
+        </ol>
+      </div>
+    </details>
+
     <section class="reading section">
       <p class="tour-pager">
         <a href="./index.html">← Primer</a>
@@ -553,6 +823,6 @@ graph &lt;- capre_dag_from_tiers(
     <p>CAPRE teardown. A schematic, with synthetic examples throughout.</p>
     <p><a href="https://github.com/andystats/capre">GitHub repository</a> · <a href="https://github.com/andystats/capre/blob/main/LICENSE">MIT license</a>.</p>
   </footer>
-  <script src="./teardown.js?v=003" defer></script>
+  <script src="./teardown.js?v=004" defer></script>
 </body>
 </html>
