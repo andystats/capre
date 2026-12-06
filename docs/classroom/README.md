@@ -1,12 +1,23 @@
 # CAPRE for the Classroom
 
-Can a lower default risk score buy a safer loan for the same household? In this 75-minute workshop, students compare a cut in banking-app overdraft alert and bureau inquiry counts with a joint household budget restructuring session. They fit cash-flow underwriting models to 600 synthetic loan files (9.8% default rate, 0.18 approval cutoff), save their predictions, and open a separate simulator answer key. All prices are in simulated borrower effort units.
+Can a lower default risk score buy a safer loan for the same household? In this workshop of about 90 minutes, students compare a cut in banking-app overdraft alert and bureau inquiry counts with a joint household budget restructuring session. They fit cash-flow underwriting models to 600 synthetic loan files (9.8% default rate, 0.18 approval cutoff), save their predictions, and open a separate simulator answer key. All prices are in simulated borrower effort units. Most of the session is hands-on coding in R or Python, with a few short calculations.
 
 ## Before class
 
-Extract the whole ZIP and start in the extracted folder. In the repository, the same starting folder is `docs/classroom/`. Use the [study guide](study-guide.pdf) for the lesson plan and [slides](slides.pdf) for projection. During the first four exercises, give students the worksheet and cohort. Reveal the oracle key in exercise 5. The command-line labs perform the same sequence automatically and write their comparison at the end.
+Extract the whole ZIP and start in the extracted folder. In the repository, the same starting folder is `docs/classroom/`. Use the [educator guide](study-guide.pdf) for the lesson plan and [slides](slides.pdf) for projection. Give students the [concept sheet](concept-sheet.pdf), which defines the terms and lists the formulas. During the first four exercises, give students the worksheet and cohort. Reveal the oracle key in exercise 5. The command-line labs perform the same sequence automatically and write their comparison at the end.
 
-Allow 8 minutes to introduce the flagged applicant, 12 for overdraft-alert and inquiry shortcuts, 12 for the graph and mediator response, 10 for shared setup effort, 10 for model dependence and overlap, 15 for paired coding, and 8 for the oracle audit. For a 60-minute section, distribute the fitted summaries and work the first price example at the board.
+The session runs in this order: the flagged applicant, overdraft-alert and inquiry shortcuts, the graph and mediator response, shared setup effort, model dependence and overlap, paired coding, and the oracle audit. With less time, distribute the fitted summaries and work the first price example at the board.
+
+## Key terms
+
+- **Goodhart's law.** When a measure becomes a target, it ceases to be a good measure.
+- **Recording-Shortcut Goodhart Trap.** A search lowers a fitted score by editing a recorded count that has no directed path to the outcome. The score falls and the risk under intervention does not.
+- **Classifier flip.** The fitted score crosses the cutoff.
+- **Recourse.** The applicant's risk under intervention crosses the cutoff at a cost inside the budget.
+- **Ancestor.** A feature with a directed path into the outcome. The causal modes allow only ancestors as levers.
+- **Identifiable.** A causal quantity that can be written using only the distribution of measured variables. Hidden distress points into every lever and into default here, so no adjustment is possible and the oracle key supplies the comparison.
+
+The concept sheet gives each definition with its formula: the adjustment formula, the effort cost $`C=K+\sum_j c_j^{\pm}|\delta_j|^{\gamma_j}`$, the decision rule $`\hat p+\lambda_{\mathrm{MD}}\sigma_{\mathrm{MD}}\le 0.18`$ and the Kish effective sample size.
 
 ## R quick start
 
@@ -119,8 +130,9 @@ Both exercise functions accept the same five arguments. They return the summary,
 ## File map
 
 - `index.html` is the classroom page of the CAPRE primer. Its material links also work in the extracted kit. The primer, shared site stylesheet and download navigation belong to the hosted site.
-- `study-guide.tex` and `study-guide.pdf` are the editable six-page educator guide and its printable version. `references.bib` supplies the five readings.
-- `slides.tex` and `slides.pdf` are the editable 13-frame Beamer deck and its projection copy. Timings and discussion prompts appear in the source as speaker notes.
+- `study-guide.tex` and `study-guide.pdf` are the editable educator guide and its printable version. `references.bib` supplies the five readings.
+- `concept-sheet.tex` and `concept-sheet.pdf` are the editable student study guide: definitions and formulas for causal graphs, identifiability, Goodhart's law and the CAPRE equations.
+- `slides.tex` and `slides.pdf` are the editable Beamer deck and its projection copy. Discussion prompts appear in the source as speaker notes.
 - `figures/proxy-paths.drawio` is the editable teaching graph. `figures/proxy-paths.pdf` is its vector export, included by both TeX files. Open the source in diagrams.net to move boxes, edit labels or reconnect arrows.
 - `data/workshop-design.json` specifies the graph, directional prices, structural coefficients, case flag, cutoffs and fixed action targets. `data/credit-underwriting-cohort.csv` and `data/oracle-answer-key.csv` hold the observations and the matched key described above.
 - `r-workshop/class-lab.R` and `python-workshop/class_lab.py` run the fixed-cohort analyses. `r-workshop/design.R` and `python-workshop/class_design.py` read the shared design, generate paired simulations and replay the oracle. `python-workshop/plot_counts.py` renders the labeled count plot.
@@ -133,9 +145,9 @@ Both exercise functions accept the same five arguments. They return the summary,
 
 ## Rebuild
 
-From the repository root, run `python scripts/package_classroom_kit.py`. From the extracted kit folder, run `python package_classroom_kit.py`. R, the three Python analysis dependencies, pdfLaTeX and BibTeX must be available. The builder uses the specified Windows R and MiKTeX locations when present and otherwise looks on PATH.
+To change the slides, the educator guide or the concept sheet, edit the `.tex` file and run the builder. It recompiles all three PDFs and writes a new ZIP, so there is no manual zipping. Frames and pages can be added or removed. From the repository root, run `python scripts/package_classroom_kit.py`. From the extracted kit folder, run `python package_classroom_kit.py`. R, the three Python analysis dependencies, pdfLaTeX and BibTeX must be available. The builder uses the specified Windows R and MiKTeX locations when present and otherwise looks on PATH.
 
-The builder stages the sources, generates the two CSVs, compiles both PDFs twice, checks the resulting logs, and runs both labs from fresh working directories with a 45-second limit per process. It checks each matched oracle comparison, hashes the explicit payload, and writes `capre-classroom-kit.zip` in the sibling `downloads/` folder. Sorted file names, fixed ZIP metadata and stable PDF metadata permit byte-for-byte rebuilds with the same toolchain. Edit the TeX, notebooks, or diagram source directly. The builder reads these files on each run. In the repository it refreshes vendored code from the upstream R and Python folders.
+The builder stages the sources, generates the two CSVs, compiles the three PDFs twice, checks the resulting logs, and runs both labs from fresh working directories with a 45-second limit per process. It checks each matched oracle comparison, hashes the explicit payload, and writes `capre-classroom-kit.zip` in the sibling `downloads/` folder. Sorted file names, fixed ZIP metadata and stable PDF metadata permit byte-for-byte rebuilds with the same toolchain. Edit the TeX, notebooks, or diagram source directly. The builder reads these files on each run. In the repository it refreshes vendored code from the upstream R and Python folders.
 
 To compile the teaching documents by hand from the kit directory, use the following commands.
 
@@ -146,4 +158,6 @@ pdflatex -interaction=nonstopmode -halt-on-error study-guide.tex
 pdflatex -interaction=nonstopmode -halt-on-error study-guide.tex
 pdflatex -interaction=nonstopmode -halt-on-error slides.tex
 pdflatex -interaction=nonstopmode -halt-on-error slides.tex
+pdflatex -interaction=nonstopmode -halt-on-error concept-sheet.tex
+pdflatex -interaction=nonstopmode -halt-on-error concept-sheet.tex
 ```

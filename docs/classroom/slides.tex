@@ -1,4 +1,4 @@
-% Editable 13-frame lecture. The hidden notes include timings and discussion prompts.
+% Editable lecture deck. The hidden notes hold discussion prompts. Add or remove frames freely.
 \documentclass[aspectratio=169]{beamer}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern,amsmath,booktabs,tabularx,array,graphicx}
@@ -34,8 +34,8 @@
 \vspace{.38in}
 \bodytext Two proposals for one simulated loan applicant
 \gap
-\quiet{A 60--75 minute workshop in R or Python}
-\note{Start the 75-minute clock. Ask learners to name an edit that lowers a cash-flow underwriting default risk score without improving repayment capacity. Use the 60-minute option in the guide for a shorter class.}
+\quiet{About 90 minutes of hands-on coding, with some math, in R or Python}
+\note{Ask learners to name an edit that lowers a cash-flow underwriting default risk score without improving repayment capacity. Hand out the concept sheet.}
 \end{frame}
 
 \begin{frame}{Underwriting flags APP-0486}
@@ -49,7 +49,7 @@ One proposal mutes 7 overdraft alerts and trims 7 hard inquiries.
 Another raises paydown to 300 USD and reserve transfers to 250 USD.
 \gap
 \emphteal{Which change could lower 12-month default risk below the 0.18 cutoff?}
-\note{Minutes 0 to 8. Cohort default prevalence is 9.8 percent across 600 simulated files, with an 0.18 default risk score cutoff. Ask partners to commit to a prediction before seeing the causal graph.}
+\note{Cohort default prevalence is 9.8 percent across 600 simulated files, with an 0.18 default risk score cutoff. Ask partners to commit to a prediction before seeing the causal graph.}
 \end{frame}
 
 \begin{frame}{Why overdraft alerts predict default}
@@ -59,7 +59,7 @@ Another raises paydown to 300 USD and reserve transfers to 250 USD.
 Cash-flow distress drives banking-app overdraft alerts, inquiries, and default.
 Follow the arrows out of the app and bureau counts.
 \quiet{Selected paths in the simulator. Zero effect from alerts to default is set by construction.}
-\note{Minutes 8 to 14. No arrow leaves the alert or inquiry counts in this simulator. Note that in field trials automatic overdraft SMS alerts reduced overdraft charges by about a quarter, so real alerts are not inert.}
+\note{No arrow leaves the alert or inquiry counts in this simulator. Note that in field trials automatic overdraft SMS alerts reduced overdraft charges by about a quarter, so real alerts are not inert.}
 \end{frame}
 
 \begin{frame}{The Recording-Shortcut Goodhart Trap}
@@ -73,7 +73,22 @@ The unit-level contrast holds latent distress and financial balances fixed.
  = P(Y=1\mid u,e).
 \]
 \quiet{Here \(u,e\) hold the applicant's latent distress and structural disturbances fixed.}
-\note{Minutes 14 to 20. Ask what mechanism would have to enter the graph for an overdraft alert itself to lower default, such as timely borrower transfers before a fee posts.}
+\note{Ask what mechanism would have to enter the graph for an overdraft alert itself to lower default, such as timely borrower transfers before a fee posts.}
+\end{frame}
+
+\begin{frame}{Terms for today}
+\fontsize{19}{25}\selectfont
+\begin{tabularx}{\linewidth}{@{}l@{\hspace{.35in}}Y@{}}
+\toprule
+\textcolor{teal}{\textbf{Goodhart's law}} & When a measure becomes a target, it ceases to be a good measure.\\
+\textcolor{teal}{\textbf{Recording-shortcut trap}} & A search lowers the score by editing a recorded count with no arrow path to the outcome.\\
+\textcolor{teal}{\textbf{Classifier flip}} & The fitted score crosses the cutoff.\\
+\textcolor{teal}{\textbf{Recourse}} & The applicant's risk under intervention crosses it, at a cost inside the budget.\\
+\textcolor{teal}{\textbf{Ancestor}} & A feature with a path of arrows into the outcome. Only ancestors can be levers.\\ \bottomrule
+\end{tabularx}
+\gap
+\quiet{The concept sheet in the kit gives each definition with its formula.}
+\note{Goodhart's wording here is Strathern's 1997 paraphrase. Ask which of the two counts on the previous frame a lender could turn into a target.}
 \end{frame}
 
 \begin{frame}{What the four searches allow}
@@ -87,7 +102,7 @@ Causal, priced & Also propagate cash-flow actions to mediators.\\ \bottomrule
 \end{tabularx}
 \gap
 \quiet{The first two score eight measured features. The last two score the six observed ancestors.}
-\note{Minutes 20 to 26. Ask which columns enter prediction while locked against direct edits: credit-history years, revolving utilization, and reserve cushion.}
+\note{Ask which columns enter prediction while locked against direct edits: credit-history years, revolving utilization, and reserve cushion.}
 \end{frame}
 
 \begin{frame}{A locked mediator can respond}
@@ -101,7 +116,7 @@ Holding those balances fixed during a flat search starves the predicted response
 \gap
 Keep the applicant's residual. Update parent levers. Recompute utilization and
 cushion and score the profile with the six-ancestor model.
-\note{Minutes 26 to 32. In this cohort flat locked search finds zero flips because frozen utilization and cushion mask the cash-flow improvement.}
+\note{In this cohort flat locked search finds zero flips because frozen utilization and cushion mask the cash-flow improvement.}
 \end{frame}
 
 \begin{frame}{What does one budget session cost?}
@@ -116,7 +131,7 @@ Two separately initiated sessions & 3.358\\ \bottomrule
 \end{tabular}
 \gap
 \quiet{On APP-0559, sharing the setup lowers effort from 3.763 to 3.313, fitting inside 3.5.}
-\note{Minutes 32 to 37. Have the class recover the second 0.450 setup by subtraction. Effort units represent standardized household adjustment disutility.}
+\note{Have the class recover the second 0.450 setup by subtraction. Effort units represent standardized household adjustment disutility.}
 \end{frame}
 
 \begin{frame}{The effort-equalizing coordinate warp}
@@ -131,7 +146,7 @@ After paying setup \(K\), a bundle fits when its squared radius is at most
 \(B-K\). A steeper slope makes the same dollar change travel farther
 in effort coordinates.
 \quiet{Compare the two coordinates for APP-0486 in exercise 3.}
-\note{Minutes 37 to 42. Monotonicity rules forbid downward edits on paydown, savings transfers, and extra work hours.}
+\note{Monotonicity rules forbid downward edits on paydown, savings transfers, and extra work hours.}
 \end{frame}
 
 \begin{frame}{When fitted learners disagree}
@@ -145,7 +160,7 @@ influence. CAPRE compares fitted learners at a proposed profile.
 At mean 0.15 and spread 0.08, a penalty of 0.5 gives \emphteal{0.19}.
 Would the proposal pass at zero penalty?
 \quiet{The spread combines stack and uniform weights. It has no confidence-level interpretation.}
-\note{Minutes 42 to 47. Attribute the extreme-counterfactual argument to King and Zeng. The blended dispersion is CAPRE's sensitivity penalty.}
+\note{Attribute the extreme-counterfactual argument to King and Zeng. The blended dispersion is CAPRE's sensitivity penalty.}
 \end{frame}
 
 \begin{frame}{How many files support this profile?}
@@ -159,7 +174,7 @@ describes how concentrated those weights are.
 Four equal weights give \emphteal{4}. Weights \(0.7, 0.1, 0.1, 0.1\) give
 \emphteal{1.92}. What happens if every weight is divided by ten?
 \quiet{Read ESS beside model spread. Both measures depend on the feature space.}
-\note{Minutes 47 to 52. Common scaling cancels. Avoid interpreting high ESS as proof of unconfoundedness.}
+\note{Common scaling cancels. Avoid interpreting high ESS as proof of unconfoundedness.}
 \end{frame}
 
 \begin{frame}{At the keyboard}
@@ -173,7 +188,7 @@ Find the six flagged files. Compare cost-only alert shortcuts at two proxy price
 Reconstruct the joint session cost. Stress-test reserve cushion and check ESS.
 \gap
 \emphteal{Save one proposed action and its predicted risk before opening the key.}
-\note{Minutes 52 to 67. Pair an operator with a recorder. If time is short, compare APP-0559 and APP-0589.}
+\note{Pair an operator with a recorder. If time is short, compare APP-0559 and APP-0589.}
 \end{frame}
 
 \begin{frame}{The oracle reveal}
@@ -189,7 +204,7 @@ APP-0589 & .805 & .805 & .056 & 3.691\\ \bottomrule
 Who crosses 0.18 within 3.5 effort units? Which applicants achieve real risk
 reductions that exceed the household budget cap?
 \quiet{Omitted rows APP-0517 (cost 2.841) and APP-0584 (cost 3.036) also pass within budget.}
-\note{Minutes 67 to 72. Four of six pass the prescribed bundle within 3.5 units. Under optimized search, causal priced achieves 3 of 6 valid recourse flips in both R and Python, while flat priced achieves 0 of 6.}
+\note{Four of six pass the prescribed bundle within 3.5 units. Under optimized search, causal priced achieves 3 of 6 valid recourse flips in both R and Python, while flat priced achieves 0 of 6.}
 \end{frame}
 
 \begin{frame}{What would you tell the credit counselor?}
@@ -200,6 +215,6 @@ Trace the financial path by which the action alters default risk.
 \emphteal{Which part of that recommendation still requires longitudinal evidence?}
 \gap
 \quiet{Exit ticket, two sentences. Cite one result from your run and one assumption about latent distress, budget adherence, or data support.}
-\note{Minutes 72 to 75. Synthetic experiments provide a unit-level oracle comparator. In observational lending records the oracle is unobserved. Collect one exit ticket per pair.}
+\note{Synthetic experiments provide a unit-level oracle comparator. In observational lending records the oracle is unobserved. Collect one exit ticket per pair.}
 \end{frame}
 \end{document}

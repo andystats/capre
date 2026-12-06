@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="A 75-minute R and Python workshop on causal recourse, with a synthetic credit-underwriting cohort and a separate oracle answer key.">
+  <meta name="description" content="A hands-on R and Python workshop of about 90 minutes on causal recourse, with a synthetic credit-underwriting cohort and a separate oracle answer key.">
   <title>CAPRE for the Classroom</title>
   <link rel="stylesheet" href="../style.css">
   <style>
@@ -30,6 +30,13 @@
     .classroom .tracks > div { flex: 1 1 18rem; min-width: 0; }
     .classroom pre { background: #eff4f2; color: #193d42; font: .91rem/1.6 var(--mono, monospace); padding: .85rem; overflow-x: auto; margin: .7rem 0; }
     .classroom pre code { color: inherit; background: transparent; padding: 0; font: inherit; }
+    .classroom .steps { max-width: 65ch; margin: .5rem 0 0; padding-left: 1.4rem; }
+    .classroom .steps li { margin: .3rem 0; }
+    .classroom .terms { background: #eff4f2; border-left: 4px solid #087e83; margin: .5rem 0 1rem; padding: 1rem 1.2rem; }
+    .classroom .terms dt { font-weight: 650; margin-top: .8rem; }
+    .classroom .terms dt:first-child { margin-top: 0; }
+    .classroom .terms dd { margin: .15rem 0 0; max-width: 62ch; }
+    .classroom .eq { font-family: var(--serif, Georgia, serif); font-style: italic; white-space: nowrap; }
     .classroom footer { padding-bottom: 2.5rem; font-size: .94rem; }
   </style>
 </head>
@@ -38,27 +45,47 @@
     <header>
       <a href="../index.html">← CAPRE primer</a>
       <h1>CAPRE for the Classroom</h1>
-      <p class="intro">A cash-flow underwriting review can lower a default risk score below its 0.18 cutoff by muting banking-app overdraft alerts and bureau inquiries. Would the same household gain safer repayment capacity? Compare that shortcut with a joint budget restructuring session in a 75-minute R or Python workshop.</p>
+      <p class="intro">A cash-flow underwriting review can lower a default risk score below its 0.18 cutoff by muting banking-app overdraft alerts and bureau inquiries. Would the same household gain safer repayment capacity? Compare that shortcut with a joint budget restructuring session. The workshop runs about 90 minutes in R or Python: mostly hands-on coding, with some math.</p>
       <nav aria-label="Workshop materials">
         <a class="download" href="../downloads/capre-classroom-kit.zip" download>Download the classroom kit (ZIP)</a>
         <a href="study-guide.pdf">Educator guide (PDF)</a>
         <a href="slides.pdf">Teaching slides (PDF)</a>
+        <a href="concept-sheet.pdf">Concepts and formulas (PDF)</a>
       </nav>
     </header>
     <section aria-labelledby="schedule">
-      <h2 id="schedule">The 75-minute session</h2>
-      <table>
-        <thead><tr><th scope="col">Minutes</th><th scope="col">Class activity</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">0–8</th><td>Meet APP-0486 and name the two proposed edits.</td></tr>
-          <tr><th scope="row">8–20</th><td>Trace the path from cash-flow distress to overdraft alerts and default.</td></tr>
-          <tr><th scope="row">20–32</th><td>Compare four searches and follow transfers into utilization and cushion.</td></tr>
-          <tr><th scope="row">32–42</th><td>Price a shared banking session and calculate its effort coordinates.</td></tr>
-          <tr><th scope="row">42–52</th><td>Read learner disagreement and local effective sample size.</td></tr>
-          <tr><th scope="row">52–67</th><td>Work the first four exercises in pairs. Save your predicted changes.</td></tr>
-          <tr><th scope="row">67–75</th><td>Reveal the oracle in exercise 5 and explain one discrepancy.</td></tr>
-        </tbody>
-      </table>
+      <h2 id="schedule">What the session covers</h2>
+      <ol class="steps">
+        <li>Meet APP-0486 and name the two proposed edits.</li>
+        <li>Trace the path from cash-flow distress to overdraft alerts and default.</li>
+        <li>Compare four searches and follow transfers into utilization and cushion.</li>
+        <li>Price a shared banking session and calculate its effort coordinates.</li>
+        <li>Read learner disagreement and local effective sample size.</li>
+        <li>Work the first four exercises in pairs. Save your predicted changes.</li>
+        <li>Reveal the oracle in exercise 5 and explain one discrepancy.</li>
+      </ol>
+    </section>
+    <section aria-labelledby="terms">
+      <h2 id="terms">Key terms and formulas</h2>
+      <dl class="terms">
+        <dt>Goodhart's law</dt>
+        <dd>When a measure becomes a target, it ceases to be a good measure (Strathern's 1997 wording of Goodhart's observation).</dd>
+        <dt>Recording-Shortcut Goodhart Trap</dt>
+        <dd>A search lowers a fitted score by editing a recorded count that has no directed path to the outcome. The score falls and the risk does not: <span class="eq">P(Y = 1 | do(proxy cut), u, e) = P(Y = 1 | u, e)</span>.</dd>
+        <dt>Observing and intervening</dt>
+        <dd><span class="eq">P(Y = 1 | X = x)</span> describes applicants whose file shows <var>x</var>. <span class="eq">P(Y = 1 | do(X = x))</span> describes what happens when <var>X</var> is set to <var>x</var>. They differ when <var>X</var> and <var>Y</var> share a cause.</dd>
+        <dt>Identifiable</dt>
+        <dd>A causal quantity that can be written using only the distribution of measured variables. Hidden distress points into every lever and into default in this cohort, so no adjustment is possible and the oracle key supplies the comparison.</dd>
+        <dt>Classifier flip and recourse</dt>
+        <dd>A flip moves the fitted score across the 0.18 cutoff. Recourse moves the applicant's risk under intervention across it at a cost inside the budget.</dd>
+        <dt>Effort cost</dt>
+        <dd><span class="eq">C = K + Σ<sub>j</sub> c<sub>j</sub><sup>±</sup> |δ<sub>j</sub>|<sup>γ<sub>j</sub></sup> ≤ B</span>, where <var>δ<sub>j</sub></var> is the change in training SDs, <var>c<sub>j</sub><sup>±</sup></var> the price for that direction and <var>K</var> the setup charges.</dd>
+        <dt>Decision rule</dt>
+        <dd><span class="eq">p<sub>SL</sub> + λ<sub>MD</sub> σ<sub>MD</sub> ≤ 0.18</span>, where <var>p<sub>SL</sub></var> is the ensemble score and <var>σ<sub>MD</sub></var> the spread of the fitted learners at the proposed profile.</dd>
+        <dt>Local support</dt>
+        <dd><span class="eq">ESS = (Σ<sub>i</sub> a<sub>i</sub>)<sup>2</sup> / Σ<sub>i</sub> a<sub>i</sub><sup>2</sup></span> for kernel weights <var>a<sub>i</sub></var> on the training applicants.</dd>
+      </dl>
+      <p>The <a href="concept-sheet.pdf">concepts and formulas sheet (PDF)</a> gives each of these in full, with causal graphs, the adjustment formula and the equations CAPRE computes.</p>
     </section>
     <section aria-labelledby="start">
       <h2 id="start">Start the student worksheet</h2>

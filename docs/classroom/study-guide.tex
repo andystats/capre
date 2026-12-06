@@ -23,13 +23,13 @@
 \pagestyle{fancy}\fancyhf{}
 \fancyhead[L]{\small\color{muted}CAPRE for the Classroom}
 \fancyhead[R]{\small\color{muted}Educator study guide}
-\fancyfoot[R]{\small\color{muted}\thepage\ / 6}
+\fancyfoot[R]{\small\color{muted}\thepage\ / \pageref*{lastpage}}
 \renewcommand{\headrulewidth}{0pt}
 \newcommand{\lead}[1]{{\large\color{ink}#1\par}}
 \newcommand{\task}[2]{\subsection{#1}#2}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \begin{document}
-{\small\color{teal}75-minute workshop \enspace / \enspace R or Python}\par
+{\small\color{teal}About 90 minutes \enspace / \enspace hands-on coding with some math \enspace / \enspace R or Python}\par
 {\fontsize{32}{36}\selectfont\bfseries\color{ink}Can a lower default risk score\\buy a safer loan?\par}
 \lead{A teaching case in Causal Price-Elastic Recourse (CAPRE)}
 
@@ -46,16 +46,18 @@ price a shared banking session in effort coordinates, and judge a proposed profi
 learner disagreement and local support. Each pair will defend a recommendation for one
 simulated applicant using its own cost and risk.
 
-\subsection{A 75-minute class sequence}
-\begin{tabularx}{\linewidth}{@{}p{.82in}Y@{}}
-\toprule \textbf{Minutes} & \textbf{Activity and question} \\ \midrule
-0--8 & Introduce APP-0486. What decision does a default risk score support on its own?\\
-8--20 & Trace distress, overdraft alerts, and default. Predict what a proxy cut changes.\\
-20--32 & Compare the four search modes. Follow paydown and savings into underwriting states.\\
-32--42 & Price a joint budget session. Recover variable effort from two coordinates.\\
-42--52 & Compare extrapolations. Work a numerical spread and overlap example.\\
-52--67 & In pairs, run exercises 1 to 4 in either language. Save one proposed action.\\
-67--75 & Open the oracle in exercise 5. Explain one crossing and one failed plan.\\
+\subsection{The class sequence}
+Plan on about 90 minutes. About half is coding in pairs and the rest is discussion
+and a few short calculations.
+\begin{tabularx}{\linewidth}{@{}p{.42in}Y@{}}
+\toprule \textbf{Step} & \textbf{Activity and question} \\ \midrule
+1 & Introduce APP-0486. What decision does a default risk score support on its own?\\
+2 & Trace distress, overdraft alerts, and default. Predict what a proxy cut changes.\\
+3 & Compare the four search modes. Follow paydown and savings into underwriting states.\\
+4 & Price a joint budget session. Recover variable effort from two coordinates.\\
+5 & Compare extrapolations. Work a numerical spread and overlap example.\\
+6 & In pairs, run exercises 1 to 4 in either language. Save one proposed action.\\
+7 & Open the oracle in exercise 5. Explain one crossing and one failed plan.\\
 \bottomrule
 \end{tabularx}
 
@@ -63,8 +65,9 @@ simulated applicant using its own cost and risk.
 Extract the whole kit. Ask pairs to open the student worksheet in one language.
 Keep the oracle key and instructor notebook closed through exercise 4. Basic
 probability and familiarity with a regression prediction are sufficient.
-For a 60-minute session, supply the two fitted-model summaries and work the price
-calculation together. Reserve the closing eight minutes for the audit.
+Give each student the concept sheet (\texttt{concept-sheet.pdf}), which defines the
+terms and lists the formulas. With less time, supply the two fitted-model summaries,
+work the price calculation together, and keep the oracle audit.
 
 \newpage
 \section{The Recording-Shortcut Goodhart Trap}
@@ -272,4 +275,5 @@ APP-0589 & .805 & .805 & .056 & 3.691 & Over budget\\ \bottomrule
 
 {\scriptsize\renewcommand{\refname}{Readings}
 \bibliographystyle{plain}\bibliography{references}}
+\label{lastpage}
 \end{document}

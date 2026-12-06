@@ -33,14 +33,15 @@ R_MODULES = ("capre.R", "superlearner.R", "datasets.R", "plot.R")
 PY_MODULES = ("__init__.py", "credence.py", "datasets.py", "navigator.py", "scm.py",
               "solver.py", "spec.py", "superlearner.py")
 AUTHORED = (
-    "README.md", "index.html", "study-guide.tex", "references.bib", "slides.tex",
+    "README.md", "index.html", "study-guide.tex", "references.bib", "slides.tex", "concept-sheet.tex",
     "figures/proxy-paths.drawio", "figures/proxy-paths.pdf", "data/workshop-design.json",
     "r-workshop/class-lab.R", "r-workshop/capre-exercise.R", "r-workshop/design.R",
     "r-workshop/student-worksheet.Rmd", "r-workshop/instructor-solutions.Rmd",
     "python-workshop/class_lab.py", "python-workshop/capre_exercise.py", "python-workshop/class_design.py",
     "python-workshop/plot_counts.py", "python-workshop/student_workshop.ipynb", "python-workshop/instructor_solutions.ipynb",
 )
-GENERATED = ("data/credit-underwriting-cohort.csv", "data/oracle-answer-key.csv", "study-guide.pdf", "slides.pdf")
+GENERATED = ("data/credit-underwriting-cohort.csv", "data/oracle-answer-key.csv", "study-guide.pdf", "slides.pdf",
+             "concept-sheet.pdf")
 ORIGINS = {"LICENSE": "LICENSE",
            **{f"r-workshop/R/{n}": f"r/R/{n}" for n in R_MODULES},
            **{f"python-workshop/capre/{n}": f"python/src/capre/{n}" for n in PY_MODULES}}
@@ -119,7 +120,7 @@ def compile_pdfs(stage, env):
     (stage / "study-guide.aux").write_text(
         "\\relax\n\\citation{*}\n\\bibstyle{plain}\n\\bibdata{references}\n", encoding="ascii")
     run([bibtex, "study-guide"], stage, env, 45)
-    for name, pages in (("study-guide", 6), ("slides", 13)):
+    for name in ("study-guide", "slides", "concept-sheet"):
         for _ in range(2):
             run([latex, "-interaction=nonstopmode", "-halt-on-error", name + ".tex"], stage, env, 90)
         log = (stage / (name + ".log")).read_text(encoding="utf-8", errors="replace")
@@ -127,9 +128,10 @@ def compile_pdfs(stage, env):
                      r"(Citation|Reference) .+ undefined|Rerun to get", log, re.IGNORECASE):
             lines = [s for s in log.splitlines() if re.search(r"Overfull|undefined|Rerun to get", s, re.I)]
             raise ValueError(f"{name} did not pass typesetting checks:\n" + "\n".join(lines))
-        if not re.search(rf"\({pages} pages?,", log):
-            raise ValueError(f"Expected {pages} pages in {name}.pdf.")
-        print(f"{name}.pdf: {pages} pages, two passes, clean references and boxes.", flush=True)
+        pages = re.search(r"\((\d+) pages?,", log)
+        if not pages:
+            raise ValueError(f"{name}.pdf was not written.")
+        print(f"{name}.pdf: {pages.group(1)} pages, two passes, clean references and boxes.", flush=True)
 
 
 def read_csv(path):

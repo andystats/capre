@@ -33,7 +33,7 @@ This repository houses the formal mathematical arguments (with Lean 4 mechanizat
   - Matched R and Python credit-default generator (`capre_credit_demo_data()` and `make_credit_default_demo()`) powering the interactive visual primer, vignettes, and classroom kit alongside `capre_icu_demo_data()` / `make_icu_hapri_demo()`,
   - Native labeled causal recourse graph plotting and `dagitty` / `ggdag` export (`plot(dag, ...)`, `capre_plot_dag()`, `capre_dag_layout()`, and `capre_to_dagitty()`),
   - Compact console `print()` methods for causal graphs, price tables, fitted structural models, ensembles and search results, and a `predict()` method for the ensemble,
-  - Complete six-part runnable package tour ([`docs/tour/`](docs/tour/index.html)) covering every exported function family.
+  - Complete five-part runnable package tour ([`docs/tour/`](docs/tour/index.html)) covering every exported function family.
 - **Research horizons (`v0.5+`):**
   - **Longitudinal multi-decision recourse:** Extending single-period effort budgets across sequential decisions under treatment-confounder feedback, connecting recourse search with longitudinal modified treatment policies (`lmtp` and `ltmle`),
   - **Empirical disutility calibration:** Routines to estimate `setup_cost`, directional slopes, and effort convexity directly from Discrete Choice Experiments (DCEs) and activity-based costing logs,
