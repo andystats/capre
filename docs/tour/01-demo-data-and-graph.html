@@ -351,13 +351,33 @@ capre_topological_order(d$dag, observed_only = TRUE)</code></pre>
         <summary>What the flag does not tell you</summary>
         <div class="detail-body">
           <p>
-            The check is structural and conservative. An observed ancestor <code>X</code> is flagged whenever a latent variable reaches <code>X</code> and also reaches the outcome along some directed path that does not pass through <code>X</code>.
+            By default (<code>rule = &quot;adjustment&quot;</code>) the check asks whether any set of measured variables is a valid adjustment set for the total effect of <code>X</code> on the outcome, using the constructive criterion of van der Zander, Li&#x15B;kiewicz and Textor (2019). <code>X</code> is flagged only when no such set exists. The older check is still available as <code>rule = &quot;latent_path&quot;</code>. It flags every measured ancestor that shares a latent ancestor with the outcome, even when another measured variable blocks the backdoor path.
+          </p>
+<div class="code-pair">
+<pre class="code-block" tabindex="0" role="region" aria-label="R code"><code>g_chain &lt;- capre_dag_from_dagitty(&quot;dag { U [latent]; U -&gt; A -&gt; X -&gt; Y; U -&gt; Y }&quot;)
+capre_confounded_ancestors(g_chain, &quot;Y&quot;)
+capre_confounded_ancestors(g_chain, &quot;Y&quot;, rule = &quot;latent_path&quot;)
+
+g_front &lt;- capre_dag_from_dagitty(&quot;dag { U [latent]; U -&gt; X; U -&gt; Y; X -&gt; M -&gt; Y }&quot;)
+capre_confounded_ancestors(g_front, &quot;Y&quot;)</code></pre>
+<pre class="code-output" tabindex="0" role="region" aria-label="Printed output">[1] &quot;A&quot;
+[1] &quot;A&quot; &quot;X&quot;
+[1] &quot;X&quot;</pre>
+</div>
+          <p>
+            In the first graph, adjusting for measured <code>A</code> identifies the effect of <code>X</code>, so the default flags <code>A</code> alone. Three limits remain.
           </p>
           <p>
-            It does not test whether conditioning on another measured covariate blocks the backdoor path. In <code>U -&gt; A -&gt; X -&gt; Y</code> with <code>U -&gt; Y</code> and latent <code>U</code>, adjusting for observed <code>A</code> identifies the effect of <code>X</code>, yet both <code>A</code> and <code>X</code> are reported.
+            <strong>A flag is not a proof of non-identifiability.</strong> It means no measured adjustment set exists. In the second graph <code>X</code> is flagged, yet the front-door formula through <code>M</code> identifies its effect.
           </p>
           <p>
-            Treat the output as an audit warning rather than a proof of non-identifiability.
+            <strong>The check takes one variable at a time.</strong> A plan that moves several levers together is a joint intervention, and the flag does not assess it.
+          </p>
+          <p>
+            <strong>The check trusts the graph you declare.</strong> A hidden cause that is missing from the graph cannot be flagged. An unflagged cause is identifiable in the graph, and the fitted model still has to adjust for the right variables.
+          </p>
+          <p>
+            The search does not use the flag. It is reported in the result (Part 5) and marked in the graph plot, so treat it as an audit warning.
           </p>
         </div>
       </details>
@@ -571,7 +591,7 @@ cat(capre_to_dagitty(g_small, outcome = &quot;default&quot;, exposure = &quot;pa
             <strong>1.</strong> All eight feature columns are identical (<code>TRUE</code>) because <code>gamma_u</code> enters only the <code>loan_default</code> log-odds equation. Doubling <code>gamma_u</code> roughly doubles both proxy slopes in the fitted default risk score: <code>hard_inquiries_12m</code> rises from <code>0.0645</code> to <code>0.1237</code> and <code>overdraft_alerts_12m</code> rises from <code>0.0686</code> to <code>0.1379</code>.
           </p>
           <p>
-            <strong>2.</strong> Yes, both remain flagged. <code>U_distress</code> still reaches <code>loan_default</code> around each mediator via the other mediator: <code>revolving_util_pct</code> has the backdoor path <code>U_distress -&gt; cushion_months -&gt; loan_default</code>, and <code>cushion_months</code> has <code>U_distress -&gt; revolving_util_pct -&gt; loan_default</code>.
+            <strong>2.</strong> Under the default rule only <code>revolving_util_pct</code> remains flagged. Without <code>U_distress -&gt; loan_default</code>, the backdoor path from <code>cushion_months</code> runs through <code>U_distress -&gt; revolving_util_pct -&gt; loan_default</code>, and adjusting for measured <code>revolving_util_pct</code>, <code>auto_paydown_usd</code> and <code>extra_work_hours</code> blocks it. <code>revolving_util_pct</code> still has the backdoor path <code>U_distress -&gt; cushion_months -&gt; loan_default</code>, and <code>cushion_months</code> cannot be adjusted for because it lies on a causal path from <code>revolving_util_pct</code> to default. With <code>rule = &quot;latent_path&quot;</code> both remain flagged.
           </p>
           <p>
             <strong>3.</strong> Only <code>hard_inquiries_12m</code>. Adding <code>overdraft_alerts_12m -&gt; loan_default</code> makes overdraft alerts an ancestor of default, opening the gate so recourse search can act on them. The ancestor gate enforces the causal assumptions you declare.
