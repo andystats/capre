@@ -122,6 +122,7 @@ def main() -> None:
             REPO / "docs" / "classroom" / "README.md",
         ]
         + sorted((REPO / "docs" / "tour").glob("*.html"))
+        + sorted((REPO / "docs" / "tour" / "python").glob("*.html"))
         + sorted((REPO / "python" / "vignettes").glob("*.md"))
         + sorted((REPO / "r" / "vignettes").glob("*.Rmd"))
         + sorted((REPO / "r" / "vignettes").glob("*.Rnw"))
@@ -192,6 +193,8 @@ def main() -> None:
     check_local_html_links(REPO / "docs" / "classroom" / "index.html", issues)
     for tour_html in sorted((REPO / "docs" / "tour").glob("*.html")):
         check_local_html_links(tour_html, issues)
+    for py_tour_html in sorted((REPO / "docs" / "tour" / "python").glob("*.html")):
+        check_local_html_links(py_tour_html, issues)
 
     # Check tutorial JSON contract
     cohort_json = REPO / "docs" / "data" / "worked_cohort.json"

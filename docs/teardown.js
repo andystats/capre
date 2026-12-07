@@ -15,8 +15,9 @@
   var build = document.getElementById("td-build");
   var rows = Array.prototype.slice.call(document.querySelectorAll(".td-in"));
   var modeEls = Array.prototype.slice.call(document.querySelectorAll(".td-mode-name"));
-  var elPlans = document.getElementById("td-plans"), PLANS = {};
+  var elPlans = document.getElementById("td-plans"), elPlansPy = document.getElementById("td-plans-py"), PLANS = {}, PLANS_PY = {};
   try { PLANS = JSON.parse(elPlans.getAttribute("data-plans")); } catch (e) { PLANS = {}; }
+  try { PLANS_PY = JSON.parse(elPlans.getAttribute("data-plans-py")); } catch (e) { PLANS_PY = {}; }
 
   /* ---- clock ------------------------------------------------------------ */
   var LOOP = 31;
@@ -540,6 +541,7 @@
       });
       modeEls.forEach(function (el) { el.textContent = mode; });
       if (elPlans && PLANS[key]) elPlans.textContent = PLANS[key].plans;
+      if (elPlansPy && PLANS_PY[key]) elPlansPy.textContent = PLANS_PY[key].plans;
       lastKey = key + st.active;
     }
   }
@@ -679,5 +681,78 @@
       obs.observe(first);
       obs.observe(last);
     }
+  }
+})();
+
+/* R | Python call switcher (#td-build), interactive pipeline stage nodes (#td-pipeline-fig), and Expand/Collapse all (#reference). */
+(function () {
+  "use strict";
+  var build = document.getElementById("td-build");
+  if (build) {
+    var langBtns = Array.prototype.slice.call(build.querySelectorAll("[data-call-lang]"));
+    langBtns.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var lang = btn.getAttribute("data-call-lang");
+        build.setAttribute("data-call-lang", lang);
+        langBtns.forEach(function (b) {
+          b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+        });
+      });
+    });
+  }
+
+  var pipeNodes = Array.prototype.slice.call(document.querySelectorAll(".td-pipe-node[data-stage]"));
+  var specRows = Array.prototype.slice.call(document.querySelectorAll(".td-spec-table tbody tr"));
+  function highlightStage(num) {
+    var target = document.getElementById("spec-stage-" + num);
+    if (!target) return;
+    specRows.forEach(function (r) { r.classList.toggle("is-lit", r === target); });
+    if (target.scrollIntoView) target.scrollIntoView({ block: "nearest" });
+  }
+  pipeNodes.forEach(function (node) {
+    var stageNum = node.getAttribute("data-stage");
+    node.setAttribute("tabindex", "0");
+    node.setAttribute("role", "button");
+    node.setAttribute("aria-description", "Highlights specification row below");
+    node.addEventListener("click", function () { highlightStage(stageNum); });
+    node.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") highlightStage(stageNum);
+      else if (e.key === " ") e.preventDefault();
+    });
+    node.addEventListener("keyup", function (e) {
+      if (e.key === " ") highlightStage(stageNum);
+    });
+  });
+
+  var refSection = document.getElementById("reference");
+  if (refSection) {
+    function toggleAll(btn, container) {
+      var expand = btn.getAttribute("aria-expanded") !== "true";
+      Array.prototype.forEach.call(container.querySelectorAll(":scope > details"), function (d) {
+        d.open = expand;
+      });
+    }
+    if ("CommandEvent" in window) {
+      document.addEventListener("command", function (e) {
+        if (e.command === "--toggle-all") toggleAll(e.source, e.target);
+      }, true);
+    }
+    if (!(typeof HTMLButtonElement !== "undefined" && Object.hasOwn && Object.hasOwn(HTMLButtonElement.prototype, "commandForElement"))) {
+      var expBtn = refSection.querySelector('[command="--toggle-all"]');
+      if (expBtn) {
+        expBtn.addEventListener("click", function (e) {
+          if (e.defaultPrevented) return;
+          toggleAll(expBtn, refSection);
+        });
+      }
+    }
+    document.addEventListener("toggle", function (e) {
+      if (!e.target || e.target.parentElement !== refSection || e.target.tagName !== "DETAILS") return;
+      var btn = refSection.querySelector(':scope .td-ref-head [command="--toggle-all"]');
+      if (!btn) return;
+      var items = refSection.querySelectorAll(":scope > details");
+      var allOpen = Array.prototype.every.call(items, function (d) { return d.open; });
+      btn.setAttribute("aria-expanded", allOpen ? "true" : "false");
+    }, true);
   }
 })();
