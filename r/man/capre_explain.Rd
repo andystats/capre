@@ -15,7 +15,8 @@ capre_explain(query_row, predict_fn, train_df, feature_columns, outcome,
            "flat_locked_priced", "flat_priced", "flat_unpriced"),
   total_cfs = 3L, max_bundle_size = 2L, max_anchor_levers = 8L,
   seed = 12345L, dispersion_fn = NULL, causal_dispersion_fn = NULL,
-  lambda_md = 0, min_overlap_ess = 0)
+  lambda_md = 0, min_overlap_ess = 0, rival_dags = NULL,
+  require_all_graphs = FALSE)
 
 capre_to_json(result)
 
@@ -58,6 +59,13 @@ capre_to_json(result)
   ancestor-gated mode. It takes precedence in those modes.}
   \item{lambda_md}{Nonnegative multiplier on model disagreement.}
   \item{min_overlap_ess}{Minimum permitted kernel effective sample size.}
+  \item{rival_dags}{Optional named list of competing
+  \code{\link{capre_dag_spec}} objects used to attach a cross-graph
+  sensitivity audit (\code{graph_sensitivity}) to the result.}
+  \item{require_all_graphs}{\code{TRUE} or \code{FALSE}. When \code{TRUE}
+  (requiring \code{rival_dags}), candidate search and bundle pruning retain
+  only plans that pass the identifiability gate, buffered risk cutoff and
+  overlap floor across every supplied graph.}
   \item{result, x}{A result from \code{capre_explain}.}
   \item{...}{Ignored by \code{print}.}
 }
@@ -129,6 +137,9 @@ elements:
   \code{overlap_ess}, \code{icer} (cost divided by predicted risk reduction)
   and \code{descent_curve} (interpolated risks along the segment from factual
   to final state).}
+  \item{\code{graph_sensitivity}}{Present when \code{rival_dags} is supplied:
+  a \code{\link{capre_graph_sensitivity}} audit across the primary and rival
+  graphs.}
 }
 \code{capre_to_json} returns a length-one character JSON representation of
 \code{result}. The \code{print} method shows the mode, the risk before and
@@ -147,4 +158,4 @@ res$options[[1]]$icer
 invisible(capre_to_json(res))
 }
 \seealso{\code{\link{capre_fit_scm}}, \code{\link{capre_superlearner}},
-\code{\link{capre_elastic_warp}}}
+\code{\link{capre_elastic_warp}}, \code{\link{capre_graph_sensitivity}}}

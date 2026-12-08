@@ -9,6 +9,7 @@ import math
 import re
 import warnings
 from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
+import pandas as pd
 
 FrozenSetStr = frozenset
 
@@ -676,6 +677,204 @@ def _json_num(val: Optional[float], ndigits: int) -> Optional[float]:
     return round(f, ndigits)
 
 
+@dataclass(frozen=True)
+class GraphOptionEvaluation:
+    """Identifiability and estimation audit of one action bundle under one competing DAG."""
+
+    graph_name: str
+    all_actions_ancestors: bool
+    non_ancestor_actions: Tuple[str, ...]
+    confounded_actions: Tuple[str, ...]
+    confounded_mediators: Tuple[str, ...]
+    propagated_state: Dict[str, float]
+    risk_before: float
+    risk_after: float
+    model_disagreement: float
+    buffered_risk: float
+    overlap_ess: float
+    clears_threshold: bool
+    passes: bool
+
+    def to_dict(self, factual: Optional[Dict[str, float]] = None) -> dict:
+        return {
+            "graph_name": self.graph_name,
+            "all_actions_ancestors": bool(self.all_actions_ancestors),
+            "non_ancestor_actions": list(self.non_ancestor_actions),
+            "confounded_actions": list(self.confounded_actions),
+            "confounded_mediators": list(self.confounded_mediators),
+            "propagated_mediator_levels": {
+                k: _json_num(v, 4)
+                for k, v in self.propagated_state.items()
+                if factual is None or abs(float(v) - float(factual.get(k, v))) > 1e-7
+            },
+            "risk_before": _json_num(self.risk_before, 6),
+            "risk_after": _json_num(self.risk_after, 6),
+            "model_disagreement": _json_num(self.model_disagreement, 6),
+            "buffered_risk": _json_num(self.buffered_risk, 6),
+            "overlap_ess": _json_num(self.overlap_ess, 2),
+            "clears_threshold": bool(self.clears_threshold),
+            "passes": bool(self.passes),
+        }
+
+
+@dataclass(frozen=True)
+class OptionGraphSensitivity:
+    """Cross-graph robustness summary for one candidate option across competing domain DAGs."""
+
+    option_index: int
+    actions: Dict[str, float]
+    total_cost: float
+    evaluations: Dict[str, GraphOptionEvaluation]
+    n_graphs: int
+    n_ancestor_valid: int
+    n_unconfounded_actions: int
+    n_unconfounded_pathways: int
+    n_passing: int
+    pass_rate: float
+    all_graphs_pass: bool
+    min_risk_after: float
+    max_risk_after: float
+    max_buffered_risk: float
+    min_overlap_ess: float
+
+    def to_dict(self, factual: Optional[Dict[str, float]] = None) -> dict:
+        return {
+            "option_index": int(self.option_index),
+            "actions": {k: _json_num(v, 4) for k, v in self.actions.items()},
+            "total_cost": _json_num(self.total_cost, 4),
+            "n_graphs": int(self.n_graphs),
+            "n_ancestor_valid": int(self.n_ancestor_valid),
+            "n_unconfounded_actions": int(self.n_unconfounded_actions),
+            "n_unconfounded_pathways": int(self.n_unconfounded_pathways),
+            "n_passing": int(self.n_passing),
+            "pass_rate": _json_num(self.pass_rate, 6),
+            "all_graphs_pass": bool(self.all_graphs_pass),
+            "min_risk_after": _json_num(self.min_risk_after, 6),
+            "max_risk_after": _json_num(self.max_risk_after, 6),
+            "max_buffered_risk": _json_num(self.max_buffered_risk, 6),
+            "min_overlap_ess": _json_num(self.min_overlap_ess, 2),
+            "evaluations": {
+                g_name: ev.to_dict(factual=factual)
+                for g_name, ev in self.evaluations.items()
+            },
+        }
+
+
+@dataclass
+class GraphSensitivityResult:
+    """Structural sensitivity report across domain-specified competing causal graphs."""
+
+    graph_names: Tuple[str, ...]
+    threshold: float
+    lambda_md: float
+    min_overlap_ess: float
+    confounding_rule: str
+    options: List[OptionGraphSensitivity]
+
+    def to_dataframe(self) -> pd.DataFrame:
+        """Return a tidy DataFrame with one row per (option_index, graph_name)."""
+        cols = [
+            "option_index",
+            "actions",
+            "total_cost",
+            "graph",
+            "all_actions_ancestors",
+            "non_ancestor_actions",
+            "confounded_actions",
+            "confounded_mediators",
+            "risk_before",
+            "risk_after",
+            "model_disagreement",
+            "buffered_risk",
+            "overlap_ess",
+            "clears_threshold",
+            "passes",
+        ]
+        rows: List[dict] = []
+        for opt in self.options:
+            act_str = ", ".join(f"{k}={v:g}" for k, v in opt.actions.items())
+            for g_name in self.graph_names:
+                ev = opt.evaluations[g_name]
+                rows.append(
+                    {
+                        "option_index": int(opt.option_index),
+                        "actions": act_str,
+                        "total_cost": float(opt.total_cost),
+                        "graph": g_name,
+                        "all_actions_ancestors": bool(ev.all_actions_ancestors),
+                        "non_ancestor_actions": ",".join(ev.non_ancestor_actions),
+                        "confounded_actions": ",".join(ev.confounded_actions),
+                        "confounded_mediators": ",".join(ev.confounded_mediators),
+                        "risk_before": float(ev.risk_before),
+                        "risk_after": float(ev.risk_after),
+                        "model_disagreement": float(ev.model_disagreement),
+                        "buffered_risk": float(ev.buffered_risk),
+                        "overlap_ess": float(ev.overlap_ess),
+                        "clears_threshold": bool(ev.clears_threshold),
+                        "passes": bool(ev.passes),
+                    }
+                )
+        if not rows:
+            return pd.DataFrame(columns=cols)
+        return pd.DataFrame(rows, columns=cols)
+
+    def summary_dataframe(self) -> pd.DataFrame:
+        """Return a one-row-per-option cross-graph summary DataFrame."""
+        cols = [
+            "option_index",
+            "actions",
+            "total_cost",
+            "n_graphs",
+            "n_ancestor_valid",
+            "n_unconfounded_actions",
+            "n_unconfounded_pathways",
+            "n_passing",
+            "pass_rate",
+            "all_graphs_pass",
+            "min_risk_after",
+            "max_risk_after",
+            "max_buffered_risk",
+            "min_overlap_ess",
+        ]
+        rows: List[dict] = []
+        for opt in self.options:
+            act_str = ", ".join(f"{k}={v:g}" for k, v in opt.actions.items())
+            rows.append(
+                {
+                    "option_index": int(opt.option_index),
+                    "actions": act_str,
+                    "total_cost": float(opt.total_cost),
+                    "n_graphs": int(opt.n_graphs),
+                    "n_ancestor_valid": int(opt.n_ancestor_valid),
+                    "n_unconfounded_actions": int(opt.n_unconfounded_actions),
+                    "n_unconfounded_pathways": int(opt.n_unconfounded_pathways),
+                    "n_passing": int(opt.n_passing),
+                    "pass_rate": float(opt.pass_rate),
+                    "all_graphs_pass": bool(opt.all_graphs_pass),
+                    "min_risk_after": float(opt.min_risk_after),
+                    "max_risk_after": float(opt.max_risk_after),
+                    "max_buffered_risk": float(opt.max_buffered_risk),
+                    "min_overlap_ess": float(opt.min_overlap_ess),
+                }
+            )
+        if not rows:
+            return pd.DataFrame(columns=cols)
+        return pd.DataFrame(rows, columns=cols)
+
+    def to_dict(self, factual: Optional[Dict[str, float]] = None) -> dict:
+        return {
+            "graph_names": list(self.graph_names),
+            "threshold": _json_num(self.threshold, 6),
+            "lambda_md": _json_num(self.lambda_md, 6),
+            "min_overlap_ess": _json_num(self.min_overlap_ess, 2),
+            "confounding_rule": self.confounding_rule,
+            "options": [opt.to_dict(factual=factual) for opt in self.options],
+        }
+
+    def to_json(self, indent: int = 2) -> str:
+        return json.dumps(self.to_dict(), indent=indent, allow_nan=False)
+
+
 @dataclass
 class RecourseResult:
     mode: str
@@ -688,9 +887,10 @@ class RecourseResult:
     confounded_ancestors: List[str]
     causal_shap_attributions: Dict[str, float]
     options: List[CounterfactualOption]
+    graph_sensitivity: Optional[GraphSensitivityResult] = None
 
     def to_dict(self, factual: Optional[Dict[str, float]] = None) -> dict:
-        return {
+        payload = {
             "mode": self.mode,
             "threshold": _json_num(self.threshold, 6),
             "budget": _json_num(self.budget, 6),
@@ -723,6 +923,9 @@ class RecourseResult:
                 for opt in opt_list(self.options)
             ],
         }
+        if self.graph_sensitivity is not None:
+            payload["graph_sensitivity"] = self.graph_sensitivity.to_dict(factual=factual)
+        return payload
 
     def to_json(self, indent: int = 2) -> str:
         return json.dumps(self.to_dict(), indent=indent, allow_nan=False)

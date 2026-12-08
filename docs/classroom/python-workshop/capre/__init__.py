@@ -1,6 +1,15 @@
-from .spec import DAGSpec, LeverSpec, PriceTable, CounterfactualOption, RecourseResult
+from .spec import (
+    DAGSpec,
+    LeverSpec,
+    PriceTable,
+    CounterfactualOption,
+    GraphOptionEvaluation,
+    OptionGraphSensitivity,
+    GraphSensitivityResult,
+    RecourseResult,
+)
 from .scm import LinearStructuralModel
-from .solver import CapreExplainer, PriceDiceExplainer
+from .solver import CapreExplainer, PriceDiceExplainer, capre_graph_sensitivity
 from .superlearner import CapreSuperLearner, MahalanobisOverlapIndex, SuperLearnerPrediction
 from .datasets import CapreDemoBundle, make_credit_default_demo, make_icu_hapri_demo
 from .credence import CredenceTabularVAE, credence_realism_diagnostics
@@ -21,10 +30,14 @@ __all__ = [
     "LeverSpec",
     "PriceTable",
     "CounterfactualOption",
+    "GraphOptionEvaluation",
+    "OptionGraphSensitivity",
+    "GraphSensitivityResult",
     "RecourseResult",
     "LinearStructuralModel",
     "CapreExplainer",
     "PriceDiceExplainer",
+    "capre_graph_sensitivity",
     "CapreSuperLearner",
     "MahalanobisOverlapIndex",
     "SuperLearnerPrediction",
@@ -44,4 +57,4 @@ __all__ = [
     "build_safe_recourse_summary",
 ]
 
-__version__ = "0.4.0"
+__version__ = "0.5.0.dev0"

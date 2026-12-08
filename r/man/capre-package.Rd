@@ -92,7 +92,8 @@ Article 25. \doi{10.2202/1544-6115.1309}.
 \seealso{
 \code{\link{capre_dag_spec}}, \code{\link{capre_price_table}},
 \code{\link{capre_fit_scm}}, \code{\link{capre_superlearner}},
-\code{\link{capre_explain}}, \code{\link{capre_credit_demo_data}},
+\code{\link{capre_explain}}, \code{\link{capre_graph_sensitivity}},
+\code{\link{capre_credit_demo_data}},
 \code{\link{capre_icu_demo_data}}
 }
 \examples{

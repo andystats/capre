@@ -35,6 +35,8 @@ This repository houses the formal mathematical arguments (with Lean 4 mechanizat
   - Native labeled causal recourse graph plotting and `dagitty` / `ggdag` export (`plot(dag, ...)`, `capre_plot_dag()`, `capre_dag_layout()`, and `capre_to_dagitty()`),
   - Compact console `print()` methods for causal graphs, price tables, fitted structural models, ensembles and search results, and a `predict()` method for the ensemble,
   - Complete five-part runnable package tours in R ([`docs/tour/`](docs/tour/index.html)) and Python ([`docs/tour/python/`](docs/tour/python/index.html)) covering every exported function and class family.
+- **In development (`v0.5.0.dev0` in Python; `0.4.0.9000` in R):**
+  - **Cross-graph structural sensitivity (`CapreExplainer.graph_sensitivity`, `capre_graph_sensitivity()`):** Audits candidate recourse options across domain-specified competing causal graphs (`rival_dags`, with optional consensus filtering `require_all_graphs = TRUE`) while keeping per-graph ancestor/confounding identification separate from ancestor-matched estimation, disagreement, and overlap `ESS` (suggested by [Dr. Imran Sarmad](https://www.linkedin.com/in/dr-imran-sarmad/)).
 - **Research horizons (`v0.5+`):**
   - **Longitudinal multi-decision recourse:** Extending single-period effort budgets across sequential decisions under treatment-confounder feedback, connecting recourse search with longitudinal modified treatment policies (`lmtp` and `ltmle`),
   - **Empirical disutility calibration:** Routines to estimate `setup_cost`, directional slopes, and effort convexity directly from Discrete Choice Experiments (DCEs) and activity-based costing logs,
@@ -68,3 +70,7 @@ python scripts/verify_all_contracts.py
 # 5. Preview interactive visual primer and classroom page locally
 python -m http.server 8080 --directory docs
 ```
+
+## Acknowledgments
+
+We thank [Dr. Imran Sarmad](https://www.linkedin.com/in/dr-imran-sarmad/) for suggesting the cross-graph structural sensitivity diagnostic (`CapreExplainer.graph_sensitivity` / `capre_graph_sensitivity()`) across competing domain-specified causal graphs.

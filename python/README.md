@@ -15,7 +15,7 @@ pip install capre
 
 ## Quick Example
 
-`capre` (`v0.4.0`) ships with `make_credit_default_demo()` (matched to R's `capre_credit_demo_data()`) as well as the ICU benchmark `make_icu_hapri_demo()`:
+`capre` (`v0.5.0.dev0`; latest PyPI release `v0.4.0`) ships with `make_credit_default_demo()` (matched to R's `capre_credit_demo_data()`) as well as the ICU benchmark `make_icu_hapri_demo()`:
 
 ```python
 from capre import (
@@ -59,3 +59,7 @@ Only a predictor and training data are required. `price_table`, `dag` and `scm` 
 - **Python PDF Vignette (User Guide):** https://andystats.github.io/capre/vignettes/capre-python-guide.pdf
 - **Interactive Visual Primer:** https://andystats.github.io/capre/
 - **CAPRE for the Classroom (R & Python Workshops):** https://andystats.github.io/capre/classroom/
+
+## Acknowledgments
+
+We thank [Dr. Imran Sarmad](https://www.linkedin.com/in/dr-imran-sarmad/) for suggesting the cross-graph structural sensitivity diagnostic (`CapreExplainer.graph_sensitivity` / `capre_graph_sensitivity()`) across domain-specified competing causal graphs.

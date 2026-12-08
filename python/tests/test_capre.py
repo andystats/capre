@@ -19,6 +19,7 @@ from capre import (
     NAVIGATOR_CONCEPT_MAP,
     PriceTable,
     build_safe_recourse_summary,
+    capre_graph_sensitivity,
     credence_realism_diagnostics,
     ensure_braden_d_items_labels,
     expand_conceptual_dag,
@@ -595,6 +596,223 @@ class TestCapre(unittest.TestCase):
                 row, threshold=thr, mode="causal_priced"
             )
         self.assertEqual(len(r4.options), 0)
+
+    def test_cross_graph_sensitivity_and_consensus_recourse(self) -> None:
+        import json
+        import warnings
+
+        demo = make_credit_default_demo(n=900, gamma_u=1.0, seed=42)
+        tr = demo.df.iloc[:720].reset_index(drop=True)
+        te = demo.df.iloc[720:].reset_index(drop=True)
+
+        sl_anc = CapreSuperLearner(
+            feature_columns=demo.ancestor_columns,
+            cv_folds=4,
+            monotonic_cst={"auto_paydown_usd": -1, "savings_transfer_usd": -1, "extra_work_hours": -1},
+            seed=42,
+        ).fit(tr, tr[demo.outcome])
+        sl_full = CapreSuperLearner(
+            feature_columns=demo.feature_columns,
+            cv_folds=4,
+            seed=42,
+        ).fit(tr, tr[demo.outcome])
+
+        expl = CapreExplainer.from_superlearner(
+            causal_superlearner=sl_anc,
+            flat_superlearner=sl_full,
+            train_df=tr,
+            feature_columns=demo.feature_columns,
+            outcome=demo.outcome,
+            price_table=demo.price_table,
+            dag=demo.dag,
+            scm_method="ridge",
+        )
+
+        g_tiers = DAGSpec.from_tiers(
+            "loan_default",
+            sinks=["hard_inquiries_12m", "overdraft_alerts_12m"],
+            baseline=["credit_history_years"],
+            levers=["auto_paydown_usd", "savings_transfer_usd", "extra_work_hours"],
+            mediators=["revolving_util_pct", "cushion_months"],
+        )
+        g_tiers_conf = DAGSpec.from_tiers(
+            "loan_default",
+            sinks=["hard_inquiries_12m", "overdraft_alerts_12m"],
+            baseline=["credit_history_years"],
+            levers=["auto_paydown_usd", "savings_transfer_usd", "extra_work_hours"],
+            mediators=["revolving_util_pct", "cushion_months"],
+            latent_severity=True,
+        )
+        g_paydown_sink = DAGSpec.from_tiers(
+            "loan_default",
+            sinks=["hard_inquiries_12m", "overdraft_alerts_12m", "auto_paydown_usd"],
+            baseline=["credit_history_years"],
+            levers=["savings_transfer_usd", "extra_work_hours"],
+            mediators=["revolving_util_pct", "cushion_months"],
+        )
+
+        p_te = sl_anc.predict_risk(te)
+        q_row = te.iloc[int(np.where((p_te > 0.16) & (p_te < 0.30))[0][0])]
+
+        # 1. Audit via rival_dags attaches graph_sensitivity without altering primary options
+        res_plain = expl.explain(q_row, threshold=0.10, budget=5.0, lambda_md=0.25, min_overlap_ess=10.0)
+        self.assertIsNone(res_plain.graph_sensitivity)
+        self.assertNotIn("graph_sensitivity", res_plain.to_dict())
+
+        rivals = {
+            "tiers": g_tiers,
+            "tiers_latent": g_tiers_conf,
+            "paydown_as_sink": g_paydown_sink,
+        }
+        res_aud = expl.explain(
+            q_row,
+            threshold=0.10,
+            budget=5.0,
+            lambda_md=0.25,
+            min_overlap_ess=10.0,
+            rival_dags=rivals,
+        )
+        self.assertEqual([o.actions for o in res_plain.options], [o.actions for o in res_aud.options])
+        self.assertIsNotNone(res_aud.graph_sensitivity)
+        gs = res_aud.graph_sensitivity
+        assert gs is not None
+        self.assertEqual(gs.graph_names, ("primary", "tiers", "tiers_latent", "paydown_as_sink"))
+
+        df_detail = gs.to_dataframe()
+        df_sum = gs.summary_dataframe()
+        self.assertEqual(len(df_sum), len(res_aud.options))
+        self.assertEqual(len(df_detail), len(res_aud.options) * 4)
+
+        # In tiers_latent every lever is flagged in confounded_actions; in primary levers are unconfounded
+        pay_opts = [o for o in gs.options if "auto_paydown_usd" in o.actions]
+        self.assertGreater(len(pay_opts), 0)
+        po = pay_opts[0]
+        self.assertEqual(po.evaluations["primary"].confounded_actions, ())
+        self.assertIn("revolving_util_pct", po.evaluations["primary"].confounded_mediators)
+        self.assertIn("auto_paydown_usd", po.evaluations["tiers_latent"].confounded_actions)
+        self.assertFalse(po.evaluations["paydown_as_sink"].all_actions_ancestors)
+        self.assertIn("auto_paydown_usd", po.evaluations["paydown_as_sink"].non_ancestor_actions)
+        self.assertFalse(po.evaluations["paydown_as_sink"].passes)
+        if set(po.actions.keys()) == {"auto_paydown_usd"}:
+            # Pure sink edit under paydown_as_sink must produce identically zero interventional risk shift
+            ev_sink = po.evaluations["paydown_as_sink"]
+            self.assertAlmostEqual(ev_sink.risk_after, ev_sink.risk_before, places=12)
+
+        # JSON serialization round-trip
+        parsed = json.loads(res_aud.to_json())
+        self.assertIn("graph_sensitivity", parsed)
+        self.assertEqual(parsed["graph_sensitivity"]["graph_names"], list(gs.graph_names))
+
+        # 2. Consensus search (require_all_graphs=True) excludes levers marked as sinks in any rival graph
+        res_cons = expl.explain(
+            q_row,
+            threshold=0.10,
+            budget=5.5,
+            lambda_md=0.2,
+            min_overlap_ess=5.0,
+            rival_dags=rivals,
+            require_all_graphs=True,
+        )
+        self.assertNotIn("auto_paydown_usd", res_cons.admissible_levers)
+        self.assertIsNotNone(res_cons.graph_sensitivity)
+        assert res_cons.graph_sensitivity is not None
+        for opt_s in res_cons.graph_sensitivity.options:
+            self.assertNotIn("auto_paydown_usd", opt_s.actions)
+            self.assertTrue(opt_s.all_graphs_pass)
+            self.assertLessEqual(opt_s.max_buffered_risk, 0.10 + 1e-9)
+
+        # 3. Bundle pruning under require_all_graphs=True must keep levers required by a rival graph
+        tr_b = pd.DataFrame({
+            "a": np.tile([0.0, 1.0, 0.0, 1.0], 20),
+            "b": np.tile([0.0, 0.0, 1.0, 1.0], 20),
+            "m": np.tile([0.0, 1.0, 1.0, 2.0], 20),
+            "y": np.tile([1, 0, 0, 0], 20),
+        })
+        pt_b = PriceTable.from_list([
+            LeverSpec("a", cost_up=0.4, step=1.0, domain="d1"),
+            LeverSpec("b", cost_up=0.4, step=1.0, domain="d2"),
+            LeverSpec("m", modifiable=False),
+        ])
+        g_a_med = DAGSpec.from_dagitty("dag { a -> m -> y; b -> y }")
+        g_b_med = DAGSpec.from_dagitty("dag { b -> m -> y; a -> y }")
+        scm_a = LinearStructuralModel(g_a_med, outcome="y", alpha=0.0).fit(tr_b)
+        scm_b = LinearStructuralModel(g_b_med, outcome="y", alpha=0.0).fit(tr_b)
+        # Override SCM slopes so under g_a_med only `a` moves `m` strongly, and under g_b_med only `b` moves `m` strongly
+        ex_b = CapreExplainer(
+            predict_proba_fn=lambda X: np.clip(0.80 - 0.45 * X["m"].to_numpy(dtype=float), 0.01, 0.99),
+            train_df=tr_b,
+            feature_columns=["a", "b", "m"],
+            outcome="y",
+            price_table=pt_b,
+            dag=DAGSpec.from_dagitty("dag { a -> y; b -> y; m -> y }"),
+        )
+        # Under primary (no mediation into m) neither a nor b moves m; use g_a_med as primary and g_b_med as rival
+        tr_asym = pd.DataFrame({
+            "a": np.linspace(0.0, 1.0, 60),
+            "b": np.sin(np.linspace(0.0, 6.0, 60)) * 0.5 + 0.5,
+        })
+        tr_asym["m1"] = tr_asym["a"]
+        tr_asym["m2"] = tr_asym["b"]
+        pt_asym = PriceTable.from_list([
+            LeverSpec("a", cost_up=0.3, bounds=(0.0, 1.0), step=1.0, domain="da"),
+            LeverSpec("b", cost_up=0.3, bounds=(0.0, 1.0), step=1.0, domain="db"),
+            LeverSpec("m1", modifiable=False),
+            LeverSpec("m2", modifiable=False),
+        ])
+        g1_asym = DAGSpec.from_dagitty("dag { a -> m1 -> y; b -> y; m2 -> y }")
+        g2_asym = DAGSpec.from_dagitty("dag { b -> m2 -> y; a -> y; m1 -> y }")
+        pred_asym = lambda X: np.clip(
+            0.75 - 0.35 * X["m1"].to_numpy(dtype=float) - 0.35 * X["m2"].to_numpy(dtype=float),
+            0.01,
+            0.99,
+        )
+        ex_asym = CapreExplainer(
+            predict_proba_fn=pred_asym,
+            train_df=tr_asym,
+            feature_columns=["a", "b", "m1", "m2"],
+            outcome="y",
+            price_table=pt_asym,
+            dag=g1_asym,
+        )
+        q_asym = {"a": 0.0, "b": 0.0, "m1": 0.0, "m2": 0.0}
+        # Single lever a=1 drops risk to 0.40 <= 0.45 under g1_asym, but stays 0.75 under g2_asym!
+        res_g1_only = ex_asym.explain(q_asym, threshold=0.45, budget=4.0, mode="causal_priced")
+        self.assertEqual(res_g1_only.options[0].actions, {"a": 1.0})
+        res_both = ex_asym.explain(
+            q_asym,
+            threshold=0.45,
+            budget=4.0,
+            mode="causal_priced",
+            rival_dags={"g2": g2_asym},
+            require_all_graphs=True,
+        )
+        self.assertEqual(len(res_both.options), 1)
+        self.assertEqual(res_both.options[0].actions, {"a": 1.0, "b": 1.0})
+        assert res_both.graph_sensitivity is not None
+        self.assertTrue(res_both.graph_sensitivity.options[0].all_graphs_pass)
+
+        # 4. Functional wrapper capre_graph_sensitivity & validation errors
+        fn_sens = capre_graph_sensitivity(
+            query_row=q_row,
+            options={"overdraft_alerts_12m": 0.0},
+            graphs={"causal": demo.dag, "tiers": g_tiers},
+            train_df=tr,
+            feature_columns=demo.feature_columns,
+            outcome="loan_default",
+            price_table=demo.price_table,
+            threshold=0.10,
+        )
+        self.assertEqual(fn_sens.options[0].n_ancestor_valid, 0)
+        self.assertEqual(fn_sens.options[0].n_passing, 0)
+        for ev in fn_sens.options[0].evaluations.values():
+            self.assertAlmostEqual(ev.risk_after, ev.risk_before, places=12)
+
+        with self.assertRaisesRegex(ValueError, "require_all_graphs=True requires rival_dags"):
+            expl.explain(q_row, threshold=0.10, require_all_graphs=True)
+        with self.assertRaisesRegex(ValueError, "Supply at least one"):
+            expl.graph_sensitivity(q_row, res_plain, graphs={})
+        with self.assertRaisesRegex(ValueError, "Outcome"):
+            expl.graph_sensitivity(q_row, res_plain, graphs={"bad": DAGSpec.from_dagitty("dag { a -> b }")})
 
 
 if __name__ == "__main__":

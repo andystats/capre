@@ -488,6 +488,9 @@ Candidate learner family & Simplex weight $w_k$ & Out-of-fold log-loss \\
 \end{{figure}}
 
 \FloatBarrier
+\section*{{Acknowledgments}}
+We thank Dr.\ Imran Sarmad for suggesting the cross-graph structural sensitivity diagnostic (\texttt{{CapreExplainer.graph\_sensitivity}} and \texttt{{capre\_graph\_sensitivity()}}) across domain-specified competing causal graphs, keeping structural identification sensitivity distinct from within-graph learner disagreement and overlap.
+
 \begin{{thebibliography}}{{99}}
 \small\setlength{{\itemsep}}{{2pt}}
 \bibitem[Karimi et~al.(2021)]{{karimi2021recourse}}

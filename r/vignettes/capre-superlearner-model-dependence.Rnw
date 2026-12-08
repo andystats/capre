@@ -204,6 +204,38 @@ data.frame(
 )
 @
 
+\section{Structural Sensitivity Across Competing Domain Graphs}
+
+Ensemble agreement ($\sigma_{\mathrm{MD}}$) and overlap ($\mathrm{ESS}$) quantify estimation uncertainty given a single causal graph; they do not establish whether a recommended plan still clears the cutoff under alternative causal assumptions. When domain experts specify a small set of competing graphs (rather than searching graphs from observational data), \texttt{capre\_graph\_sensitivity()} evaluates each plan's identifiability gate and ancestor-matched risk estimate inside each graph separately:
+
+<<graph-sensitivity>>=
+g_tiers <- capre_dag_from_tiers(
+  d$outcome,
+  sinks = c("hard_inquiries_12m", "overdraft_alerts_12m"),
+  baseline = "credit_history_years",
+  levers = c("auto_paydown_usd", "savings_transfer_usd", "extra_work_hours"),
+  mediators = c("revolving_util_pct", "cushion_months")
+)
+g_no_med <- capre_dag_from_tiers(
+  d$outcome,
+  sinks = c("hard_inquiries_12m", "overdraft_alerts_12m"),
+  features = d$feature_columns
+)
+sens <- capre_graph_sensitivity(
+  query, res_cons,
+  graphs = list(full = d$dag, tiers = g_tiers, no_mediation = g_no_med),
+  train_df = train, feature_columns = d$feature_columns, outcome = d$outcome,
+  causal_predict_fn = sl, price_table = d$price_table, primary_dag = d$dag,
+  scm_method = "spline"
+)
+as.data.frame(sens)[, c("option_index", "graph", "all_actions_ancestors",
+                        "risk_after", "buffered_risk", "passes")]
+@
+
+\section*{Acknowledgments}
+
+We thank Dr.\ Imran Sarmad for suggesting the cross-graph structural sensitivity diagnostic (\texttt{capre\_graph\_sensitivity()}) across domain-specified competing causal graphs, keeping structural identification sensitivity distinct from within-graph learner disagreement and overlap.
+
 <<teardown, include=FALSE>>=
 options(old_opts)
 @

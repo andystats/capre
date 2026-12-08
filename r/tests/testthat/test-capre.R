@@ -682,3 +682,147 @@ test_that("fitted objects have predict and print methods", {
   expect_output(print(flat), "already passes")
   expect_output(expect_invisible(print(res)))
 })
+
+test_that("capre_graph_sensitivity separates per-graph gating from estimation and enforces consensus recourse", {
+  d <- capre_credit_demo_data(n = 800, seed = 42)
+  train <- d$df[seq_len(640), ]
+  test <- d$df[641:800, ]
+
+  sl_anc <- capre_superlearner(train, d$ancestor_columns, d$outcome, cv_folds = 3, seed = 42)
+  sl_full <- capre_superlearner(train, d$feature_columns, d$outcome, cv_folds = 3, seed = 42)
+
+  p_te <- predict(sl_anc, test)
+  q_row <- test[which(p_te > 0.16 & p_te < 0.30)[1L], d$feature_columns, drop = FALSE]
+
+  g_tiers <- capre_dag_from_tiers(
+    d$outcome,
+    sinks = c("hard_inquiries_12m", "overdraft_alerts_12m"),
+    baseline = "credit_history_years",
+    levers = c("auto_paydown_usd", "savings_transfer_usd", "extra_work_hours"),
+    mediators = c("revolving_util_pct", "cushion_months")
+  )
+  g_tiers_conf <- capre_dag_from_tiers(
+    d$outcome,
+    sinks = c("hard_inquiries_12m", "overdraft_alerts_12m"),
+    baseline = "credit_history_years",
+    levers = c("auto_paydown_usd", "savings_transfer_usd", "extra_work_hours"),
+    mediators = c("revolving_util_pct", "cushion_months"),
+    latent_severity = TRUE
+  )
+  g_paydown_sink <- capre_dag_from_tiers(
+    d$outcome,
+    sinks = c("hard_inquiries_12m", "overdraft_alerts_12m", "auto_paydown_usd"),
+    baseline = "credit_history_years",
+    levers = c("savings_transfer_usd", "extra_work_hours"),
+    mediators = c("revolving_util_pct", "cushion_months")
+  )
+  rivals <- list(tiers = g_tiers, tiers_latent = g_tiers_conf, paydown_as_sink = g_paydown_sink)
+
+  res_plain <- capre_explain(
+    q_row, predict_fn = sl_full, causal_predict_fn = sl_anc,
+    train_df = train, feature_columns = d$feature_columns, outcome = d$outcome,
+    price_table = d$price_table, dag = d$dag, threshold = 0.10, budget = 5.0,
+    lambda_md = 0.25, min_overlap_ess = 10, mode = "causal_priced"
+  )
+  expect_null(res_plain$graph_sensitivity)
+
+  res_aud <- capre_explain(
+    q_row, predict_fn = sl_full, causal_predict_fn = sl_anc,
+    train_df = train, feature_columns = d$feature_columns, outcome = d$outcome,
+    price_table = d$price_table, dag = d$dag, threshold = 0.10, budget = 5.0,
+    lambda_md = 0.25, min_overlap_ess = 10, mode = "causal_priced",
+    rival_dags = rivals
+  )
+  expect_identical(res_aud$options, res_plain$options)
+  expect_s3_class(res_aud$graph_sensitivity, "capre_graph_sensitivity")
+  gs <- res_aud$graph_sensitivity
+  expect_identical(gs$graph_names, c("primary", "tiers", "tiers_latent", "paydown_as_sink"))
+
+  df_detail <- as.data.frame(gs)
+  df_sum <- as.data.frame(gs, summary = TRUE)
+  expect_equal(nrow(df_sum), length(res_aud$options))
+  expect_equal(nrow(df_detail), length(res_aud$options) * 4L)
+  expect_output(print(gs), "capre_graph_sensitivity: 4 graphs")
+  expect_output(print(res_aud), "graphs\\]")
+
+  pay_idx <- which(vapply(gs$options, function(o) "auto_paydown_usd" %in% names(o$actions), logical(1)))
+  expect_gt(length(pay_idx), 0L)
+  po <- gs$options[[pay_idx[[1L]]]]
+  expect_equal(po$evaluations$primary$confounded_actions, character(0))
+  expect_true("revolving_util_pct" %in% po$evaluations$primary$confounded_mediators)
+  expect_true("auto_paydown_usd" %in% po$evaluations$tiers_latent$confounded_actions)
+  expect_false(po$evaluations$paydown_as_sink$all_actions_ancestors)
+  expect_equal(po$evaluations$paydown_as_sink$non_ancestor_actions, "auto_paydown_usd")
+  expect_false(po$evaluations$paydown_as_sink$passes)
+  if (identical(names(po$actions), "auto_paydown_usd")) {
+    expect_equal(po$evaluations$paydown_as_sink$risk_after,
+                 po$evaluations$paydown_as_sink$risk_before, tolerance = 1e-12)
+  }
+
+  js <- jsonlite::fromJSON(capre_to_json(res_aud), simplifyVector = FALSE)
+  expect_equal(unlist(js$graph_sensitivity$graph_names), gs$graph_names)
+
+  # Consensus mode excludes levers that fail ancestry in any rival graph and preserves required multi-lever bundles
+  res_cons <- capre_explain(
+    q_row, predict_fn = sl_full, causal_predict_fn = sl_anc,
+    train_df = train, feature_columns = d$feature_columns, outcome = d$outcome,
+    price_table = d$price_table, dag = d$dag, threshold = 0.10, budget = 5.5,
+    lambda_md = 0.2, min_overlap_ess = 5, mode = "causal_priced",
+    rival_dags = rivals, require_all_graphs = TRUE
+  )
+  expect_false("auto_paydown_usd" %in% res_cons$admissible_levers)
+  for (opt_s in res_cons$graph_sensitivity$options) {
+    expect_false("auto_paydown_usd" %in% names(opt_s$actions))
+    expect_true(opt_s$all_graphs_pass)
+    expect_lte(opt_s$max_buffered_risk, 0.10 + 1e-9)
+  }
+
+  # Asymmetric mediation test: pruning must retain both levers when each graph mediates a different lever
+  tr_asym <- data.frame(
+    a = seq(0, 1, length.out = 60),
+    b = sin(seq(0, 6, length.out = 60)) * 0.5 + 0.5
+  )
+  tr_asym$m1 <- tr_asym$a
+  tr_asym$m2 <- tr_asym$b
+  pt_asym <- capre_price_table(list(
+    capre_lever_spec("a", cost_up = 0.3, bounds = c(0, 1), step = 1, domain = "da"),
+    capre_lever_spec("b", cost_up = 0.3, bounds = c(0, 1), step = 1, domain = "db"),
+    capre_lever_spec("m1", modifiable = FALSE),
+    capre_lever_spec("m2", modifiable = FALSE)
+  ))
+  g1_asym <- capre_dag_from_dagitty("dag { a -> m1 -> y; b -> y; m2 -> y }")
+  g2_asym <- capre_dag_from_dagitty("dag { b -> m2 -> y; a -> y; m1 -> y }")
+  pred_asym <- function(nd) pmin(0.99, pmax(0.01, 0.75 - 0.35 * nd$m1 - 0.35 * nd$m2))
+  q_asym <- data.frame(a = 0, b = 0, m1 = 0, m2 = 0)
+
+  r_g1 <- capre_explain(q_asym, pred_asym, tr_asym, c("a", "b", "m1", "m2"), "y",
+                        price_table = pt_asym, dag = g1_asym, threshold = 0.45, budget = 4, mode = "causal_priced")
+  expect_equal(names(r_g1$options[[1L]]$actions), "a")
+
+  r_both <- capre_explain(q_asym, pred_asym, tr_asym, c("a", "b", "m1", "m2"), "y",
+                          price_table = pt_asym, dag = g1_asym, threshold = 0.45, budget = 4, mode = "causal_priced",
+                          rival_dags = list(g2 = g2_asym), require_all_graphs = TRUE, max_bundle_size = 2L)
+  expect_length(r_both$options, 1L)
+  expect_setequal(names(r_both$options[[1L]]$actions), c("a", "b"))
+  expect_true(r_both$graph_sensitivity$options[[1L]]$all_graphs_pass)
+
+  # Standalone functional call on a non-ancestor edit
+  proxy_sens <- capre_graph_sensitivity(
+    q_row, options = c(overdraft_alerts_12m = 0),
+    graphs = list(causal = d$dag, tiers = g_tiers),
+    train_df = train, feature_columns = d$feature_columns, outcome = d$outcome,
+    price_table = d$price_table, threshold = 0.10
+  )
+  expect_equal(proxy_sens$options[[1L]]$n_ancestor_valid, 0L)
+  expect_equal(proxy_sens$options[[1L]]$n_passing, 0L)
+  expect_equal(proxy_sens$options[[1L]]$evaluations$causal$risk_after,
+               proxy_sens$options[[1L]]$evaluations$causal$risk_before, tolerance = 1e-12)
+
+  expect_error(capre_explain(q_row, sl_anc, train, d$feature_columns, d$outcome,
+                             dag = d$dag, price_table = d$price_table, require_all_graphs = TRUE),
+               "require_all_graphs")
+  expect_error(capre_graph_sensitivity(q_row, res_plain, list(), train, d$feature_columns, d$outcome,
+                                       causal_predict_fn = sl_anc), "at least one")
+  expect_error(capre_graph_sensitivity(q_row, res_plain, list(d$dag), train, d$feature_columns, d$outcome,
+                                       causal_predict_fn = sl_anc), "non-empty name")
+})

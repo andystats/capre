@@ -110,6 +110,10 @@ King and Zeng (*Political Analysis* 2006) showed that functional forms with near
 | Conservative `CAPRE` (`lambda_md = 0.5`, spline SCM) | `{len(capre_md)}/{len(flagged)}` | {float(np.mean(capre_md)):.4f} | {float(np.median(capre_ess)):.1f} |
 
 Enforcing $`\\hat{{p}}_{{\\mathrm{{SL}}}}(x') + \\lambda_{{\\mathrm{{MD}}}} \\sigma_{{\\mathrm{{MD}}}}(x') \\le \\tau^*`$ alongside `min_overlap_ess = 15.0` rejects counterfactuals that rely on single-learner extrapolation outside historical underwriting support.
+
+## Acknowledgments
+
+We thank [Dr. Imran Sarmad](https://www.linkedin.com/in/dr-imran-sarmad/) for suggesting the cross-graph structural sensitivity diagnostic (`CapreExplainer.graph_sensitivity` and `capre_graph_sensitivity()`) across competing domain-specified causal graphs, keeping structural identification sensitivity distinct from within-graph learner disagreement and overlap.
 """
     out_path = HERE / "v02_superlearner_model_dependence.md"
     out_path.write_text(md, encoding="utf-8")

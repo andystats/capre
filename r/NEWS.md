@@ -1,5 +1,7 @@
 # capre (development version)
 
+* Added `capre_graph_sensitivity()` (with `print()` and `as.data.frame()` methods) and optional `rival_dags` and `require_all_graphs` arguments on `capre_explain()` to audit or enforce recourse robustness across domain-specified competing causal graphs while keeping per-graph ancestor gating and estimation separate (suggested by Dr. Imran Sarmad).
+
 * Added `predict()` and `print()` methods for `capre_superlearner`, and `print()` methods for `capre_scm` and `capre_recourse_result`. `predict(sl, newdata)` returns the ensemble risk, the same values as `capre_predict_superlearner(sl, newdata)$mean_risk`. Printing a search result now shows the mode, the risk before and one line per option. Earlier it listed every element.
 * `capre_dag_spec()` now stops on an edge with a blank endpoint. Earlier the edge was dropped without a message.
 * `capre_dag_from_dagitty()` warns when the text holds no nodes and no edges.
