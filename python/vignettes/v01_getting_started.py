@@ -104,6 +104,10 @@ In `CAPRE`'s warped space, excluded inquiry and overdraft-alert recording counts
 ```python
 z_active = {{{", ".join(f"{k!r}: {round(v, 4)}" for k, v in z_vec.items() if abs(v) > 1e-6 and k in res_capre.options[0].actions) if res_capre.options else ""}}}
 ```
+
+## Acknowledgments
+
+We thank [Dr. Imran Sarmad](https://www.linkedin.com/in/dr-imran-sarmad/) for suggesting the cross-graph structural sensitivity diagnostic (`CapreExplainer.graph_sensitivity` and `capre_graph_sensitivity()`) across competing domain-specified causal graphs.
 """
     out_path = HERE / "v01_getting_started.md"
     out_path.write_text(md, encoding="utf-8")

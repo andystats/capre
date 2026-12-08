@@ -18,6 +18,7 @@ sys.path.insert(0, str(HERE.parent / "src"))
 from capre import (
     CapreExplainer,
     CapreSuperLearner,
+    DAGSpec,
     LinearStructuralModel,
     MahalanobisOverlapIndex,
     make_credit_default_demo,
@@ -70,6 +71,8 @@ def main() -> None:
 
     unpriced_md, unpriced_ess = [], []
     capre_md, capre_ess = [], []
+    first_row = None
+    first_res = None
     for i in range(len(flagged)):
         row = flagged.iloc[i]
         r_unp = explainer.explain(row, threshold=tau, budget=5.0, mode="flat_unpriced")
@@ -85,6 +88,36 @@ def main() -> None:
         if r_cap.options:
             capre_md.append(float(r_cap.options[0].model_disagreement))
             capre_ess.append(float(r_cap.options[0].overlap_ess or 0.0))
+            if first_res is None:
+                first_row = row
+                first_res = r_cap
+
+    assert first_row is not None and first_res is not None
+    g_tiers = DAGSpec.from_tiers(
+        demo.outcome,
+        sinks=["hard_inquiries_12m", "overdraft_alerts_12m"],
+        baseline=["credit_history_years"],
+        levers=["auto_paydown_usd", "savings_transfer_usd", "extra_work_hours"],
+        mediators=["revolving_util_pct", "cushion_months"],
+    )
+    g_nomed = DAGSpec.from_tiers(
+        demo.outcome,
+        sinks=["hard_inquiries_12m", "overdraft_alerts_12m"],
+        features=demo.feature_columns,
+    )
+    gs = explainer.graph_sensitivity(
+        first_row,
+        first_res.options[:1],
+        graphs={"primary": demo.dag, "tiers_4": g_tiers, "no_mediation": g_nomed},
+        threshold=tau,
+        lambda_md=0.5,
+        min_overlap_ess=15.0,
+        scm_method="spline",
+    )
+    gs_rows = "\n".join(
+        f"| `{g_nm}` | `{ev.all_actions_ancestors}` | {ev.risk_after:.4f} | {ev.buffered_risk:.4f} | {ev.overlap_ess:.1f} | `{ev.passes}` |"
+        for g_nm, ev in gs.options[0].evaluations.items()
+    )
 
     weights_rows = "\n".join(
         f"| `{name}` | {w:.3f} | {sl_anc.cv_logloss_[name]:.4f} |"
@@ -110,6 +143,14 @@ King and Zeng (*Political Analysis* 2006) showed that functional forms with near
 | Conservative `CAPRE` (`lambda_md = 0.5`, spline SCM) | `{len(capre_md)}/{len(flagged)}` | {float(np.mean(capre_md)):.4f} | {float(np.median(capre_ess)):.1f} |
 
 Enforcing $`\\hat{{p}}_{{\\mathrm{{SL}}}}(x') + \\lambda_{{\\mathrm{{MD}}}} \\sigma_{{\\mathrm{{MD}}}}(x') \\le \\tau^*`$ alongside `min_overlap_ess = 15.0` rejects counterfactuals that rely on single-learner extrapolation outside historical underwriting support.
+
+## 3. Cross-Graph Structural Sensitivity Across Competing Domain Graphs
+
+Within-graph learner agreement does not certify effectiveness under competing causal assumptions. `explainer.graph_sensitivity(...)` audits each option's identifiability gate and ancestor-matched estimation pass inside each domain-specified graph separately:
+
+| Competing Graph | Ancestor Valid | Risk After | Buffered Risk | Overlap `ESS` | Passes |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+{gs_rows}
 
 ## Acknowledgments
 

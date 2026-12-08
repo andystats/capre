@@ -60,6 +60,11 @@ pricing and propagation, and
 for model disagreement and overlap. Run \code{help(package = "capre")} for
 the full index of help pages.
 }
+\section{Acknowledgments}{
+We thank Dr. Imran Sarmad for suggesting the cross-graph structural
+sensitivity diagnostic (\code{\link{capre_graph_sensitivity}}) across
+domain-specified competing causal graphs.
+}
 \author{
 Andrew Wilson \email{wilson.stats@gmail.com}
 }

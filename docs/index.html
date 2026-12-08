@@ -753,7 +753,11 @@ theorem elasticBall_iff_cost
         <ul class="source-list">
           <li>
             <strong>Version 0.4.0 · Graph plotting, console summaries, package tour and matched demo cohorts</strong>
-            <span>In active development on <code>main</code> (<code>0.3.0.9000</code> in R, <code>0.4.0.dev0</code> in Python): labeled causal recourse graph plotting (<code>plot(d$dag, ...)</code> and <code>capre_to_dagitty()</code> for <code>ggdag</code>), compact <code>print()</code> methods, all five parts of the <a href="./tour/index.html">runnable package tour</a>, and matched R and Python demo cohorts (alongside <code>capre_icu_demo_data()</code> and <code>make_icu_hapri_demo()</code>).</span>
+            <span>Shipped on PyPI as <code>0.4.0</code> (<code>0.3.0.9000</code> in R): labeled causal recourse graph plotting (<code>plot(d$dag, ...)</code> and <code>capre_to_dagitty()</code> for <code>ggdag</code>), compact <code>print()</code> methods, all five parts of the <a href="./tour/index.html">runnable package tour</a>, and matched R and Python demo cohorts (alongside <code>capre_icu_demo_data()</code> and <code>make_icu_hapri_demo()</code>).</span>
+          </li>
+          <li>
+            <strong>Cross-graph structural sensitivity (v0.5 track · on <code>main</code>)</strong>
+            <span>In active development (<code>0.5.0.dev0</code> in Python, <code>0.4.0.9000</code> in R): <code>capre_graph_sensitivity()</code> and <code>rival_dags</code> / <code>require_all_graphs</code> audit or enforce recourse robustness across domain-specified competing causal graphs while keeping per-graph identification and estimation separate.</span>
           </li>
           <li>
             <strong>Longitudinal multi-decision recourse (v0.5+)</strong>
@@ -829,6 +833,19 @@ theorem elasticBall_iff_cost
             <span>Python and R packages, PDF vignettes, Lean 4 formalization, manuscript and classroom workshops.</span>
           </li>
         </ol>
+      </div>
+    </details>
+
+    <!-- Collapsible Acknowledgments -->
+    <details class="reading source-disclosure" id="acknowledgments">
+      <summary>Acknowledgments</summary>
+      <div class="detail-body">
+        <ul class="source-list">
+          <li>
+            <a href="https://www.linkedin.com/in/dr-imran-sarmad/">Dr. Imran Sarmad</a>
+            <span>Suggested the cross-graph structural sensitivity diagnostic (<code>capre_graph_sensitivity()</code> / <code>CapreExplainer.graph_sensitivity</code>) across domain-specified competing causal graphs while keeping causal identification and statistical estimation separate.</span>
+          </li>
+        </ul>
       </div>
     </details>
   </main>

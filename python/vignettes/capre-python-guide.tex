@@ -201,7 +201,7 @@ res = explainer.explain(
 )
 \end{lstlisting}
 
-Table~\ref{tab:py_sl} reports the 5-fold cross-validated weights and held-out disagreement audit across $20$ flagged test applications ($\tau^* = 0.080$), and Figure~\ref{fig:py_ray} plots the four learner trajectories along the leading \texttt{CAPRE} repayment ray. Across the $20$ flagged applications ($20/20$ flipped under the plain search \nolinkurl{flat_unpriced}, $18/20$ under conservative \texttt{CAPRE}), mean inter-learner standard deviation $\sigma_{\mathrm{MD}}$ is $0.0572$ under the plain search and $0.0182$ under conservative \texttt{CAPRE}, and median six-ancestor local support is $\mathrm{ESS} = 47.0$ and $142.8$ comparable training applicants \citep{kish1965survey}.
+Table~\ref{tab:py_sl} reports the 5-fold cross-validated weights and held-out disagreement audit across $20$ flagged test applications ($\tau^* = 0.081$), and Figure~\ref{fig:py_ray} plots the four learner trajectories along the leading \texttt{CAPRE} repayment ray. Across the $20$ flagged applications ($20/20$ flipped under the plain search \nolinkurl{flat_unpriced}, $18/20$ under conservative \texttt{CAPRE}), mean inter-learner standard deviation $\sigma_{\mathrm{MD}}$ is $0.0527$ under the plain search and $0.0208$ under conservative \texttt{CAPRE}, and median six-ancestor local support is $\mathrm{ESS} = 47.0$ and $142.8$ comparable training applicants \citep{kish1965survey}.
 
 \begin{table}[!ht]
 \centering
@@ -213,12 +213,12 @@ Table~\ref{tab:py_sl} reports the 5-fold cross-validated weights and held-out di
 \toprule
 Candidate learner family & Simplex weight $w_k$ & Out-of-fold log-loss \\
 \midrule
-\nolinkurl{elastic_glm} & 0.278 & 0.1847 \\
-\nolinkurl{additive_gam} & 0.275 & 0.1847 \\
-\nolinkurl{hist_gbdt} & 0.217 & 0.1968 \\
-\nolinkurl{regularized_rf} & 0.231 & 0.1893 \\
+\nolinkurl{elastic_glm} & 0.276 & 0.1847 \\
+\nolinkurl{additive_gam} & 0.274 & 0.1847 \\
+\nolinkurl{hist_gbdt} & 0.221 & 0.1962 \\
+\nolinkurl{regularized_rf} & 0.229 & 0.1893 \\
 \midrule
-\textbf{SuperLearner ensemble} & \textbf{1.000} & \textbf{0.1825} \\
+\textbf{SuperLearner ensemble} & \textbf{1.000} & \textbf{0.1824} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -232,7 +232,7 @@ Candidate learner family & Simplex weight $w_k$ & Out-of-fold log-loss \\
   xlabel={Step along causal repayment bundle (\% from observed file to proposed target)},
   ylabel={Predicted 12-month default probability},
   xmin=0, xmax=100,
-  ymin=0, ymax=0.81,
+  ymin=0, ymax=0.79,
   grid=major,
   grid style={gray!18},
   legend pos=north east,
@@ -241,10 +241,10 @@ Candidate learner family & Simplex weight $w_k$ & Out-of-fold log-loss \\
   tick label style={font=\footnotesize},
   label style={font=\small}
 ]
-\addplot[tealaccent, ultra thick] coordinates {(0.0,0.3928) (10.0,0.3319) (20.0,0.2987) (30.0,0.2696) (40.0,0.2196) (50.0,0.1860) (60.0,0.1485) (70.0,0.1278) (80.0,0.1310) (90.0,0.1307) (100.0,0.0675)};
+\addplot[tealaccent, ultra thick] coordinates {(0.0,0.3912) (10.0,0.3288) (20.0,0.2930) (30.0,0.2630) (40.0,0.2133) (50.0,0.1813) (60.0,0.1402) (70.0,0.1232) (80.0,0.1264) (90.0,0.1260) (100.0,0.0672)};
 \addlegendentry{SuperLearner $\hat{p}_{\mathrm{SL}}$}
 
-\addplot[rustaccent, thick, densely dashed] coordinates {(0.0,0.4395) (10.0,0.3637) (20.0,0.3366) (30.0,0.3125) (40.0,0.2552) (50.0,0.2166) (60.0,0.1774) (70.0,0.1519) (80.0,0.1567) (90.0,0.1616) (100.0,0.0722)};
+\addplot[rustaccent, thick, densely dashed] coordinates {(0.0,0.4360) (10.0,0.3573) (20.0,0.3248) (30.0,0.2989) (40.0,0.2423) (50.0,0.2070) (60.0,0.1610) (70.0,0.1425) (80.0,0.1478) (90.0,0.1535) (100.0,0.0717)};
 \addlegendentry{Caution bound ($\lambda_{\mathrm{MD}}=0.5$)}
 
 \addplot[navyaccent, semithick] coordinates {(0.0,0.2974) (10.0,0.2782) (20.0,0.2508) (30.0,0.2184) (40.0,0.1845) (50.0,0.1522) (60.0,0.1237) (70.0,0.1000) (80.0,0.0813) (90.0,0.0670) (100.0,0.0560)};
@@ -253,19 +253,42 @@ Candidate learner family & Simplex weight $w_k$ & Out-of-fold log-loss \\
 \addplot[teal!80!black, semithick, dashed] coordinates {(0.0,0.3463) (10.0,0.2977) (20.0,0.2557) (30.0,0.2191) (40.0,0.1872) (50.0,0.1596) (60.0,0.1360) (70.0,0.1163) (80.0,0.1002) (90.0,0.0872) (100.0,0.0766)};
 \addlegendentry{Cubic-spline GAM}
 
-\addplot[goldaccent, semithick, dotted] coordinates {(0.0,0.5482) (10.0,0.4452) (20.0,0.4384) (30.0,0.4279) (40.0,0.3512) (50.0,0.2993) (60.0,0.2516) (70.0,0.2155) (80.0,0.2155) (90.0,0.2155) (100.0,0.0772)};
+\addplot[goldaccent, semithick, dotted] coordinates {(0.0,0.5371) (10.0,0.4283) (20.0,0.4089) (30.0,0.3940) (40.0,0.3196) (50.0,0.2755) (60.0,0.2115) (70.0,0.1922) (80.0,0.1922) (90.0,0.1922) (100.0,0.0756)};
 \addlegendentry{Monotonic GBDT}
 
 \addplot[violet!75!black, semithick, dashdotted] coordinates {(0.0,0.4173) (10.0,0.3308) (20.0,0.2766) (30.0,0.2428) (40.0,0.1768) (50.0,0.1516) (60.0,0.0963) (70.0,0.0927) (80.0,0.1483) (90.0,0.1796) (100.0,0.0613)};
 \addlegendentry{Regularized RF}
 
-\addplot[black!70, densely dashed] coordinates {(0,0.0803) (100,0.0803)};
-\addlegendentry{Lending cutoff ($\tau^* = 0.080$)}
+\addplot[black!70, densely dashed] coordinates {(0,0.0810) (100,0.0810)};
+\addlegendentry{Lending cutoff ($\tau^* = 0.081$)}
 \end{axis}
 \end{tikzpicture}
 \caption{Predicted 12-month default probability across all four \texttt{CapreSuperLearner} functional families along the spline-propagated causal repayment bundle in Python, showing inter-learner agreement inside historical underwriting support ($\mathrm{ESS} = 359.2$ comparable applicants).}
 \label{fig:py_ray}
 \end{figure}
+
+\FloatBarrier
+\section{Cross-Graph Structural Sensitivity Across Competing DAGs}
+
+Learner agreement ($\sigma_{\mathrm{MD}}$) and overlap ($\mathrm{ESS}$) assess estimation support inside one declared graph; they do not establish whether an intervention holds up under competing causal assumptions. When domain experts specify rival graphs, \nolinkurl{explainer.graph_sensitivity} (or passing \nolinkurl{rival_dags} and \nolinkurl{require_all_graphs=True} to \nolinkurl{explain}) runs each graph's identifiability gate and ancestor-matched estimation pass separately (Table~\ref{tab:py_gs}).
+
+\begin{table}[!ht]
+\centering
+\small
+\caption{Cross-graph audit of the leading conservative \texttt{CAPRE} plan across four competing domain graphs ($\tau^* = 0.081$, $\lambda_{\mathrm{MD}} = 0.5$, minimum $\mathrm{ESS} = 15.0$).}
+\label{tab:py_gs}
+\vspace{4pt}
+\begin{tabular}{lccrrrc}
+\toprule
+Competing graph & Ancestor & Lever conf.\ & Risk $\hat{p}$ & Buffered & $\mathrm{ESS}$ & Verdict \\
+\midrule
+\nolinkurl{primary} & Yes & No & 0.067 & 0.072 & 359.2 & Pass \\
+\nolinkurl{tiers_4} & Yes & No & 0.105 & 0.113 & 360.9 & Fail \\
+\nolinkurl{latent_stress} & Yes & Yes & 0.105 & 0.113 & 360.9 & Fail \\
+\nolinkurl{no_mediation} & Yes & No & 0.498 & 0.543 & 172.5 & Fail \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \FloatBarrier
 \section*{Acknowledgments}

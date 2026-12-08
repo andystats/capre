@@ -217,6 +217,10 @@ c(
 options(old_opts)
 @
 
+\section*{Acknowledgments}
+
+We thank Dr.\ Imran Sarmad for suggesting the cross-graph structural sensitivity diagnostic (\texttt{capre\_graph\_sensitivity()}, demonstrated in \texttt{vignette("capre-superlearner-model-dependence", package = "capre")}) across domain-specified competing causal graphs.
+
 \begin{thebibliography}{9}
 \bibitem[Karimi et~al.(2021)]{karimi2021recourse}
 Karimi, A.-H., Sch{\"o}lkopf, B., and Valera, I. (2021).

@@ -31,3 +31,7 @@ In `CAPRE`'s warped space, excluded inquiry and overdraft-alert recording counts
 ```python
 z_active = {'auto_paydown_usd': 0.9553}
 ```
+
+## Acknowledgments
+
+We thank [Dr. Imran Sarmad](https://www.linkedin.com/in/dr-imran-sarmad/) for suggesting the cross-graph structural sensitivity diagnostic (`CapreExplainer.graph_sensitivity` and `capre_graph_sensitivity()`) across competing domain-specified causal graphs.

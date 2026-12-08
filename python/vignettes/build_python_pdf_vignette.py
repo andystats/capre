@@ -27,6 +27,7 @@ from sklearn.metrics import roc_curve
 from capre import (
     CapreExplainer,
     CapreSuperLearner,
+    DAGSpec,
     LinearStructuralModel,
     MahalanobisOverlapIndex,
     __version__,
@@ -190,6 +191,51 @@ def main() -> None:
                 q_opt = r_cap.options[0]
 
     assert q_row is not None and q_opt is not None, "Expected at least one conservative CAPRE option."
+
+    g_tiers_sl = DAGSpec.from_tiers(
+        demo_sl.outcome,
+        sinks=["hard_inquiries_12m", "overdraft_alerts_12m"],
+        baseline=["credit_history_years"],
+        levers=["auto_paydown_usd", "savings_transfer_usd", "extra_work_hours"],
+        mediators=["revolving_util_pct", "cushion_months"],
+    )
+    g_latent_sl = DAGSpec.from_tiers(
+        demo_sl.outcome,
+        sinks=["hard_inquiries_12m", "overdraft_alerts_12m"],
+        baseline=["credit_history_years"],
+        levers=["auto_paydown_usd", "savings_transfer_usd", "extra_work_hours"],
+        mediators=["revolving_util_pct", "cushion_months"],
+        latent_severity=True,
+    )
+    g_nomed_sl = DAGSpec.from_tiers(
+        demo_sl.outcome,
+        sinks=["hard_inquiries_12m", "overdraft_alerts_12m"],
+        features=demo_sl.feature_columns,
+    )
+    gs_sl = explainer_sl.graph_sensitivity(
+        q_row,
+        [q_opt],
+        graphs={
+            "primary": demo_sl.dag,
+            "tiers_4": g_tiers_sl,
+            "latent_stress": g_latent_sl,
+            "no_mediation": g_nomed_sl,
+        },
+        threshold=tau_sl,
+        lambda_md=0.5,
+        min_overlap_ess=15.0,
+        scm_method="spline",
+    )
+    gs_rows_tex = []
+    for g_nm in gs_sl.graph_names:
+        ev = gs_sl.options[0].evaluations[g_nm]
+        anc_str = "Yes" if ev.all_actions_ancestors else "No"
+        conf_str = "Yes" if ev.confounded_actions else "No"
+        pass_str = "Pass" if ev.passes else "Fail"
+        gs_rows_tex.append(
+            rf"\nolinkurl{{{g_nm}}} & {anc_str} & {conf_str} & {ev.risk_after:.3f} "
+            rf"& {ev.buffered_risk:.3f} & {ev.overlap_ess:.1f} & {pass_str} \\"
+        )
 
     alphas = np.linspace(0.0, 1.0, 11)
     ray_states = []
@@ -486,6 +532,26 @@ Candidate learner family & Simplex weight $w_k$ & Out-of-fold log-loss \\
 \caption{{Predicted 12-month default probability across all four \texttt{{CapreSuperLearner}} functional families along the spline-propagated causal repayment bundle in Python, showing inter-learner agreement inside historical underwriting support ($\mathrm{{ESS}} = {q_opt.overlap_ess:.1f}$ comparable applicants).}}
 \label{{fig:py_ray}}
 \end{{figure}}
+
+\FloatBarrier
+\section{{Cross-Graph Structural Sensitivity Across Competing DAGs}}
+
+Learner agreement ($\sigma_{{\mathrm{{MD}}}}$) and overlap ($\mathrm{{ESS}}$) assess estimation support inside one declared graph; they do not establish whether an intervention holds up under competing causal assumptions. When domain experts specify rival graphs, \nolinkurl{{explainer.graph_sensitivity}} (or passing \nolinkurl{{rival_dags}} and \nolinkurl{{require_all_graphs=True}} to \nolinkurl{{explain}}) runs each graph's identifiability gate and ancestor-matched estimation pass separately (Table~\ref{{tab:py_gs}}).
+
+\begin{{table}}[!ht]
+\centering
+\small
+\caption{{Cross-graph audit of the leading conservative \texttt{{CAPRE}} plan across four competing domain graphs ($\tau^* = {tau_sl:.3f}$, $\lambda_{{\mathrm{{MD}}}} = 0.5$, minimum $\mathrm{{ESS}} = 15.0$).}}
+\label{{tab:py_gs}}
+\vspace{{4pt}}
+\begin{{tabular}}{{lccrrrc}}
+\toprule
+Competing graph & Ancestor & Lever conf.\ & Risk $\hat{{p}}$ & Buffered & $\mathrm{{ESS}}$ & Verdict \\
+\midrule
+{chr(10).join(gs_rows_tex)}
+\bottomrule
+\end{{tabular}}
+\end{{table}}
 
 \FloatBarrier
 \section*{{Acknowledgments}}
