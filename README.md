@@ -73,4 +73,4 @@ python -m http.server 8080 --directory docs
 
 ## Acknowledgments
 
-We thank [Dr. Imran Sarmad](https://www.linkedin.com/in/dr-imran-sarmad/) for suggesting that we test whether each recommended action holds up across a small set of rival causal graphs supplied by domain experts. This check keeps causal identification separate from statistical estimation and involves no causal discovery.
+We thank [Dr. Imran Sarmad](https://www.linkedin.com/in/dr-imran-sarmad/) for suggesting that we test whether each recommended action holds up across a small set of rival causal graphs supplied by domain experts. This check keeps causal identification separate from statistical estimation and involves no causal discovery. This site was built and maintained - by Alex Steele. 
