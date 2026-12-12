@@ -38,10 +38,10 @@
         <h1 id="title">The risk score dropped.<br><em>Is the borrower safer?</em></h1>
         <div class="hero-opening">
           <p class="dek">
-            A lender’s model can predict who might miss a payment. What could help them make it? The options a borrower has after a flagged application are called <em>recourse</em>. CAPRE uses a map of possible causes and a budget for effort to find actions that could bring the score below the lender’s cutoff.
+            CAPRE helps people find <em>recourse</em>. When a lender flags a loan application, what can the borrower realistically change? CAPRE uses <a href="#byok">what you know</a> about causes and costs to search for plans that could bring the default risk score below the lender’s cutoff.
           </p>
           <p>
-            Join <a href="#why-causal">Maya, a credit counselor</a>, in a fictional case with synthetic data. Test what changes the borrower’s risk in the <a href="#explore">interactive lab</a> or run the open-source R and Python packages with the <a href="#class-kit">classroom kit</a>.
+            You’re the lender’s analyst. Work through <a href="#why-causal">a synthetic loan file</a> with a print shop owner and Maya, a credit counselor. Try the <a href="#explore">interactive lab</a> or run the open-source R and Python packages with the <a href="#class-kit">classroom kit</a>.
           </p>
         </div>
       </div>
@@ -78,12 +78,14 @@
     <section class="reading-wide section" id="why-causal" aria-labelledby="part1-title">
       <div class="section-lead">
         <p class="eyebrow">Part 00 · Silencing the alarm</p>
-        <h2 id="part1-title">A late invoice and an overdraft alert</h2>
+        <h2 id="part1-title">“Can I pay down the card and still buy paper?”</h2>
         <p id="question">
-          The owner of a print shop pays for paper up front. Customers sometimes take weeks to pay their invoices. When the shop applies for a loan, the lender flags File 04. Its model puts the chance of default over the next year above the lender’s cutoff.
+          The print shop pays for paper up front. Customers can take weeks to pay their invoices. The owner has used most of the credit on the shop’s card. Paying it down today could leave too little cash for the next paper order.
         </p>
+        <p>The shop applies for a loan. The lender flags File 04 because the estimated chance of default over the next year exceeds its cutoff.</p>
+        <h3>Why does Maya question the advice?</h3>
         <p>
-          Maya sits down with the owner and opens the lender’s explanation tool. It says the file would pass with fewer overdraft alerts and fewer hard inquiries. Those are the checks lenders record when someone applies for credit.
+          Maya opens the lender’s explanation tool with the owner. It says the file would pass with fewer overdraft alerts and fewer hard inquiries (the checks lenders record when someone applies for credit).
         </p>
         <p>“I can turn off the alerts,” the owner says. “How would that help me make a payment?”</p>
       </div>
@@ -101,18 +103,38 @@
       </figure>
 
       <div class="section-lead">
-        <h3>Maya asks you to check the tool</h3>
+        <h3>What question did your model answer?</h3>
         <p id="comparison">
-          You’re the analyst who tests the lender’s model. It learned that borrowers with more alerts were more likely to default. Maya has a hunch about why.
+          Maya brings you the file. “The score went down. What got easier for the owner?” Your model learned that borrowers with more alerts were more likely to default. Does sending fewer alerts change those odds?
         </p>
         <p>
-          The tool has a field for the number of alerts. It has nowhere for Maya to put what she knows about late invoices. So she sketches two arrows for you. One runs from a cash shortage to an overdraft alert. The other runs from the same shortage to a missed payment.
+          Maya uses the owner’s story about late invoices to sketch part of a causal map. We’ll call this small piece of a directed acyclic graph (DAG) a <em>DAGlette</em>.
+        </p>
+        <svg viewBox="0 0 360 88" role="img" aria-labelledby="daglette-title" style="display:block;width:100%;max-width:28rem;margin:1.4rem auto">
+          <title id="daglette-title">Financial strain can cause both an overdraft alert and a loan default.</title>
+          <defs>
+            <marker id="daglette-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0 0 8 4 0 8Z" fill="var(--teal)"/>
+            </marker>
+          </defs>
+          <g fill="var(--ink)" text-anchor="middle" font-size="16">
+            <text x="180" y="17" font-weight="600">Financial strain</text>
+            <text x="80" y="80">Overdraft alert</text>
+            <text x="280" y="80">Default</text>
+          </g>
+          <g stroke="var(--teal)" stroke-width="1.6" marker-end="url(#daglette-arrow)">
+            <path d="M146 26 80 59"/>
+            <path d="M214 26 280 59"/>
+          </g>
+        </svg>
+        <p>
+          A cash shortage could explain both the alert and a missed payment. The sketch leaves open whether the warning itself might prompt a deposit in time to cover that payment.
         </p>
         <p>
-          You use Maya’s sketch to decide which changes CAPRE can suggest. In this simulation, overdraft alerts and hard inquiries have no effect on default by design.
+          In this simulation, overdraft alerts and hard inquiries have no effect on default by design. Knowing that much lets you rule out edits to those counts. You still have to work out whether a larger card payment would help.
         </p>
         <p>
-          Start by giving each change a price in units of effort. Try ruling out edits to the counts. Now let a larger card payment change the balances. What happens to risk at each step?
+          Try each search below. What happens to the score and to risk as you add what you know?
         </p>
       </div>
 
@@ -377,12 +399,22 @@
         <p class="method-link">
           <a href="./graph-sensitivity.html">Would the extra shift still work? Compare both DAGs on another synthetic loan in R →</a>
         </p>
+        <h3 id="byok">Bring your own knowledge (BYOK)</h3>
+        <p>
+          Start with a fitted model and its training data. For a flagged file, that’s enough to search for edits that lower the score. You can add prices, a causal map or both. Even a partial map can keep a bad suggestion off the list.
+        </p>
+        <p>
+          The owner knows how much cash to keep for paper and what it costs to give up an evening. You turn that knowledge into limits and prices. Maya helps you map how a payment could change the balances.
+        </p>
+        <p>
+          With those inputs, CAPRE tries combinations of allowed actions, updates the balances and checks the score against the cutoff. You can take a short list back to the owner, with a score and an effort estimate for each plan. Sometimes the search finds no plan within budget.
+        </p>
         <details id="partial-dag">
-          <summary>How much of the map does Maya need to know?</summary>
+          <summary>How far can a DAGlette take you?</summary>
           <div class="detail-body">
-            <p>She can start with a single observation about the order of events. For example, a warning arrives after an overdraft. You still have to ask whether that warning could change what the owner does next. In another setting, an alert might prompt a deposit.</p>
-            <p>Use <code>capre_dag_from_tiers()</code> in R or <code>DAGSpec.from_tiers()</code> in Python to group variables by role. You can mark recording counts as endpoints, or specify which actions precede the balances. <a href="./teardown.html#td-tiers">Compare what each partial map allows →</a></p>
-            <p>In the development packages, <code>capre_graph_sensitivity()</code> in R and <code>CapreExplainer.graph_sensitivity()</code> in Python can check the same plan under competing maps. They flag assumptions that prevent adjustment and report the score and data support under each map. Agreement across maps cannot tell you which map is right. <a href="./vignettes/capre-python-guide.pdf">See a worked comparison in the Python guide (PDF) →</a></p>
+            <p><strong>Keep unknown paths open.</strong> A missing arrow in a sketch might just mean “we don’t know.” Mark the counts as endpoints only if you can rule out both direct and indirect effects on default. Keep the other inputs as possible causes. If alerts prompt deposits, excluding alerts could hide a useful action.</p>
+            <p><strong>Estimate what changes next.</strong> You may know that payments affect card use and cash reserves without knowing which balance changes first. Group the inputs by role with <code>capre_dag_from_tiers()</code> in R or <code>DAGSpec.from_tiers()</code> in Python. <a href="./teardown.html#partial-knowledge">Try the partial maps and see when the order matters →</a></p>
+            <p><strong>Test the assumptions you disagree about.</strong> In the development packages, give <code>capre_graph_sensitivity()</code> in R or <code>CapreExplainer.graph_sensitivity()</code> in Python a small set of graphs supplied by domain experts. Compare the same plan’s score, data support and adjustment warnings across them. Agreement cannot tell you which graph is right. <a href="./vignettes/capre-python-guide.pdf">See the Python example (PDF) →</a></p>
           </div>
         </details>
 
