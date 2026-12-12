@@ -61,9 +61,10 @@ for model disagreement and overlap. Run \code{help(package = "capre")} for
 the full index of help pages.
 }
 \section{Acknowledgments}{
-We thank Dr. Imran Sarmad for suggesting the cross-graph structural
-sensitivity diagnostic (\code{\link{capre_graph_sensitivity}}) across
-domain-specified competing causal graphs.
+We thank Dr. Imran Sarmad for suggesting that we test each recommended
+action across a small set of rival causal graphs supplied by domain experts.
+The check in \code{\link{capre_graph_sensitivity}} keeps causal identification
+separate from statistical estimation and involves no causal discovery.
 }
 \author{
 Andrew Wilson \email{wilson.stats@gmail.com}

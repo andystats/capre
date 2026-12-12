@@ -891,7 +891,7 @@ class CapreExplainer:
         graph_predictors: Optional[Mapping[str, PredictorLike]] = None,
         predictor_factory: Optional[Callable[[pd.DataFrame, List[str], str], PredictorLike]] = None,
     ) -> GraphSensitivityResult:
-        """Audit recourse options across domain-specified competing causal graphs.
+        """Audit recourse options across competing causal graphs supplied by domain experts.
 
         Keeps identification and estimation separate within each competing graph:
           1. Identifiability gate: checks whether every intervened feature is an
@@ -905,7 +905,9 @@ class CapreExplainer:
 
         Notes
         -----
-        Suggested by Dr. Imran Sarmad.
+        Dr. Imran Sarmad suggested testing whether each recommendation holds
+        across a small set of rival graphs supplied by domain experts.
+        CAPRE evaluates the supplied graphs without performing causal discovery.
         """
         eff_thr = (
             float(threshold)

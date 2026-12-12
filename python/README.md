@@ -58,8 +58,9 @@ Only a predictor and training data are required. `price_table`, `dag` and `scm` 
 - **Python Package Tour (5 Parts):** https://andystats.github.io/capre/tour/python/
 - **Python PDF Vignette (User Guide):** https://andystats.github.io/capre/vignettes/capre-python-guide.pdf
 - **Interactive Visual Primer:** https://andystats.github.io/capre/
+- **Compare rival DAGs:** [Worked example](https://andystats.github.io/capre/graph-sensitivity.html) with `capre_graph_sensitivity()` in R. The Python equivalent is `CapreExplainer.graph_sensitivity()`.
 - **CAPRE for the Classroom (R & Python Workshops):** https://andystats.github.io/capre/classroom/
 
 ## Acknowledgments
 
-We thank [Dr. Imran Sarmad](https://www.linkedin.com/in/dr-imran-sarmad/) for suggesting the cross-graph structural sensitivity diagnostic (`CapreExplainer.graph_sensitivity` / `capre_graph_sensitivity()`) across domain-specified competing causal graphs.
+We thank [Dr. Imran Sarmad](https://www.linkedin.com/in/dr-imran-sarmad/) for suggesting that we test whether each recommended action holds up across a small set of rival causal graphs supplied by domain experts. This check keeps causal identification separate from statistical estimation and involves no causal discovery.

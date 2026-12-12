@@ -126,7 +126,7 @@
       </table>
       <p><strong>For the extra shift, follow the money.</strong> Maya could ask the owner, “The last time you worked late, how much was left to set aside after you paid for paper?” The answer helps her judge whether to keep the curved arrow.</p>
       <p><strong>For the card payment, check the timing.</strong> Could the owner still make the larger payment if a customer paid an invoice late? Even when the plan passes both checks, the owner has to judge whether it is manageable.</p>
-      <p>The pass rate is the fraction of the supplied DAGs under which a plan passes. It cannot tell you which DAG is right or how likely the plan is to prevent default. Both graphs could leave out the same cause.</p>
+      <p>Even if all the learners agree under one DAG, the same plan can fail under another. The pass rate is the fraction of the supplied DAGs under which a plan passes. It cannot tell you which DAG is right or how likely the plan is to prevent default. Both graphs could leave out the same cause.</p>
       <details>
         <summary>What counts as a pass?</summary>
         <div class="detail-body">
@@ -166,8 +166,8 @@
       <p class="method-link"><a href="./vignettes/capre-python-guide.pdf">See the Python example with CapreExplainer.graph_sensitivity() (PDF) →</a></p>
     </section>
   </main>
-  <footer class="reading-wide site-footer">
-    <p>Dr. Imran Sarmad suggested comparing the same plans across rival causal graphs.</p>
+  <footer class="reading-wide site-footer" id="acknowledgments">
+    <p>We thank <a href="https://www.linkedin.com/in/dr-imran-sarmad/">Dr. Imran Sarmad</a> for suggesting that we check whether each plan holds up across a small set of rival DAGs supplied by domain experts. This check keeps causal identification separate from statistical estimation and involves no causal discovery.</p>
     <a href="./index.html#two-axes">← Return to the primer</a>
   </footer>
 </body>

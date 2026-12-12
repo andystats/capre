@@ -113,8 +113,9 @@ logistic model on that ancestor subset.
 graph (or one summary row per option when \code{summary = TRUE}).
 }
 \note{
-Cross-graph sensitivity auditing across domain-specified competing causal
-graphs was suggested by Dr. Imran Sarmad.
+Dr. Imran Sarmad suggested checking whether each recommendation holds
+across a small set of rival causal graphs supplied by domain experts.
+CAPRE evaluates the supplied graphs without performing causal discovery.
 }
 \examples{
 d <- capre_credit_demo_data(n = 300, seed = 42)

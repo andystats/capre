@@ -555,7 +555,7 @@ Competing graph & Ancestor & Lever conf.\ & Risk $\hat{{p}}$ & Buffered & $\math
 
 \FloatBarrier
 \section*{{Acknowledgments}}
-We thank Dr.\ Imran Sarmad for suggesting the cross-graph structural sensitivity diagnostic (\texttt{{CapreExplainer.graph\_sensitivity}} and \texttt{{capre\_graph\_sensitivity()}}) across domain-specified competing causal graphs, keeping structural identification sensitivity distinct from within-graph learner disagreement and overlap.
+We thank Dr.\ Imran Sarmad for suggesting that we test whether each recommended action holds up across a small set of rival causal graphs supplied by domain experts. This check keeps causal identification separate from statistical estimation and involves no causal discovery.
 
 \begin{{thebibliography}}{{99}}
 \small\setlength{{\itemsep}}{{2pt}}

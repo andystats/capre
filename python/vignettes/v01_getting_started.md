@@ -34,4 +34,4 @@ z_active = {'auto_paydown_usd': 0.9553}
 
 ## Acknowledgments
 
-We thank [Dr. Imran Sarmad](https://www.linkedin.com/in/dr-imran-sarmad/) for suggesting the cross-graph structural sensitivity diagnostic (`CapreExplainer.graph_sensitivity` and `capre_graph_sensitivity()`) across competing domain-specified causal graphs.
+We thank [Dr. Imran Sarmad](https://www.linkedin.com/in/dr-imran-sarmad/) for suggesting that we test each recommended action across a small set of rival causal graphs supplied by domain experts. The [model dependence vignette](v02_superlearner_model_dependence.md) demonstrates this check with `CapreExplainer.graph_sensitivity()`. CAPRE performs no causal discovery.
