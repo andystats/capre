@@ -1,6 +1,6 @@
 // ============================================================================
 // CAPRE Minimalist Primer:
-//   Part 01 (<details>): Six-Application Credit Thought Experiment (highlighting File 04)
+//   Part 00: File 04 and the six-application comparison
 //   Part 02: Collision-Free Two-Pathway Credit & Loan Default Causal Diagram
 //   Part 03: Unified Dynamic Spring-Lattice Feature & Isochrone Lab
 // ============================================================================
@@ -119,7 +119,57 @@ function formatActions(actions) {
   return entries.map(([k, v]) => formatEntry(k, v)).join(" · ");
 }
 
-// Part 01 Disclosure: Six-Application Underwriting Thought Experiment Table
+// Each search has its own fitted score. A failed search has no new state to score.
+function initFileCheck(data) {
+  const panel = document.getElementById("file-check");
+  const file = data.ward_patients.find((p) => p.id === "F4");
+  if (!panel || !file) return;
+  const buttons = panel.querySelectorAll("[data-file-mode]");
+  const money = (value) => "$" + value.toFixed(0);
+  const percent = (value) => (value * 100).toFixed(1) + "%";
+  const f = file.factual;
+  const payment = file.modes.causal_priced.actions.auto_paydown_usd;
+  if (payment > f.auto_paydown_usd) {
+    document.getElementById("shop-payment").textContent =
+      `The plan raises your monthly card payment from ${money(f.auto_paydown_usd)} to ${money(payment)}. That’s another ${money(payment - f.auto_paydown_usd)} a month toward the balance.`;
+  }
+  const show = (mode) => {
+    const result = file.modes[mode];
+    const actions = result.actions;
+    buttons.forEach((btn) => btn.setAttribute("aria-pressed", String(btn.dataset.fileMode === mode)));
+    const comparison = (before, after) => result.flipped
+      ? `${percent(before)} → ${percent(after)}` : `${percent(before)} at start`;
+    document.getElementById("file-score").textContent = comparison(result.model_risk_before, result.model_risk_after);
+    document.getElementById("file-risk").textContent = comparison(file.oracle_risk_before, result.oracle_risk_after);
+    document.getElementById("file-cutoff").textContent = percent(data.meta.threshold_tau);
+
+    let action = formatActions(actions);
+    let finding;
+    if (!result.flipped) {
+      action = "No plan cleared the cutoff.";
+      finding = "The search leaves both balances fixed. It misses the benefit of paying down the card through lower utilization and a larger reserve.";
+    } else if (mode === "flat_priced") {
+      action = [
+        ["overdraft_alerts_12m", "overdraft alerts"], ["hard_inquiries_12m", "hard inquiries"]
+      ].filter(([key]) => key in actions)
+        .map(([key, label]) => `${label} from ${f[key]} to ${actions[key]}`).join(" and ");
+      action = `Cut ${action}.`;
+      finding = "The lender’s score drops below the cutoff. Only the record changed. The owner still owes the same amount.";
+    } else {
+      if (Object.keys(actions).length === 1 && actions.auto_paydown_usd != null) {
+        action = `Raise monthly principal paydown from ${money(f.auto_paydown_usd)} to ${money(actions.auto_paydown_usd)}.`;
+      }
+      finding = "The search now updates the card balance and cash reserve. In the simulation, both the score and true risk fall below the cutoff.";
+    }
+    document.getElementById("file-action").textContent = action;
+    document.getElementById("file-finding").textContent = finding;
+  };
+  buttons.forEach((btn) => btn.addEventListener("click", () => show(btn.dataset.fileMode)));
+  show("flat_priced");
+  panel.hidden = false;
+}
+
+// Part 00: Six-application comparison
 function initWardTable(data) {
   const tbody = document.getElementById("ward-tbody");
   const summaryEl = document.getElementById("ward-summary");
@@ -163,7 +213,7 @@ function initWardTable(data) {
       if (isFocusStay) tr.className = "is-focus-stay";
       const th = document.createElement("th");
       th.scope = "row";
-      th.textContent = isFocusStay ? "File 04 \u00b7 Maya" : p.bed_label;
+      th.textContent = isFocusStay ? "File 04 · Print shop" : p.bed_label;
       tr.appendChild(th);
 
       const f = p.factual;
@@ -217,12 +267,12 @@ function initWardTable(data) {
           const capreFlipped = Boolean(p.modes?.causal_priced?.flipped);
           tdEdit.textContent = "No clearing plan";
           tdPred.textContent = `${(preRisk * 100).toFixed(1)}%`;
-          tdCost.textContent = "> 5.00";
+          tdCost.textContent = "No plan";
           tdOracle.textContent = showTruth ? `${(p.oracle_risk_before * 100).toFixed(1)}%` : "?";
           tdFinding.textContent =
             currentMode === "flat_locked_priced" && capreFlipped
               ? "Missed mediated relief"
-              : "Exceeds monthly budget";
+              : "No passing plan found";
         }
       }
 
@@ -233,11 +283,11 @@ function initWardTable(data) {
     const total = patients.length;
     const nInvalid = nProxy + nLocked;
     const notes = {
-      observed: `All ${total} flagged applications sit above the ${(tau * 100).toFixed(1)}% underwriting cutoff, including Maya's File 04. Choose a search rule above to inspect what it proposes.`,
-      flat_unpriced: `${nFlipped} of ${total} scores cleared the cutoff; ${nLocked} rewrote locked utilization or reserve balances directly and ${nProxy} altered inquiry or overdraft-alert counts.`,
-      flat_priced: `${nFlipped} of ${total} scores cleared the cutoff; ${nProxy} exploited inquiry or overdraft-alert shortcuts (including File 04)${showTruth ? `, clearing the true default cutoff on ${nOracleHelped} of ${total} files` : ""}.`,
+      observed: `All ${total} flagged applications sit above the ${(tau * 100).toFixed(1)}% underwriting cutoff, including the print shop in File 04. Choose a search rule above to inspect what it proposes.`,
+      flat_unpriced: `${nFlipped} of ${total} scores cleared the cutoff. ${nLocked} rewrote locked utilization or reserve balances directly and ${nProxy} altered inquiry or overdraft-alert counts.`,
+      flat_priced: `${nFlipped} of ${total} scores cleared the cutoff. ${nProxy} exploited inquiry or overdraft-alert shortcuts (including File 04)${showTruth ? `, clearing the true default cutoff on ${nOracleHelped} of ${total} files` : ""}.`,
       flat_locked_priced: `${nFlipped} of ${total} scores cleared the cutoff (${nInvalid} invalid edits). Holding utilization and liquid reserve fixed during search omits indirect balance-sheet relief.`,
-      causal_priced: `${nFlipped} of ${total} scores cleared the cutoff with ${nInvalid} shortcuts${showTruth ? `, clearing the true default cutoff within budget on all ${nOracleHelped} of ${total} files` : " via principal paydown and reserve transfers"}.`
+      causal_priced: `${nFlipped} of ${total} scores cleared the cutoff with ${nInvalid} shortcuts${showTruth ? `, clearing the true default cutoff within budget on ${nOracleHelped} of ${total} files` : " via paydown, sometimes with a reserve transfer"}.`
     };
     summaryEl.textContent = notes[currentMode] || "";
   };
@@ -270,27 +320,48 @@ function initInteractiveDAG() {
   const descEl = document.getElementById("node-inspector-desc");
   if (!svg || svg.childElementCount > 0) return;
 
-  const halfW = 72;
-  const halfH = 19;
+  // The primer follows the package demo. The separate classroom cohort has a different DAG.
+  const halfW = 74;
+  const halfH = 30;
+  const hoursToReserve = document.getElementById("hours-to-reserve");
   const nodes = [
-    { id: "u_dist", label: "Cash-flow fragility (U)", x: 88, y: 204, pill: "Unmeasured common cause", trap: false, kind: "latent", desc: "Latent household or business cash-flow strain raises revolving utilization, drains liquid reserves, triggers rate-shopping inquiries and overdraft alerts, and directly elevates default risk." },
-    { id: "budget", label: "Paydown & reserve", x: 276, y: 78, pill: "Causal lever · Shared setup", trap: false, kind: "lever", desc: "Automated monthly principal paydown and emergency-reserve transfers share one household budget setup cost, lowering revolving utilization and building liquid cushion." },
-    { id: "hours", label: "Extra work hours", x: 276, y: 144, pill: "Causal lever · Rising effort", trap: false, kind: "lever", desc: "Verified overtime or secondary shift hours lower utilization and add liquid cushion, with steeper convex effort as weekly hours climb." },
-    { id: "age", label: "Credit-file age", x: 276, y: 232, pill: "Causal factor · Calendar-locked", trap: false, kind: "locked", desc: "Age of the oldest credit line has a direct causal path to repayment stability, yet calendar history cannot be lengthened during underwriting review." },
-    { id: "proxy", label: "Inquiries & alerts", x: 276, y: 306, pill: "Recording count · Non-causal", trap: true, kind: "proxy", desc: "Twelve-month credit-bureau inquiries and banking-app overdraft alerts reflect cash-flow strain. Inexpensive to mute on paper, with zero causal path to loan default in this synthetic cohort." },
-    { id: "med", label: "Utilization & reserve", x: 462, y: 134, pill: "Causal mediator · Auto-updated", trap: false, kind: "mediator", desc: "Revolving card utilization and liquid reserve months sit between upstream cash-flow actions and default. Locked against direct edits, updated automatically when paydown, transfers or work hours change." },
-    { id: "def", label: "12m loan default", x: 578, y: 212, pill: "Underwriting outcome target", trap: false, kind: "outcome", desc: "Twelve-month loan default risk evaluated on upstream causal ancestors after propagating borrower cash-flow plans through the mediator equations." }
+    { id: "auto_paydown_usd", label: "Card paydown", x: 90, y: 46, kind: "lever", pill: "Action · Bank setup",
+      desc: "A larger payment reduces the share of the credit limit in use. The model also allows a direct effect on default. Maya asks how much the owner can spare after buying paper." },
+    { id: "extra_work_hours", label: "Extra work hours", x: 330, y: 46, kind: "lever", pill: "Action · Rising effort",
+      desc: "Earnings from extra hours can reduce card use and build cash reserves. Both paths lead to default. The hours cannot change the financial strain the owner started with." },
+    { id: "savings_transfer_usd", label: "Transfer to savings", x: 570, y: 46, kind: "lever", pill: "Action · Bank setup",
+      desc: "This is money moved each month. It builds the reserve available for the next late invoice. Setting up this transfer and a card payment together incurs one banking setup cost." },
+    { id: "revolving_util_pct", label: "Card utilization", x: 205, y: 153, kind: "mediator", pill: "Balance · Updates with actions",
+      desc: "Utilization is the share of available credit in use. Paydown or extra work can reduce it. The simulation lets this change affect reserves as well as default." },
+    { id: "cushion_months", label: "Cash reserve", x: 455, y: 153, kind: "mediator", pill: "Balance · Updates with actions",
+      desc: "The reserve measures how many months of expenses the shop can cover. The owner can set up a savings transfer. The reserve itself has to be built up over time." },
+    { id: "loan_default", label: "Loan default", x: 90, y: 260, kind: "outcome", pill: "Outcome · Following year",
+      desc: "The outcome is whether the owner defaults within a year. The score estimates that chance. The simulation also lets us check the underlying risk after an action." },
+    { id: "U_distress", label: "Initial strain (U)", x: 330, y: 260, kind: "latent", pill: "Hidden at the start",
+      desc: "The lender can’t see all the pressure on the business. This starting strain affects both balances, both warning counts and default. It is held fixed when we try a different payment or shift." },
+    { id: "overdraft_alerts_12m", label: "Overdraft alerts", x: 570, y: 260, kind: "proxy", pill: "Warning · No outgoing arrow",
+      desc: "A shortfall can trigger an alert and make a loan payment harder. The search can use that knowledge to rule out muting alerts as a way to pay the bill." },
+    { id: "credit_history_years", label: "Credit history", x: 90, y: 367, kind: "locked", pill: "Fixed at the start",
+      desc: "The age of the oldest credit line affects default in the example. The owner cannot add years of history this month." },
+    { id: "hard_inquiries_12m", label: "Hard inquiries", x: 570, y: 367, kind: "proxy", pill: "Warning · No outgoing arrow",
+      desc: "A business facing a shortage may apply to several lenders. The checks on its file tell you something about that shortage. Rewriting their count would leave the bills due." }
   ];
 
   const edges = [
-    { u: "u_dist", v: "med", type: "conf", ctrls: [[210, 190], [345, 184]] },
-    { u: "u_dist", v: "def", type: "conf", ctrls: [[185, 268], [468, 268]] },
-    { u: "u_dist", v: "proxy", type: "proxy", ctrls: [[132, 298], [176, 306]] },
-    { u: "budget", v: "med", type: "causal", ctrls: null },
-    { u: "budget", v: "def", type: "causal", ctrls: [[430, 56], [545, 96]] },
-    { u: "hours", v: "med", type: "causal", ctrls: null },
-    { u: "med", v: "def", type: "causal", ctrls: null },
-    { u: "age", v: "def", type: "causal", ctrls: null }
+    ["U_distress", "hard_inquiries_12m"],
+    ["U_distress", "overdraft_alerts_12m"],
+    ["U_distress", "revolving_util_pct"],
+    ["U_distress", "cushion_months"],
+    ["U_distress", "loan_default"],
+    ["auto_paydown_usd", "revolving_util_pct"],
+    ["auto_paydown_usd", "loan_default"],
+    ["extra_work_hours", "revolving_util_pct"],
+    ["savings_transfer_usd", "cushion_months"],
+    ["extra_work_hours", "cushion_months"],
+    ["revolving_util_pct", "cushion_months"],
+    ["revolving_util_pct", "loan_default"],
+    ["cushion_months", "loan_default", [[393, 205], [207, 198]]],
+    ["credit_history_years", "loan_default"]
   ];
 
   const defs = svgEl("defs");
@@ -311,39 +382,47 @@ function initInteractiveDAG() {
   svg.appendChild(defs);
 
   const nodeMap = Object.fromEntries(nodes.map((n) => [n.id, n]));
-  const edgeEls = edges.map((e) => {
-    const nu = nodeMap[e.u];
-    const nv = nodeMap[e.v];
-    const aimStart = e.ctrls ? { x: e.ctrls[0][0], y: e.ctrls[0][1] } : nv;
-    const aimEnd = e.ctrls ? { x: e.ctrls[1][0], y: e.ctrls[1][1] } : nu;
+  const edgeEls = edges.map(([u, v, ctrls]) => {
+    const nu = nodeMap[u];
+    const nv = nodeMap[v];
+    const type = nv.kind === "proxy" ? "proxy" : nu.kind === "latent" ? "conf" : "causal";
+    const aimStart = ctrls ? { x: ctrls[0][0], y: ctrls[0][1] } : nv;
+    const aimEnd = ctrls ? { x: ctrls[1][0], y: ctrls[1][1] } : nu;
     const p0 = rectBorderPoint(nu.x, nu.y, halfW, halfH, aimStart.x, aimStart.y);
     const p3 = rectBorderPoint(nv.x, nv.y, halfW + 2, halfH + 2, aimEnd.x, aimEnd.y);
-    const d = e.ctrls
-      ? `M ${p0.x.toFixed(1)} ${p0.y.toFixed(1)} C ${e.ctrls[0][0]} ${e.ctrls[0][1]}, ${e.ctrls[1][0]} ${e.ctrls[1][1]}, ${p3.x.toFixed(1)} ${p3.y.toFixed(1)}`
-      : `M ${p0.x.toFixed(1)} ${p0.y.toFixed(1)} L ${p3.x.toFixed(1)} ${p3.y.toFixed(1)}`;
-    const baseStroke = e.type === "proxy" ? "#c98b72" : e.type === "conf" ? "#a3aaa6" : "#8d9490";
+    const d = ctrls
+      ? `M ${p0.x} ${p0.y} C ${ctrls[0]} ${ctrls[1]} ${p3.x} ${p3.y}`
+      : `M ${p0.x} ${p0.y} L ${p3.x} ${p3.y}`;
+    const baseStroke = type === "proxy" ? "#c98b72" : "#8d9490";
     const path = svgEl("path", {
-      d,
-      fill: "none",
-      stroke: baseStroke,
-      "stroke-width": "1.35",
-      "stroke-dasharray": e.type === "conf" || e.type === "proxy" ? "5,4" : "none",
-      "marker-end": e.type === "proxy" ? "url(#arr-rust)" : "url(#arr-muted)"
+      d, "data-from": u, "data-to": v, fill: "none", "stroke-dasharray": type === "causal" ? "none" : "5,4"
     });
     svg.appendChild(path);
-    return { ...e, el: path, baseStroke };
+    return { u, v, type, el: path, baseStroke };
   });
 
   const selectNode = (n) => {
     pillEl.textContent = n.pill;
-    pillEl.classList.toggle("is-trap", n.trap);
+    pillEl.classList.toggle("is-trap", n.kind === "proxy");
     titleEl.textContent = n.label;
-    descEl.textContent = n.desc;
+    descEl.textContent = n.id === "extra_work_hours" && !hoursToReserve.checked
+      ? "In Maya’s alternative, extra hours help the owner avoid new card charges. Follow the arrows from card utilization to the reserve and to default. There is still an indirect path."
+      : n.desc;
 
+    // Follow actions through all subsequent balances. At an endpoint, show its inputs.
+    const activeEdges = edgeEls.filter((e) => hoursToReserve.checked ||
+      e.u !== "extra_work_hours" || e.v !== "cushion_months");
+    const reached = new Set([n.id]);
+    const showInputs = !activeEdges.some((e) => e.u === n.id);
+    if (n.kind !== "latent") {
+      for (const id of reached) {
+        for (const edge of activeEdges) if (edge.u === id) reached.add(edge.v);
+      }
+    }
     edgeEls.forEach((e) => {
-      const touched = e.u === n.id || e.v === n.id;
-      if (touched) {
-        const isProxy = e.type === "proxy" || n.trap;
+      e.el.style.display = activeEdges.includes(e) ? "" : "none";
+      if (reached.has(e.u) || (showInputs && e.v === n.id)) {
+        const isProxy = e.type === "proxy";
         e.el.setAttribute("stroke", isProxy ? "#a83a10" : "#075d65");
         e.el.setAttribute("stroke-width", "2.25");
         e.el.setAttribute("marker-end", isProxy ? "url(#arr-rust)" : "url(#arr-teal)");
@@ -401,22 +480,21 @@ function initInteractiveDAG() {
         "stroke-dasharray": n.kind === "latent" ? "4,3" : "none"
       })
     );
-    g.appendChild(
-      svgEl(
-        "text",
-        {
-          x: n.x,
-          y: n.y + 4,
-          "text-anchor": "middle",
-          "font-family": "DM Sans, sans-serif",
-          "font-size": "11.5",
-          "font-weight": n.kind === "lever" || n.kind === "proxy" || n.kind === "outcome" ? "600" : "400",
-          fill: "#242a29"
-        },
-        n.label
-      )
+    const label = svgEl("text", {
+      x: n.x, y: n.y + 5, "text-anchor": "middle",
+      "font-family": "DM Sans, sans-serif", "font-size": "14",
+      "font-weight": n.kind === "lever" || n.kind === "proxy" || n.kind === "outcome" ? "600" : "400",
+      fill: "#242a29"
+    });
+    const split = n.label.indexOf(" ");
+    label.append(
+      svgEl("tspan", { class: "dag-long" }, n.label),
+      svgEl("tspan", { class: "dag-short", x: n.x, y: n.y - 4 }, n.label.slice(0, split)),
+      svgEl("tspan", { class: "dag-short", x: n.x, y: n.y + 20 }, n.label.slice(split + 1))
     );
+    g.appendChild(label);
     g.addEventListener("click", () => selectNode(n));
+    g.addEventListener("focus", () => selectNode(n));
     g.addEventListener("keydown", (ev) => {
       if (ev.key === "Enter" || ev.key === " ") {
         ev.preventDefault();
@@ -426,7 +504,8 @@ function initInteractiveDAG() {
     svg.appendChild(g);
   }
 
-  selectNode(nodes[1]);
+  hoursToReserve.addEventListener("change", () => selectNode(nodeMap.extra_work_hours));
+  selectNode(nodeMap.extra_work_hours);
 }
 
 function buildAxisGrid(minVal, maxVal, count) {
@@ -454,6 +533,13 @@ function initElasticSheet() {
   const copyBtn = document.getElementById("copy-view-btn");
   const presetBtns = Array.from(document.querySelectorAll("button[data-puck-preset]"));
   const srLive = document.getElementById("elastic-sr-live");
+  const planContext = document.getElementById("plan-context");
+  const questions = {
+    P: "Paydown. After the larger card payment, is there enough left to buy paper?",
+    PR: "Paydown and reserve. Can one banking session cover both instructions? Can the shop fund both transfers?",
+    H: "Extra hours. Is there a paying order for that evening, and when will the customer pay?",
+    S: "Fewer alerts and inquiries. What changed in the shop’s bank account?"
+  };
 
   const elRuler = document.getElementById("el-ruler");
   const elEffort = document.getElementById("el-effort");
@@ -484,6 +570,8 @@ function initElasticSheet() {
   const kappa = 0.45;
   const proxyEffort = 0.55;
   const needCausalDrop = 0.11;
+  document.getElementById("lab-target").textContent =
+    `lower risk by ${Math.round(100 * needCausalDrop)} percentage points`;
   const mirageSlope = 0.131;
 
   // Four credit-recourse candidate routes for File 04, all at exact ruler distance 1.000 from x = (0, 0)
@@ -597,7 +685,7 @@ function initElasticSheet() {
         isMirage: false,
         clearsCausal: false,
         withinBudget: true,
-        verdict: "At baseline File 04 x (flagged)"
+        verdict: "Starting point"
       };
     }
     const posU = Math.max(0, u);
@@ -614,15 +702,15 @@ function initElasticSheet() {
     const isMirage = v < 0 && obsMirageDrop >= needCausalDrop && !clearsCausal;
     const withinBudget = effort <= bud && !usesNonCausal;
 
-    let verdict = medAlpha < 0.5 && posV > 0.15 ? "Mediators fixed: indirect relief blocked" : "Still in flagged region Y";
+    let verdict = medAlpha < 0.5 && posV > 0.15 ? "Balances fixed, target missed" : "Below the required risk reduction";
     if (isMirage) {
-      verdict = causalDrop < 0.005 ? "Score shortcut only (0.0 pp true safety)" : "Score crosses; true drop short of Y'";
+      verdict = causalDrop < 0.005 ? "Score falls, risk unchanged" : "Score passes, risk target missed";
     } else if (usesNonCausal) {
-      verdict = "Alters non-causal inquiry/alert count";
+      verdict = "Changes a warning count";
     } else if (clearsCausal && withinBudget) {
-      verdict = "Walkable causal route into Y'";
+      verdict = "Meets target within budget";
     } else if (clearsCausal && !withinBudget) {
-      verdict = "Reaches Y', exceeds monthly budget";
+      verdict = "Meets target, over budget";
     } else if (effort > bud) {
       verdict = "Exceeds monthly budget";
     }
@@ -692,7 +780,7 @@ function initElasticSheet() {
     "stroke-width": "3.2",
     "stroke-linejoin": "round"
   };
-  const safeLabel = svgEl("text", { "font-family": "Libre Caslon Display, serif", "font-size": "17", fill: "#1f7a46", ...haloAttrs }, "Safer causal region (Y')");
+  const safeLabel = svgEl("text", { "font-family": "Libre Caslon Display, serif", "font-size": "17", fill: "#1f7a46", ...haloAttrs }, "Risk target met");
   const mirageLabel = svgEl("text", { "font-family": "DM Sans, sans-serif", "font-size": "11.5", fill: "#a83a10", ...haloAttrs }, "Score-only shortcut zone (fewer alerts & inquiries)");
   const rulerRingLabel = svgEl("text", { "font-family": "DM Sans, sans-serif", "font-size": "11", fill: "#656c68", ...haloAttrs }, "1.0-unit feature circle");
   const budgetRingLabel = svgEl("text", { "font-family": "DM Sans, sans-serif", "font-size": "11.5", "font-weight": "600", fill: "#075d65", ...haloAttrs }, "Monthly effort limit");
@@ -734,7 +822,7 @@ function initElasticSheet() {
   const pointerGuideLine = svgEl("line", { stroke: "#8a6d3b", "stroke-width": "1.1", "stroke-dasharray": "3,3", opacity: "0" });
   const springCoilPath = svgEl("path", { fill: "none", stroke: "#075d65", "stroke-width": "2.1", "stroke-linejoin": "round" });
   const originDot = svgEl("circle", { r: "5.5", fill: "#242a29" });
-  const originLabel = svgEl("text", { "font-family": "DM Sans, sans-serif", "font-size": "12", "font-weight": "600", fill: "#242a29", "text-anchor": "end", ...haloAttrs }, "File 04 (x)");
+  const originLabel = svgEl("text", { "font-family": "DM Sans, sans-serif", "font-size": "12", "font-weight": "600", fill: "#242a29", "text-anchor": "end", ...haloAttrs }, "Start (x)");
 
   const puckGroup = svgEl("g", {
     id: "puck-handle",
@@ -900,7 +988,7 @@ function initElasticSheet() {
     budgetRingLabel.setAttribute("text-anchor", "end");
     budgetRingLabel.textContent =
       viewMode === "warped"
-        ? `Equal-effort isochrone (B = ${budget.toFixed(2)})`
+        ? `Effort limit (B = ${budget.toFixed(2)})`
         : `Monthly effort limit (B = ${budget.toFixed(2)})`;
 
     // 5. 1.00-unit ruler circle
@@ -1071,13 +1159,14 @@ function initElasticSheet() {
   const announceState = (prefix = "") => {
     if (!srLive) return;
     const st = evaluateState(goalU, goalV, c2, budget, useScm ? 1.0 : 0.0);
-    srLive.textContent = `${prefix ? `${prefix}: ` : ""}${st.verdict}, effort ${st.effort.toFixed(2)} of ${budget.toFixed(2)} budget, causal risk change ${(st.causalDrop * 100).toFixed(1)} percentage points.`;
+    srLive.textContent = `${prefix ? `${prefix}: ` : ""}${st.verdict}, effort ${st.effort.toFixed(2)} of ${budget.toFixed(2)} budget, illustrated risk reduction ${(st.causalDrop * 100).toFixed(1)} percentage points. ${planContext.textContent}`;
   };
 
-  let cycleIdx = 0;
+  let cycleIdx = CANDIDATES.findIndex((c) => c.id === initialPreset);
 
   const setActivePreset = (id) => {
     presetBtns.forEach((b) => b.setAttribute("aria-pressed", b.dataset.puckPreset === id ? "true" : "false"));
+    planContext.textContent = questions[id] || "Try your own mix. What would the owner need to change to keep it up?";
   };
 
   const moveToPreset = (id, announce = false) => {
@@ -1238,7 +1327,7 @@ function initElasticSheet() {
       viewMode = btn.dataset.sheetView;
       syncSheetUrl();
       wakePhysics();
-      announceState(viewMode === "warped" ? "Stretched to equal-effort isochrone" : "Feature-space ruler map");
+      announceState(viewMode === "warped" ? "Comparing effort" : "Comparing changes");
     });
   });
 
@@ -1259,7 +1348,7 @@ function initElasticSheet() {
       useScm = scmCheck.checked;
       syncSheetUrl();
       wakePhysics();
-      announceState(useScm ? "Mediator propagation enabled" : "Mediator held fixed");
+      announceState(useScm ? "Balances respond" : "Balances held fixed");
     });
   }
 
@@ -1396,6 +1485,7 @@ async function boot() {
   safeInit("elasticSheet", initElasticSheet);
   safeInit("codeTabs", initCodeTabs);
   const cohort = await loadCohortData();
+  safeInit("fileCheck", () => initFileCheck(cohort));
   safeInit("wardTable", () => initWardTable(cohort));
 }
 

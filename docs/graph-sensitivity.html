@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compare rival DAGs with capre_graph_sensitivity() | CAPRE</title>
+  <meta name="description" content="Try the same plan under competing causal graphs. See how a disputed arrow changes projected cash reserves and the default risk score, and reproduce the comparison in R.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=IBM+Plex+Mono:wght@400;600&family=Libre+Caslon+Display&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css?v=046">
+  <link rel="stylesheet" href="./graph-sensitivity.css?v=001">
+  <script defer src="./data/graph_sensitivity.js?v=001"></script>
+  <script defer src="./graph-sensitivity.js?v=001"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to the comparison</a>
+  <header class="site-header">
+    <a class="wordmark" href="./index.html">CAP<span class="trajectory-accent">RE</span></a>
+    <nav aria-label="Page links">
+      <a class="header-link" href="./index.html#two-axes">← Map the causes</a>
+      <a class="header-link" href="#run">Run in R ↓</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="reading-wide opening" aria-labelledby="title">
+      <div>
+        <p class="eyebrow">Comparing rival DAGs</p>
+        <h1 id="title">Does the plan depend on <em>one arrow?</em></h1>
+        <p>A print shop owner can take an extra shift. Will any of that money go straight into reserves, or will it all go toward keeping the next paper order off the credit card?</p>
+        <p>Maya, the credit counselor, draws both possibilities as directed acyclic graphs (DAGs). Use <code>capre_graph_sensitivity()</code> to check whether the same plan brings the default risk score down to the cutoff or lower under each DAG.</p>
+      </div>
+
+      <figure class="maps">
+        <figcaption>In both versions of the <a href="./index.html#two-axes">loan diagram</a>, lower card use can help build reserves. The curved arrow adds a second route.</figcaption>
+        <div class="map">
+          <h2><span>DAG A</span> Earnings can also go into reserves</h2>
+          <svg viewBox="0 0 420 100" role="img" aria-label="Extra hours affect cash reserves directly and indirectly through card use.">
+            <defs>
+              <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M0 0 L10 5 L0 10Z" fill="var(--ink)"/>
+              </marker>
+              <marker id="tip-direct" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M0 0 L10 5 L0 10Z" fill="var(--teal)"/>
+              </marker>
+              <g id="via-card">
+                <g marker-end="url(#tip)" stroke="var(--ink)" fill="none" stroke-width="1.5">
+                  <path d="M60 66 H198"/>
+                  <path d="M222 66 H360"/>
+                </g>
+                <circle cx="50" cy="66" r="6"/>
+                <circle cx="210" cy="66" r="6"/>
+                <circle cx="370" cy="66" r="6"/>
+                <text x="50" y="94">Extra hours</text>
+                <text x="210" y="94">Card use</text>
+                <text x="370" y="94">Reserves</text>
+              </g>
+            </defs>
+            <use href="#via-card"/>
+            <path d="M50 54 C50 -11 370 -11 370 54" stroke="var(--teal)" fill="none" stroke-width="2" marker-end="url(#tip-direct)"/>
+          </svg>
+        </div>
+        <div class="map">
+          <h2><span>DAG B</span> Earnings only reduce card use</h2>
+          <svg viewBox="0 48 420 52" role="img" aria-label="Extra hours affect reserves only through card use. The direct arrow is absent.">
+            <use href="#via-card"/>
+          </svg>
+        </div>
+      </figure>
+    </section>
+
+    <section class="reading-wide comparison" id="compare" aria-labelledby="test-title" hidden>
+      <div class="case-line">
+        <h2 id="test-title">Try a plan</h2>
+        <p><span>R demo · Synthetic loan <span id="applicant"></span></span> <span>Starting score <strong id="before"></strong></span> <span>Cutoff <strong id="cutoff"></strong></span></p>
+      </div>
+      <fieldset class="choices">
+        <legend class="sr-only">Select a plan to compare under both DAGs</legend>
+        <label><input type="radio" name="plan" value="shift" checked><span><b>Extra shift</b><small></small></span></label>
+        <label><input type="radio" name="plan" value="payment"><span><b>Card payment</b><small></small></span></label>
+        <label><input type="radio" name="plan" value="transfer"><span><b>Reserve transfer</b><small></small></span></label>
+      </fieldset>
+
+      <table class="results">
+        <caption class="sr-only">Projected balances, default risk score and decision by causal graph</caption>
+        <thead>
+          <tr>
+            <th scope="col">Graph</th>
+            <th scope="col">Card use</th>
+            <th scope="col">Reserves</th>
+            <th scope="col" class="scale" aria-hidden="true"><div><span id="scale-mark"></span></div></th>
+            <th scope="col">Score</th>
+            <th scope="col">Result</th>
+          </tr>
+        </thead>
+        <tbody id="graph-rows"></tbody>
+      </table>
+      <div class="reading-note" role="status" aria-atomic="true">
+        <p class="sr-only" id="scores"></p>
+        <p><strong id="verdict"></strong> <span id="reason"></span></p>
+      </div>
+      <p class="gloss" id="baseline"></p>
+      <details>
+        <summary>Inspect the checks for this plan</summary>
+        <div class="detail-body">
+          <p id="support"></p>
+          <p id="flags"></p>
+          <p id="price"></p>
+        </div>
+      </details>
+    </section>
+    <noscript><p class="reading">These results come from a synthetic loan. <a href="#run">Run the example in R</a> for the complete comparison.</p></noscript>
+
+    <section class="reading section" aria-labelledby="discussion">
+      <p class="eyebrow">Reading the comparison</p>
+      <h2 id="discussion">What should Maya ask next?</h2>
+      <p>The extra shift gives the <strong>lowest score under DAG&nbsp;A</strong> and the <strong>highest under DAG&nbsp;B</strong>. Only the larger card payment passes under both.</p>
+      <table class="overview" hidden>
+        <caption class="sr-only">Default risk scores for all plans and the number of DAGs under which each plan passes</caption>
+        <thead>
+          <tr><th scope="col">Plan</th><th scope="col">DAG A</th><th scope="col">DAG B</th><th scope="col">Passes</th></tr>
+        </thead>
+        <tbody id="plan-rows"></tbody>
+      </table>
+      <p><strong>For the extra shift, follow the money.</strong> Maya could ask the owner, “The last time you worked late, how much was left to set aside after you paid for paper?” The answer helps her judge whether to keep the curved arrow.</p>
+      <p><strong>For the card payment, check the timing.</strong> Could the owner still make the larger payment if a customer paid an invoice late? Even when the plan passes both checks, the owner has to judge whether it is manageable.</p>
+      <p>The pass rate is the fraction of the supplied DAGs under which a plan passes. It cannot tell you which DAG is right or how likely the plan is to prevent default. Both graphs could leave out the same cause.</p>
+      <details>
+        <summary>What counts as a pass?</summary>
+        <div class="detail-body">
+          <p>Every changed input must have a directed path to default. The score must fall, the score plus any margin for disagreement between models must meet the cutoff, and enough similar cases must support the new combination of values.</p>
+          <p>Read the confounding flags separately. In this example hidden financial strain affects both balances and default. CAPRE flags a balance when no adjustment using the observed variables is possible. A plan can pass with those flags. The scores alone cannot establish the effect on actual default risk.</p>
+        </div>
+      </details>
+      <details>
+        <summary>What stays fixed when the DAG changes?</summary>
+        <div class="detail-body">
+          <p>We use the same applicant, training data, action targets, prices and cutoff. The two DAGs have the same observed causes of default, so CAPRE reuses the fitted score model and the reference data for measuring overlap. It fits the balance equations separately for each DAG. Even a plan that leaves hours alone can produce slightly different reserves.</p>
+          <p>If a rival DAG changes which measured variables have paths to default, CAPRE can fit a new score model on that set. Check the starting score in each graph. A proposed change with no such path is left out of the calculation and prevents the plan from passing.</p>
+          <p>This example uses the synthetic applicant from the <a href="./teardown.html#td-build">R teardown</a> with a single ridge logistic model and an illustrative cutoff. The primer’s File 04 uses a separate Python fit. We chose these plans to illustrate how conclusions can differ.</p>
+        </div>
+      </details>
+    </section>
+
+    <section class="reading section" id="run" aria-labelledby="run-title">
+      <p class="eyebrow">Development version · R</p>
+      <h2 id="run-title">Compare your own DAGs</h2>
+      <p>Start with a concrete disagreement. Give each DAG a name and pass the list to <code>graphs</code>. For <code>options</code>, use the result of <code>capre_explain()</code> or supply specific target values as we did here.</p>
+      <div class="exercise-links">
+        <a class="button-primary" download href="./downloads/compare-rival-dags.R">Download the R example <span aria-hidden="true">↓</span></a>
+        <a href="./tour/index.html#install">Install the development package from GitHub →</a>
+      </div>
+      <div id="source" hidden>
+        <pre class="code-block" tabindex="0" role="region" aria-label="R call from the downloadable example"><code id="r-call"></code></pre>
+        <details>
+          <summary>Show the complete R script</summary>
+          <div class="detail-body">
+            <pre class="code-block" tabindex="0" role="region" aria-label="Complete R example"><code id="r-source"></code></pre>
+          </div>
+        </details>
+      </div>
+      <p>Look for <code>all_graphs_pass</code> in <code>by_plan</code> to find plans that pass across the whole list. Use <code>by_graph</code> to see where the graphs disagree. Check which actions still reach the outcome, any confounding flags, the score and the local data support.</p>
+      <p>To compare plans during the search, give <code>capre_explain()</code> a primary <code>dag</code> and a named list of <code>rival_dags</code>. The result includes <code>graph_sensitivity</code>. Set <code>require_all_graphs = TRUE</code> to require a pass under every graph.</p>
+      <p class="method-link"><a href="./vignettes/capre-python-guide.pdf">See the Python example with CapreExplainer.graph_sensitivity() (PDF) →</a></p>
+    </section>
+  </main>
+  <footer class="reading-wide site-footer">
+    <p>Dr. Imran Sarmad suggested comparing the same plans across rival causal graphs.</p>
+    <a href="./index.html#two-axes">← Return to the primer</a>
+  </footer>
+</body>
+</html>

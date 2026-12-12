@@ -117,6 +117,7 @@ def main() -> None:
             REPO / "theory" / "lean4" / "README.md",
             REPO / "docs" / "index.html",
             REPO / "docs" / "teardown.html",
+            REPO / "docs" / "graph-sensitivity.html",
             REPO / "docs" / "vignettes" / "index.html",
             REPO / "docs" / "classroom" / "index.html",
             REPO / "docs" / "classroom" / "README.md",
@@ -180,8 +181,9 @@ def main() -> None:
                     for m in re.finditer(pat, md_prose, flags=re.IGNORECASE):
                         issues.append((str(nb_path.relative_to(REPO)), f"banned({pat}): {m.group(0)}"))
 
-    # Check JS syntax of docs/app.mjs and docs/intro.js, plus HTML link targets
-    for js_rel in [("docs", "app.mjs"), ("docs", "intro.js"), ("docs", "teardown.js")]:
+    # Check syntax for the primer and its companion pages, plus HTML link targets
+    for js_rel in [("docs", "app.mjs"), ("docs", "intro.js"), ("docs", "teardown.js"),
+                   ("docs", "graph-sensitivity.js"), ("docs", "data", "graph_sensitivity.js")]:
         js_file = REPO.joinpath(*js_rel)
         if js_file.exists():
             js_res = subprocess.run(["node", "--check", str(js_file)], capture_output=True, text=True)
@@ -189,6 +191,7 @@ def main() -> None:
                 issues.append(("/".join(js_rel), f"js_syntax_error: {js_res.stderr.strip()}"))
     check_local_html_links(REPO / "docs" / "index.html", issues)
     check_local_html_links(REPO / "docs" / "teardown.html", issues)
+    check_local_html_links(REPO / "docs" / "graph-sensitivity.html", issues)
     check_local_html_links(REPO / "docs" / "vignettes" / "index.html", issues)
     check_local_html_links(REPO / "docs" / "classroom" / "index.html", issues)
     for tour_html in sorted((REPO / "docs" / "tour").glob("*.html")):
@@ -206,6 +209,15 @@ def main() -> None:
             issues.append(("docs/data/worked_cohort.json", "fewer_than_6_ward_patients"))
         if "model_dependence_rays" not in payload:
             issues.append(("docs/data/worked_cohort.json", "missing_model_dependence_rays"))
+
+    # The displayed R code and the example download must come from the same build.
+    audit_js = REPO / "docs" / "data" / "graph_sensitivity.js"
+    example = REPO / "docs" / "downloads" / "compare-rival-dags.R"
+    if audit_js.is_file() and example.is_file():
+        assignment = audit_js.read_text(encoding="utf-8").partition("const graphSensitivity = ")[2]
+        audit = json.loads(assignment.strip().removesuffix(";"))
+        if audit.get("source") != example.read_text(encoding="utf-8").rstrip("\n"):
+            issues.append((str(audit_js.relative_to(REPO)), "stale_example_run_scripts/export_graph_sensitivity.R"))
 
     # Check classroom ZIP & provenance digest
     zip_path = REPO / "docs" / "downloads" / "capre-classroom-kit.zip"

@@ -19,17 +19,22 @@
      Shortcut = flat_priced (overdraft_alerts_12m 6 -> 1, hard_inquiries_12m 7 -> 1).
      Care     = causal_priced (auto_paydown_usd 100 -> 175). */
   var TAU = 0.1725;
-  var FILE = { score0: 0.2730, true0: 0.2131, scoreShort: 0.1549, scoreCare: 0.1324, trueCare: 0.1003 };
+  var FILE = { scoreCare0: 0.3108, score0: 0.2730, true0: 0.2131, scoreShort: 0.1549, scoreCare: 0.1324, trueCare: 0.1003 };
   var S = { x: 0.75, y: 0.25 }, A = { x: 0.25, y: 0.25 }, B = { x: 0.75, y: 0.75 };
   var LOOP = 18, STILL = 9.3, N = 20, HZ = 2.25, UNDER = 0.36;
 
   function sig(v) { return 1 / (1 + Math.exp(-v)); }
-  function fTrue(x, y) { return 0.07623 + 0.16053 * sig(7 * (0.5 - y)); }
-  function fModel(x, y) {
-    var s = (0.75 - x) / 0.5;
-    var alertCut = 0.120 * (s + (s >= 0 ? 0.16 : 0.08) * Math.sin(Math.PI * s));
-    return Math.max(0.045, 0.10235 + 0.20031 * sig(7 * (0.5 - y)) - alertCut);
+  // Schematic curves pass through the exported endpoints at S, A and B.
+  var payStart = sig(7 * (S.y - 0.5)), payEnd = sig(7 * (B.y - 0.5));
+  function payProgress(y) { return (sig(7 * (y - 0.5)) - payStart) / (payEnd - payStart); }
+  function fTrue(x, y) { return lerp(FILE.true0, FILE.trueCare, payProgress(y)); }
+  function fullScore(x, y) {
+    var s = (S.x - x) / (S.x - A.x);
+    var alertCut = (FILE.score0 - FILE.scoreShort) * (s + (s >= 0 ? 0.16 : 0.08) * Math.sin(Math.PI * s));
+    return Math.max(0.045, FILE.score0 - 0.14 * payProgress(y) - alertCut);
   }
+  // The refitted model omits both recording counts, so it is flat along x.
+  function refitScore(x, y) { return lerp(FILE.scoreCare0, FILE.scoreCare, payProgress(y)); }
   function clamp(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
   function seg(t, a, b) { return clamp((t - a) / (b - a)); }
   function ease(u) { return u * u * (3 - 2 * u); }
@@ -198,7 +203,8 @@
     "File 04 is flagged. Score and true risk sit above the cutoff.",
     "Cut alerts and inquiries and the score drops under the cutoff.",
     "True default risk has not moved.",
-    "Principal paydown lowers the score and true default risk."
+    "Same shop. The new model leaves out alerts and inquiries.",
+    "Paying down the card lowers both the score and true risk."
   ];
   var lastCap = -1;
 
@@ -210,8 +216,10 @@
     var emph = ease(seg(t, 6.2, 7.5));          /* beat 3: the true surface comes forward */
     var ghost = build * (0.30 + 0.65 * emph);   /* the true surface is faint until then */
     var rewind = ease(seg(t, 9.8, 10.7));
-    var careU = ease(seg(t, 11.0, 14.3));
-    var phase = t < 2.4 ? 0 : t < 6.1 ? 1 : t < 10.3 ? 2 : 3;
+    var careU = ease(seg(t, 12.9, 15.6));
+    var phase = t < 2.4 ? 0 : t < 6.1 ? 1 : t < 10.7 ? 2 : t < 12.9 ? 3 : 4;
+    var refit = phase >= 3;
+    var fModel = refit ? refitScore : fullScore;
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
@@ -235,7 +243,7 @@
     sheet(fModel, skin.model, 0.95 * (1 - 0.25 * emph), build, sweep);
     contour(fModel, 0.95, build);
     contour(fTrue, 0.35 + 0.60 * emph, build);
-    if (W >= 720) label("CUTOFF 17%", a01, "right", rgba(skin.alert, build), -12, 0);
+    if (W >= 720) label("CUTOFF " + pct(TAU), a01, "right", rgba(skin.alert, build), -12, 0);
     edgeLabel("fewer alerts & inquiries", a11, a01, rgba(skin.muted, build), 17, true, false);
     edgeLabel("more debt paydown", a10, a11, rgba(skin.muted, build), 17, true, false);
     if (W >= 720) {   /* on narrow stages the readout is the legend */
@@ -247,7 +255,7 @@
     var su = shortU * (1 - rewind);
     var mx = lerp(S.x, A.x, su), my = lerp(S.y, B.y, careU);
     var pm = proj(mx, my, fModel(mx, my)), pt = proj(mx, my, fTrue(mx, my));
-    var shortA = rewind > 0 ? 0.5 * (1 - 0.4 * rewind) : 1;
+    var shortA = 1 - rewind;
     trail(fTrue, S, A, shortU, skin.tru, shortA, rewind > 0.5);     /* level: same height all the way */
     trail(fModel, S, A, shortU, skin.model, shortA, rewind > 0.5);
     trail(fModel, S, B, careU, skin.model, 1, false);
@@ -273,13 +281,17 @@
     ctx.globalAlpha = 1;
 
     /* readout */
-    var score = lerp(lerp(FILE.score0, FILE.scoreShort, su), FILE.scoreCare, careU);
-    var truth = lerp(FILE.true0, FILE.trueCare, careU);
+    var score = fModel(mx, my);
+    var truth = fTrue(mx, my);
     elModel.textContent = pct(score);
     barModel.style.inlineSize = (score / 0.36 * 100).toFixed(1) + "%";
     elTrue.textContent = pct(truth);
     barTrue.style.inlineSize = (truth / 0.36 * 100).toFixed(1) + "%";
-    if (phase !== lastCap) { elCaption.textContent = CAPTIONS[phase]; lastCap = phase; }
+    if (phase !== lastCap) {
+      elCaption.textContent = CAPTIONS[phase];
+      document.getElementById("hud-score-label").textContent = refit ? "Refit score" : "Model score";
+      lastCap = phase;
+    }
   }
 
   /* clock */
