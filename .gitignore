@@ -17,16 +17,8 @@ build/
 # Lean build cache
 theory/lean4/.lake/
 
-# LaTeX build intermediates (keep .tex, .bib, and optional overleaf zip)
-manuscript/*.aux
-manuscript/*.bbl
-manuscript/*.blg
-manuscript/*.fdb_latexmk
-manuscript/*.fls
-manuscript/*.log
-manuscript/*.out
-manuscript/*.toc
-manuscript/main.pdf
+# Pre-submission manuscript (local and Overleaf only; not published in the public repo)
+manuscript/
 
 # Patient-level / restricted clinical extracts (never commit MIMIC row-level files)
 data/local/

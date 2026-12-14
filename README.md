@@ -2,7 +2,7 @@
 
 **CAPRE** (*Causal Price-Elastic Recourse*): Structural Graph Gating, Effort-Isometric Surface Warping, `SuperLearner` Model-Dependence Bounds, and Microeconomic Disutility for Counterfactual Recourse.
 
-This repository houses the formal mathematical arguments (with Lean 4 mechanization in `CapreFormal.lean`), Python (`PyPI`) and R (`CRAN`) `capre` packages with vignettes, a matched R and Python credit-default generator (`capre_credit_demo_data()` / `make_credit_default_demo()`), a two-pathway synthetic ICU pressure-injury benchmark, an in-memory `Credence` + MIMIC-IV v3.1 semi-synthetic 48-hour Acute Kidney Injury (AKI) benchmark with seeded causal and difficulty truths, an empirical MIMIC-IV v3.1 + Causal Navigator HAPrI evaluation, an interactive visual primer (`docs/index.html`), standalone `TikZ` and `pgfplots` vector figures, and an Overleaf-ready LaTeX manuscript with full appendices.
+This repository houses the formal mathematical arguments (with Lean 4 mechanization in `CapreFormal.lean`), Python (`PyPI`) and R (`CRAN`) `capre` packages with vignettes, a matched R and Python credit-default generator (`capre_credit_demo_data()` / `make_credit_default_demo()`), a two-pathway synthetic ICU pressure-injury benchmark, an in-memory `Credence` + MIMIC-IV v3.1 semi-synthetic 48-hour Acute Kidney Injury (AKI) benchmark with seeded causal and difficulty truths, an empirical MIMIC-IV v3.1 + Causal Navigator HAPrI evaluation, and an interactive visual primer (`docs/index.html`).
 
 ## Core Idea
 
@@ -24,7 +24,6 @@ This repository houses the formal mathematical arguments (with Lean 4 mechanizat
 | `examples/icu_hapri_synthetic/` | Two-pathway ICU pressure-injury structural causal model benchmark (`run_benchmark.py`, 3 seeds, price-ratio curve, and $`\gamma_U`$ confounding sweep) |
 | `examples/credence_mimic_aki/` | In-memory `Credence` Tabular VAE + MIMIC-IV v3.1 48h Acute Kidney Injury semi-synthetic benchmark (`run_credence_aki_benchmark.py`, seeded causal + difficulty truths, log-SD $`0.35`$ noisy price sensitivity, zero patient rows written) |
 | `examples/mimic_hapri_navigator/` | In-memory BigQuery (`<gcp-project>.haprI_repro.icu_analytic_v4`, $`n = 31{,}751`$) + Coleman/Alderden two-pathway `hapri_icu_dag.dagitty` evaluation (`min_cell = 11` suppression) |
-| `manuscript/` | Overleaf-ready LaTeX manuscript (`main.tex`, `sections/*.tex` including Appendices A-C), standalone `TikZ`/`pgfplots` sources (`figures_src/*.tex`), compiled vector PDFs (`figures/*.pdf`), [`references.bib`](manuscript/references.bib), and `overleaf-upload.zip` |
 
 ## Roadmap
 

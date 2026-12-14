@@ -246,7 +246,7 @@
           <summary>When does the order of the balances make no difference?</summary>
           <div class="detail-body">
             <p>Suppose a payment reduces card utilization, which in turn affects the reserve. A regression of the reserve on the payment and other upstream inputs can already capture that indirect change. In a specific linear setting, fitting the balances separately gives exactly the same changes as updating them in sequence.</p>
-            <p>The <a href="https://github.com/andystats/capre/blob/main/manuscript/sections/appendix.tex#L24-L25">paper’s derivation</a> uses ordinary least squares with full rank, the same training rows and the same complete set of baseline variables and actions in each equation. Change only the actions, keep the borrower’s fitted residuals fixed and allow the balances to move without clipping them to the observed range.</p>
+            <p>The <a href="https://github.com/andystats/capre/blob/main/theory/FORMAL_ARGUMENTS.md#L142-L144">formal derivation</a> uses ordinary least squares with full rank, the same training rows and the same complete set of baseline variables and actions in each equation. Change only the actions, keep the borrower’s fitted residuals fixed and allow the balances to move without clipping them to the observed range.</p>
             <p>The equality need not hold with ridge penalties, splines or clipping. It concerns arrows <em>between balances</em>. Removing a path from an action to a balance, such as the <a href="./graph-sensitivity.html">extra shift’s direct effect on reserves</a>, can change the recommendation. Matching estimates alone cannot establish the causal effect of a payment.</p>
           </div>
         </details>

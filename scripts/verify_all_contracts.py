@@ -100,7 +100,7 @@ def main() -> None:
     issues: list[tuple[str, str]] = []
 
     tex_files = (
-        [REPO / "manuscript" / "main.tex"]
+        sorted((REPO / "manuscript").glob("main.tex"))
         + sorted((REPO / "manuscript" / "sections").glob("*.tex"))
         + sorted((REPO / "manuscript" / "figures_src").glob("*.tex"))
         + sorted((REPO / "docs" / "classroom").glob("*.tex"))
