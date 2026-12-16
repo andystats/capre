@@ -1,0 +1,3493 @@
+{
+  "seeds": [
+    20261127,
+    20261128,
+    20261129,
+    20261130,
+    20261131,
+    20261132,
+    20261133,
+    20261134,
+    20261135,
+    20261136,
+    20261137,
+    20261138,
+    20261139,
+    20261140,
+    20261141,
+    20261142,
+    20261143,
+    20261144,
+    20261145,
+    20261146
+  ],
+  "action_budget": 5.5,
+  "paper_seeds_gamma_u_1": {
+    "no_graph": {
+      "n_queries": 240,
+      "n_flipped": 22,
+      "n_oracle_recourse": 11,
+      "oracle_precision_pooled": 0.5,
+      "proxy_shortcut_share_pooled": 0.6364,
+      "model_flip_rate_mean": 0.0917,
+      "model_flip_rate_sd": 0.0315,
+      "oracle_causal_recourse_rate_mean": 0.0458,
+      "oracle_causal_recourse_rate_sd": 0.0191,
+      "oracle_precision_among_flips_mean": 0.5048,
+      "oracle_precision_among_flips_sd": 0.1815,
+      "proxy_shortcut_share_among_flips_mean": 0.6286,
+      "proxy_shortcut_share_among_flips_sd": 0.2969,
+      "mean_oracle_risk_drop_unconditional_mean": 0.0178,
+      "mean_oracle_risk_drop_unconditional_sd": 0.0109,
+      "oracle_recourse_minus_full_graph_mean": -0.3583,
+      "oracle_recourse_minus_full_graph_sd": 0.0887
+    },
+    "records_only": {
+      "n_queries": 240,
+      "n_flipped": 11,
+      "n_oracle_recourse": 9,
+      "oracle_precision_pooled": 0.8182,
+      "proxy_shortcut_share_pooled": 0.0,
+      "model_flip_rate_mean": 0.0458,
+      "model_flip_rate_sd": 0.0191,
+      "oracle_causal_recourse_rate_mean": 0.0375,
+      "oracle_causal_recourse_rate_sd": 0.0125,
+      "oracle_precision_among_flips_mean": 0.85,
+      "oracle_precision_among_flips_sd": 0.1323,
+      "proxy_shortcut_share_among_flips_mean": 0.0,
+      "proxy_shortcut_share_among_flips_sd": 0.0,
+      "mean_oracle_risk_drop_unconditional_mean": 0.0132,
+      "mean_oracle_risk_drop_unconditional_sd": 0.0049,
+      "oracle_recourse_minus_full_graph_mean": -0.3667,
+      "oracle_recourse_minus_full_graph_sd": 0.0955
+    },
+    "roles": {
+      "n_queries": 240,
+      "n_flipped": 231,
+      "n_oracle_recourse": 46,
+      "oracle_precision_pooled": 0.1991,
+      "proxy_shortcut_share_pooled": 0.0,
+      "model_flip_rate_mean": 0.9625,
+      "model_flip_rate_sd": 0.025,
+      "oracle_causal_recourse_rate_mean": 0.1917,
+      "oracle_causal_recourse_rate_sd": 0.0577,
+      "oracle_precision_among_flips_mean": 0.1983,
+      "oracle_precision_among_flips_sd": 0.0564,
+      "proxy_shortcut_share_among_flips_mean": 0.0,
+      "proxy_shortcut_share_among_flips_sd": 0.0,
+      "mean_oracle_risk_drop_unconditional_mean": 0.285,
+      "mean_oracle_risk_drop_unconditional_sd": 0.0064,
+      "oracle_recourse_minus_full_graph_mean": -0.2125,
+      "oracle_recourse_minus_full_graph_sd": 0.0573
+    },
+    "roles_wired_mediators": {
+      "n_queries": 240,
+      "n_flipped": 231,
+      "n_oracle_recourse": 46,
+      "oracle_precision_pooled": 0.1991,
+      "proxy_shortcut_share_pooled": 0.0,
+      "model_flip_rate_mean": 0.9625,
+      "model_flip_rate_sd": 0.025,
+      "oracle_causal_recourse_rate_mean": 0.1917,
+      "oracle_causal_recourse_rate_sd": 0.0577,
+      "oracle_precision_among_flips_mean": 0.1983,
+      "oracle_precision_among_flips_sd": 0.0564,
+      "proxy_shortcut_share_among_flips_mean": 0.0,
+      "proxy_shortcut_share_among_flips_sd": 0.0,
+      "mean_oracle_risk_drop_unconditional_mean": 0.285,
+      "mean_oracle_risk_drop_unconditional_sd": 0.0064,
+      "oracle_recourse_minus_full_graph_mean": -0.2125,
+      "oracle_recourse_minus_full_graph_sd": 0.0573
+    },
+    "roles_fixed_albumin": {
+      "n_queries": 240,
+      "n_flipped": 199,
+      "n_oracle_recourse": 97,
+      "oracle_precision_pooled": 0.4874,
+      "proxy_shortcut_share_pooled": 0.0,
+      "model_flip_rate_mean": 0.8292,
+      "model_flip_rate_sd": 0.0315,
+      "oracle_causal_recourse_rate_mean": 0.4042,
+      "oracle_causal_recourse_rate_sd": 0.1078,
+      "oracle_precision_among_flips_mean": 0.4848,
+      "oracle_precision_among_flips_sd": 0.1133,
+      "proxy_shortcut_share_among_flips_mean": 0.0,
+      "proxy_shortcut_share_among_flips_sd": 0.0,
+      "mean_oracle_risk_drop_unconditional_mean": 0.3075,
+      "mean_oracle_risk_drop_unconditional_sd": 0.0205,
+      "oracle_recourse_minus_full_graph_mean": 0.0,
+      "oracle_recourse_minus_full_graph_sd": 0.0
+    },
+    "full_graph": {
+      "n_queries": 240,
+      "n_flipped": 199,
+      "n_oracle_recourse": 97,
+      "oracle_precision_pooled": 0.4874,
+      "proxy_shortcut_share_pooled": 0.0,
+      "model_flip_rate_mean": 0.8292,
+      "model_flip_rate_sd": 0.0315,
+      "oracle_causal_recourse_rate_mean": 0.4042,
+      "oracle_causal_recourse_rate_sd": 0.1078,
+      "oracle_precision_among_flips_mean": 0.4848,
+      "oracle_precision_among_flips_sd": 0.1133,
+      "proxy_shortcut_share_among_flips_mean": 0.0,
+      "proxy_shortcut_share_among_flips_sd": 0.0,
+      "mean_oracle_risk_drop_unconditional_mean": 0.3075,
+      "mean_oracle_risk_drop_unconditional_sd": 0.0205,
+      "oracle_recourse_minus_full_graph_mean": 0.0,
+      "oracle_recourse_minus_full_graph_sd": 0.0
+    }
+  },
+  "all_seeds_by_gamma_u": {
+    "0.0": {
+      "no_graph": {
+        "n_queries": 1600,
+        "n_flipped": 1025,
+        "n_oracle_recourse": 229,
+        "oracle_precision_pooled": 0.2234,
+        "proxy_shortcut_share_pooled": 0.882,
+        "model_flip_rate_mean": 0.6406,
+        "model_flip_rate_sd": 0.1002,
+        "oracle_causal_recourse_rate_mean": 0.1431,
+        "oracle_causal_recourse_rate_sd": 0.0491,
+        "oracle_precision_among_flips_mean": 0.2251,
+        "oracle_precision_among_flips_sd": 0.0737,
+        "proxy_shortcut_share_among_flips_mean": 0.882,
+        "proxy_shortcut_share_among_flips_sd": 0.0665,
+        "mean_oracle_risk_drop_unconditional_mean": 0.0587,
+        "mean_oracle_risk_drop_unconditional_sd": 0.0228,
+        "oracle_recourse_minus_full_graph_mean": -0.2875,
+        "oracle_recourse_minus_full_graph_sd": 0.0683
+      },
+      "records_only": {
+        "n_queries": 1600,
+        "n_flipped": 631,
+        "n_oracle_recourse": 370,
+        "oracle_precision_pooled": 0.5864,
+        "proxy_shortcut_share_pooled": 0.0,
+        "model_flip_rate_mean": 0.3944,
+        "model_flip_rate_sd": 0.1292,
+        "oracle_causal_recourse_rate_mean": 0.2312,
+        "oracle_causal_recourse_rate_sd": 0.0883,
+        "oracle_precision_among_flips_mean": 0.5851,
+        "oracle_precision_among_flips_sd": 0.1083,
+        "proxy_shortcut_share_among_flips_mean": 0.0,
+        "proxy_shortcut_share_among_flips_sd": 0.0,
+        "mean_oracle_risk_drop_unconditional_mean": 0.1166,
+        "mean_oracle_risk_drop_unconditional_sd": 0.0413,
+        "oracle_recourse_minus_full_graph_mean": -0.1994,
+        "oracle_recourse_minus_full_graph_sd": 0.117
+      },
+      "roles": {
+        "n_queries": 1600,
+        "n_flipped": 1574,
+        "n_oracle_recourse": 689,
+        "oracle_precision_pooled": 0.4377,
+        "proxy_shortcut_share_pooled": 0.0,
+        "model_flip_rate_mean": 0.9838,
+        "model_flip_rate_sd": 0.0163,
+        "oracle_causal_recourse_rate_mean": 0.4306,
+        "oracle_causal_recourse_rate_sd": 0.0651,
+        "oracle_precision_among_flips_mean": 0.4383,
+        "oracle_precision_among_flips_sd": 0.0698,
+        "proxy_shortcut_share_among_flips_mean": 0.0,
+        "proxy_shortcut_share_among_flips_sd": 0.0,
+        "mean_oracle_risk_drop_unconditional_mean": 0.2675,
+        "mean_oracle_risk_drop_unconditional_sd": 0.0178,
+        "oracle_recourse_minus_full_graph_mean": 0.0,
+        "oracle_recourse_minus_full_graph_sd": 0.0115
+      },
+      "roles_wired_mediators": {
+        "n_queries": 1600,
+        "n_flipped": 1574,
+        "n_oracle_recourse": 689,
+        "oracle_precision_pooled": 0.4377,
+        "proxy_shortcut_share_pooled": 0.0,
+        "model_flip_rate_mean": 0.9838,
+        "model_flip_rate_sd": 0.0163,
+        "oracle_causal_recourse_rate_mean": 0.4306,
+        "oracle_causal_recourse_rate_sd": 0.0651,
+        "oracle_precision_among_flips_mean": 0.4383,
+        "oracle_precision_among_flips_sd": 0.0698,
+        "proxy_shortcut_share_among_flips_mean": 0.0,
+        "proxy_shortcut_share_among_flips_sd": 0.0,
+        "mean_oracle_risk_drop_unconditional_mean": 0.2675,
+        "mean_oracle_risk_drop_unconditional_sd": 0.0178,
+        "oracle_recourse_minus_full_graph_mean": 0.0,
+        "oracle_recourse_minus_full_graph_sd": 0.0115
+      },
+      "roles_fixed_albumin": {
+        "n_queries": 1600,
+        "n_flipped": 1574,
+        "n_oracle_recourse": 689,
+        "oracle_precision_pooled": 0.4377,
+        "proxy_shortcut_share_pooled": 0.0,
+        "model_flip_rate_mean": 0.9838,
+        "model_flip_rate_sd": 0.0158,
+        "oracle_causal_recourse_rate_mean": 0.4306,
+        "oracle_causal_recourse_rate_sd": 0.0616,
+        "oracle_precision_among_flips_mean": 0.4382,
+        "oracle_precision_among_flips_sd": 0.0659,
+        "proxy_shortcut_share_among_flips_mean": 0.0,
+        "proxy_shortcut_share_among_flips_sd": 0.0,
+        "mean_oracle_risk_drop_unconditional_mean": 0.2678,
+        "mean_oracle_risk_drop_unconditional_sd": 0.018,
+        "oracle_recourse_minus_full_graph_mean": 0.0,
+        "oracle_recourse_minus_full_graph_sd": 0.0
+      },
+      "full_graph": {
+        "n_queries": 1600,
+        "n_flipped": 1574,
+        "n_oracle_recourse": 689,
+        "oracle_precision_pooled": 0.4377,
+        "proxy_shortcut_share_pooled": 0.0,
+        "model_flip_rate_mean": 0.9838,
+        "model_flip_rate_sd": 0.0158,
+        "oracle_causal_recourse_rate_mean": 0.4306,
+        "oracle_causal_recourse_rate_sd": 0.0616,
+        "oracle_precision_among_flips_mean": 0.4382,
+        "oracle_precision_among_flips_sd": 0.0659,
+        "proxy_shortcut_share_among_flips_mean": 0.0,
+        "proxy_shortcut_share_among_flips_sd": 0.0,
+        "mean_oracle_risk_drop_unconditional_mean": 0.2678,
+        "mean_oracle_risk_drop_unconditional_sd": 0.018,
+        "oracle_recourse_minus_full_graph_mean": 0.0,
+        "oracle_recourse_minus_full_graph_sd": 0.0
+      }
+    },
+    "0.5": {
+      "no_graph": {
+        "n_queries": 1600,
+        "n_flipped": 395,
+        "n_oracle_recourse": 117,
+        "oracle_precision_pooled": 0.2962,
+        "proxy_shortcut_share_pooled": 0.8633,
+        "model_flip_rate_mean": 0.2469,
+        "model_flip_rate_sd": 0.0842,
+        "oracle_causal_recourse_rate_mean": 0.0731,
+        "oracle_causal_recourse_rate_sd": 0.041,
+        "oracle_precision_among_flips_mean": 0.2849,
+        "oracle_precision_among_flips_sd": 0.147,
+        "proxy_shortcut_share_among_flips_mean": 0.8605,
+        "proxy_shortcut_share_among_flips_sd": 0.1247,
+        "mean_oracle_risk_drop_unconditional_mean": 0.0255,
+        "mean_oracle_risk_drop_unconditional_sd": 0.0158,
+        "oracle_recourse_minus_full_graph_mean": -0.3469,
+        "oracle_recourse_minus_full_graph_sd": 0.0708
+      },
+      "records_only": {
+        "n_queries": 1600,
+        "n_flipped": 119,
+        "n_oracle_recourse": 82,
+        "oracle_precision_pooled": 0.6891,
+        "proxy_shortcut_share_pooled": 0.0,
+        "model_flip_rate_mean": 0.0744,
+        "model_flip_rate_sd": 0.0528,
+        "oracle_causal_recourse_rate_mean": 0.0512,
+        "oracle_causal_recourse_rate_sd": 0.0425,
+        "oracle_precision_among_flips_mean": 0.665,
+        "oracle_precision_among_flips_sd": 0.2622,
+        "proxy_shortcut_share_among_flips_mean": 0.0,
+        "proxy_shortcut_share_among_flips_sd": 0.0,
+        "mean_oracle_risk_drop_unconditional_mean": 0.0189,
+        "mean_oracle_risk_drop_unconditional_sd": 0.0154,
+        "oracle_recourse_minus_full_graph_mean": -0.3688,
+        "oracle_recourse_minus_full_graph_sd": 0.0665
+      },
+      "roles": {
+        "n_queries": 1600,
+        "n_flipped": 1565,
+        "n_oracle_recourse": 542,
+        "oracle_precision_pooled": 0.3463,
+        "proxy_shortcut_share_pooled": 0.0,
+        "model_flip_rate_mean": 0.9781,
+        "model_flip_rate_sd": 0.0206,
+        "oracle_causal_recourse_rate_mean": 0.3387,
+        "oracle_causal_recourse_rate_sd": 0.0588,
+        "oracle_precision_among_flips_mean": 0.3466,
+        "oracle_precision_among_flips_sd": 0.0609,
+        "proxy_shortcut_share_among_flips_mean": 0.0,
+        "proxy_shortcut_share_among_flips_sd": 0.0,
+        "mean_oracle_risk_drop_unconditional_mean": 0.3052,
+        "mean_oracle_risk_drop_unconditional_sd": 0.0205,
+        "oracle_recourse_minus_full_graph_mean": -0.0813,
+        "oracle_recourse_minus_full_graph_sd": 0.0382
+      },
+      "roles_wired_mediators": {
+        "n_queries": 1600,
+        "n_flipped": 1565,
+        "n_oracle_recourse": 542,
+        "oracle_precision_pooled": 0.3463,
+        "proxy_shortcut_share_pooled": 0.0,
+        "model_flip_rate_mean": 0.9781,
+        "model_flip_rate_sd": 0.0206,
+        "oracle_causal_recourse_rate_mean": 0.3387,
+        "oracle_causal_recourse_rate_sd": 0.0588,
+        "oracle_precision_among_flips_mean": 0.3466,
+        "oracle_precision_among_flips_sd": 0.0609,
+        "proxy_shortcut_share_among_flips_mean": 0.0,
+        "proxy_shortcut_share_among_flips_sd": 0.0,
+        "mean_oracle_risk_drop_unconditional_mean": 0.3052,
+        "mean_oracle_risk_drop_unconditional_sd": 0.0205,
+        "oracle_recourse_minus_full_graph_mean": -0.0813,
+        "oracle_recourse_minus_full_graph_sd": 0.0382
+      },
+      "roles_fixed_albumin": {
+        "n_queries": 1600,
+        "n_flipped": 1518,
+        "n_oracle_recourse": 672,
+        "oracle_precision_pooled": 0.4427,
+        "proxy_shortcut_share_pooled": 0.0,
+        "model_flip_rate_mean": 0.9487,
+        "model_flip_rate_sd": 0.0284,
+        "oracle_causal_recourse_rate_mean": 0.42,
+        "oracle_causal_recourse_rate_sd": 0.0617,
+        "oracle_precision_among_flips_mean": 0.443,
+        "oracle_precision_among_flips_sd": 0.0649,
+        "proxy_shortcut_share_among_flips_mean": 0.0,
+        "proxy_shortcut_share_among_flips_sd": 0.0,
+        "mean_oracle_risk_drop_unconditional_mean": 0.3199,
+        "mean_oracle_risk_drop_unconditional_sd": 0.0174,
+        "oracle_recourse_minus_full_graph_mean": -0.0,
+        "oracle_recourse_minus_full_graph_sd": 0.0041
+      },
+      "full_graph": {
+        "n_queries": 1600,
+        "n_flipped": 1518,
+        "n_oracle_recourse": 672,
+        "oracle_precision_pooled": 0.4427,
+        "proxy_shortcut_share_pooled": 0.0,
+        "model_flip_rate_mean": 0.9487,
+        "model_flip_rate_sd": 0.0284,
+        "oracle_causal_recourse_rate_mean": 0.42,
+        "oracle_causal_recourse_rate_sd": 0.0626,
+        "oracle_precision_among_flips_mean": 0.443,
+        "oracle_precision_among_flips_sd": 0.0657,
+        "proxy_shortcut_share_among_flips_mean": 0.0,
+        "proxy_shortcut_share_among_flips_sd": 0.0,
+        "mean_oracle_risk_drop_unconditional_mean": 0.3199,
+        "mean_oracle_risk_drop_unconditional_sd": 0.0174,
+        "oracle_recourse_minus_full_graph_mean": 0.0,
+        "oracle_recourse_minus_full_graph_sd": 0.0
+      }
+    },
+    "1.0": {
+      "no_graph": {
+        "n_queries": 1600,
+        "n_flipped": 191,
+        "n_oracle_recourse": 96,
+        "oracle_precision_pooled": 0.5026,
+        "proxy_shortcut_share_pooled": 0.7487,
+        "model_flip_rate_mean": 0.1194,
+        "model_flip_rate_sd": 0.0497,
+        "oracle_causal_recourse_rate_mean": 0.06,
+        "oracle_causal_recourse_rate_sd": 0.0331,
+        "oracle_precision_among_flips_mean": 0.5194,
+        "oracle_precision_among_flips_sd": 0.201,
+        "proxy_shortcut_share_among_flips_mean": 0.7428,
+        "proxy_shortcut_share_among_flips_sd": 0.2077,
+        "mean_oracle_risk_drop_unconditional_mean": 0.0202,
+        "mean_oracle_risk_drop_unconditional_sd": 0.01,
+        "oracle_recourse_minus_full_graph_mean": -0.3688,
+        "oracle_recourse_minus_full_graph_sd": 0.103
+      },
+      "records_only": {
+        "n_queries": 1600,
+        "n_flipped": 102,
+        "n_oracle_recourse": 88,
+        "oracle_precision_pooled": 0.8627,
+        "proxy_shortcut_share_pooled": 0.0,
+        "model_flip_rate_mean": 0.0637,
+        "model_flip_rate_sd": 0.0457,
+        "oracle_causal_recourse_rate_mean": 0.055,
+        "oracle_causal_recourse_rate_sd": 0.0418,
+        "oracle_precision_among_flips_mean": 0.82,
+        "oracle_precision_among_flips_sd": 0.2746,
+        "proxy_shortcut_share_among_flips_mean": 0.0,
+        "proxy_shortcut_share_among_flips_sd": 0.0,
+        "mean_oracle_risk_drop_unconditional_mean": 0.0192,
+        "mean_oracle_risk_drop_unconditional_sd": 0.0133,
+        "oracle_recourse_minus_full_graph_mean": -0.3737,
+        "oracle_recourse_minus_full_graph_sd": 0.1095
+      },
+      "roles": {
+        "n_queries": 1600,
+        "n_flipped": 1542,
+        "n_oracle_recourse": 296,
+        "oracle_precision_pooled": 0.192,
+        "proxy_shortcut_share_pooled": 0.0,
+        "model_flip_rate_mean": 0.9637,
+        "model_flip_rate_sd": 0.0289,
+        "oracle_causal_recourse_rate_mean": 0.185,
+        "oracle_causal_recourse_rate_sd": 0.0512,
+        "oracle_precision_among_flips_mean": 0.1919,
+        "oracle_precision_among_flips_sd": 0.0526,
+        "proxy_shortcut_share_among_flips_mean": 0.0,
+        "proxy_shortcut_share_among_flips_sd": 0.0,
+        "mean_oracle_risk_drop_unconditional_mean": 0.2882,
+        "mean_oracle_risk_drop_unconditional_sd": 0.0193,
+        "oracle_recourse_minus_full_graph_mean": -0.2437,
+        "oracle_recourse_minus_full_graph_sd": 0.0539
+      },
+      "roles_wired_mediators": {
+        "n_queries": 1600,
+        "n_flipped": 1542,
+        "n_oracle_recourse": 296,
+        "oracle_precision_pooled": 0.192,
+        "proxy_shortcut_share_pooled": 0.0,
+        "model_flip_rate_mean": 0.9637,
+        "model_flip_rate_sd": 0.0289,
+        "oracle_causal_recourse_rate_mean": 0.185,
+        "oracle_causal_recourse_rate_sd": 0.0512,
+        "oracle_precision_among_flips_mean": 0.1919,
+        "oracle_precision_among_flips_sd": 0.0526,
+        "proxy_shortcut_share_among_flips_mean": 0.0,
+        "proxy_shortcut_share_among_flips_sd": 0.0,
+        "mean_oracle_risk_drop_unconditional_mean": 0.2882,
+        "mean_oracle_risk_drop_unconditional_sd": 0.0193,
+        "oracle_recourse_minus_full_graph_mean": -0.2437,
+        "oracle_recourse_minus_full_graph_sd": 0.0539
+      },
+      "roles_fixed_albumin": {
+        "n_queries": 1600,
+        "n_flipped": 1367,
+        "n_oracle_recourse": 686,
+        "oracle_precision_pooled": 0.5018,
+        "proxy_shortcut_share_pooled": 0.0,
+        "model_flip_rate_mean": 0.8544,
+        "model_flip_rate_sd": 0.0603,
+        "oracle_causal_recourse_rate_mean": 0.4288,
+        "oracle_causal_recourse_rate_sd": 0.0955,
+        "oracle_precision_among_flips_mean": 0.5027,
+        "oracle_precision_among_flips_sd": 0.1089,
+        "proxy_shortcut_share_among_flips_mean": 0.0,
+        "proxy_shortcut_share_among_flips_sd": 0.0,
+        "mean_oracle_risk_drop_unconditional_mean": 0.3224,
+        "mean_oracle_risk_drop_unconditional_sd": 0.0327,
+        "oracle_recourse_minus_full_graph_mean": 0.0,
+        "oracle_recourse_minus_full_graph_sd": 0.0
+      },
+      "full_graph": {
+        "n_queries": 1600,
+        "n_flipped": 1367,
+        "n_oracle_recourse": 686,
+        "oracle_precision_pooled": 0.5018,
+        "proxy_shortcut_share_pooled": 0.0,
+        "model_flip_rate_mean": 0.8544,
+        "model_flip_rate_sd": 0.0603,
+        "oracle_causal_recourse_rate_mean": 0.4288,
+        "oracle_causal_recourse_rate_sd": 0.0955,
+        "oracle_precision_among_flips_mean": 0.5027,
+        "oracle_precision_among_flips_sd": 0.1089,
+        "proxy_shortcut_share_among_flips_mean": 0.0,
+        "proxy_shortcut_share_among_flips_sd": 0.0,
+        "mean_oracle_risk_drop_unconditional_mean": 0.3224,
+        "mean_oracle_risk_drop_unconditional_sd": 0.0326,
+        "oracle_recourse_minus_full_graph_mean": 0.0,
+        "oracle_recourse_minus_full_graph_sd": 0.0
+      }
+    }
+  },
+  "per_seed": [
+    {
+      "seed": 20261127,
+      "gamma_u": 0.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2473,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.6,
+          "oracle_causal_recourse_rate": 0.1625,
+          "oracle_precision_among_flips": 0.2708,
+          "proxy_shortcut_share_among_flips": 0.8125,
+          "mean_oracle_risk_drop_unconditional": 0.0729
+        },
+        "records_only": {
+          "model_flip_rate": 0.3375,
+          "oracle_causal_recourse_rate": 0.1375,
+          "oracle_precision_among_flips": 0.4074,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.1009
+        },
+        "roles": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.325,
+          "oracle_precision_among_flips": 0.325,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2278
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.325,
+          "oracle_precision_among_flips": 0.325,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2278
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.325,
+          "oracle_precision_among_flips": 0.325,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2285
+        },
+        "full_graph": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.325,
+          "oracle_precision_among_flips": 0.325,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2285
+        }
+      }
+    },
+    {
+      "seed": 20261128,
+      "gamma_u": 0.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2198,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.725,
+          "oracle_causal_recourse_rate": 0.2,
+          "oracle_precision_among_flips": 0.2759,
+          "proxy_shortcut_share_among_flips": 0.7414,
+          "mean_oracle_risk_drop_unconditional": 0.085
+        },
+        "records_only": {
+          "model_flip_rate": 0.475,
+          "oracle_causal_recourse_rate": 0.1875,
+          "oracle_precision_among_flips": 0.3947,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.1195
+        },
+        "roles": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.425,
+          "oracle_precision_among_flips": 0.425,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2557
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.425,
+          "oracle_precision_among_flips": 0.425,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2557
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.4375,
+          "oracle_precision_among_flips": 0.4375,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.251
+        },
+        "full_graph": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.4375,
+          "oracle_precision_among_flips": 0.4375,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.251
+        }
+      }
+    },
+    {
+      "seed": 20261129,
+      "gamma_u": 0.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.24,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.8,
+          "oracle_causal_recourse_rate": 0.0875,
+          "oracle_precision_among_flips": 0.1094,
+          "proxy_shortcut_share_among_flips": 0.9062,
+          "mean_oracle_risk_drop_unconditional": 0.0602
+        },
+        "records_only": {
+          "model_flip_rate": 0.5875,
+          "oracle_causal_recourse_rate": 0.425,
+          "oracle_precision_among_flips": 0.7234,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.1711
+        },
+        "roles": {
+          "model_flip_rate": 0.9875,
+          "oracle_causal_recourse_rate": 0.35,
+          "oracle_precision_among_flips": 0.3544,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2457
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.9875,
+          "oracle_causal_recourse_rate": 0.35,
+          "oracle_precision_among_flips": 0.3544,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2457
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.9875,
+          "oracle_causal_recourse_rate": 0.35,
+          "oracle_precision_among_flips": 0.3544,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2503
+        },
+        "full_graph": {
+          "model_flip_rate": 0.9875,
+          "oracle_causal_recourse_rate": 0.35,
+          "oracle_precision_among_flips": 0.3544,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2493
+        }
+      }
+    },
+    {
+      "seed": 20261130,
+      "gamma_u": 0.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2283,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.5,
+          "oracle_causal_recourse_rate": 0.1375,
+          "oracle_precision_among_flips": 0.275,
+          "proxy_shortcut_share_among_flips": 0.85,
+          "mean_oracle_risk_drop_unconditional": 0.0534
+        },
+        "records_only": {
+          "model_flip_rate": 0.3125,
+          "oracle_causal_recourse_rate": 0.1375,
+          "oracle_precision_among_flips": 0.44,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0835
+        },
+        "roles": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.4125,
+          "oracle_precision_among_flips": 0.4231,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2694
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.4125,
+          "oracle_precision_among_flips": 0.4231,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2694
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.9875,
+          "oracle_causal_recourse_rate": 0.4125,
+          "oracle_precision_among_flips": 0.4177,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2768
+        },
+        "full_graph": {
+          "model_flip_rate": 0.9875,
+          "oracle_causal_recourse_rate": 0.4125,
+          "oracle_precision_among_flips": 0.4177,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2768
+        }
+      }
+    },
+    {
+      "seed": 20261131,
+      "gamma_u": 0.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2141,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.5,
+          "oracle_causal_recourse_rate": 0.1625,
+          "oracle_precision_among_flips": 0.325,
+          "proxy_shortcut_share_among_flips": 0.825,
+          "mean_oracle_risk_drop_unconditional": 0.0428
+        },
+        "records_only": {
+          "model_flip_rate": 0.2,
+          "oracle_causal_recourse_rate": 0.125,
+          "oracle_precision_among_flips": 0.625,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0617
+        },
+        "roles": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.5125,
+          "oracle_precision_among_flips": 0.5256,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2643
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.5125,
+          "oracle_precision_among_flips": 0.5256,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2643
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.5125,
+          "oracle_precision_among_flips": 0.5256,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2635
+        },
+        "full_graph": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.5125,
+          "oracle_precision_among_flips": 0.5256,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2635
+        }
+      }
+    },
+    {
+      "seed": 20261132,
+      "gamma_u": 0.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.232,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.7125,
+          "oracle_causal_recourse_rate": 0.1875,
+          "oracle_precision_among_flips": 0.2632,
+          "proxy_shortcut_share_among_flips": 0.9123,
+          "mean_oracle_risk_drop_unconditional": 0.0601
+        },
+        "records_only": {
+          "model_flip_rate": 0.425,
+          "oracle_causal_recourse_rate": 0.2625,
+          "oracle_precision_among_flips": 0.6176,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.1208
+        },
+        "roles": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.4375,
+          "oracle_precision_among_flips": 0.4487,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2434
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.4375,
+          "oracle_precision_among_flips": 0.4487,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2434
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.45,
+          "oracle_precision_among_flips": 0.4615,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2448
+        },
+        "full_graph": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.45,
+          "oracle_precision_among_flips": 0.4615,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2448
+        }
+      }
+    },
+    {
+      "seed": 20261133,
+      "gamma_u": 0.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2437,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.5875,
+          "oracle_causal_recourse_rate": 0.2125,
+          "oracle_precision_among_flips": 0.3617,
+          "proxy_shortcut_share_among_flips": 0.7447,
+          "mean_oracle_risk_drop_unconditional": 0.0766
+        },
+        "records_only": {
+          "model_flip_rate": 0.475,
+          "oracle_causal_recourse_rate": 0.2875,
+          "oracle_precision_among_flips": 0.6053,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.138
+        },
+        "roles": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.475,
+          "oracle_precision_among_flips": 0.475,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2807
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.475,
+          "oracle_precision_among_flips": 0.475,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2807
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.4625,
+          "oracle_precision_among_flips": 0.4625,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2794
+        },
+        "full_graph": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.4625,
+          "oracle_precision_among_flips": 0.4625,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2793
+        }
+      }
+    },
+    {
+      "seed": 20261134,
+      "gamma_u": 0.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.192,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.5,
+          "oracle_causal_recourse_rate": 0.075,
+          "oracle_precision_among_flips": 0.15,
+          "proxy_shortcut_share_among_flips": 0.95,
+          "mean_oracle_risk_drop_unconditional": 0.0218
+        },
+        "records_only": {
+          "model_flip_rate": 0.35,
+          "oracle_causal_recourse_rate": 0.225,
+          "oracle_precision_among_flips": 0.6429,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0944
+        },
+        "roles": {
+          "model_flip_rate": 0.95,
+          "oracle_causal_recourse_rate": 0.55,
+          "oracle_precision_among_flips": 0.5789,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2937
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.95,
+          "oracle_causal_recourse_rate": 0.55,
+          "oracle_precision_among_flips": 0.5789,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2937
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.95,
+          "oracle_causal_recourse_rate": 0.5125,
+          "oracle_precision_among_flips": 0.5395,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2904
+        },
+        "full_graph": {
+          "model_flip_rate": 0.95,
+          "oracle_causal_recourse_rate": 0.5125,
+          "oracle_precision_among_flips": 0.5395,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2904
+        }
+      }
+    },
+    {
+      "seed": 20261135,
+      "gamma_u": 0.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2194,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.65,
+          "oracle_causal_recourse_rate": 0.1375,
+          "oracle_precision_among_flips": 0.2115,
+          "proxy_shortcut_share_among_flips": 0.8846,
+          "mean_oracle_risk_drop_unconditional": 0.0614
+        },
+        "records_only": {
+          "model_flip_rate": 0.2875,
+          "oracle_causal_recourse_rate": 0.1875,
+          "oracle_precision_among_flips": 0.6522,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0893
+        },
+        "roles": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.375,
+          "oracle_precision_among_flips": 0.375,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2886
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.375,
+          "oracle_precision_among_flips": 0.375,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2886
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.375,
+          "oracle_precision_among_flips": 0.375,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2907
+        },
+        "full_graph": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.375,
+          "oracle_precision_among_flips": 0.375,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2907
+        }
+      }
+    },
+    {
+      "seed": 20261136,
+      "gamma_u": 0.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2363,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.6625,
+          "oracle_causal_recourse_rate": 0.1125,
+          "oracle_precision_among_flips": 0.1698,
+          "proxy_shortcut_share_among_flips": 0.9057,
+          "mean_oracle_risk_drop_unconditional": 0.0577
+        },
+        "records_only": {
+          "model_flip_rate": 0.5625,
+          "oracle_causal_recourse_rate": 0.375,
+          "oracle_precision_among_flips": 0.6667,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.1856
+        },
+        "roles": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.425,
+          "oracle_precision_among_flips": 0.4359,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2848
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.425,
+          "oracle_precision_among_flips": 0.4359,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2848
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.425,
+          "oracle_precision_among_flips": 0.4359,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2848
+        },
+        "full_graph": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.425,
+          "oracle_precision_among_flips": 0.4359,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2848
+        }
+      }
+    },
+    {
+      "seed": 20261137,
+      "gamma_u": 0.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2589,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.7125,
+          "oracle_causal_recourse_rate": 0.1125,
+          "oracle_precision_among_flips": 0.1579,
+          "proxy_shortcut_share_among_flips": 0.8596,
+          "mean_oracle_risk_drop_unconditional": 0.0585
+        },
+        "records_only": {
+          "model_flip_rate": 0.4375,
+          "oracle_causal_recourse_rate": 0.3,
+          "oracle_precision_among_flips": 0.6857,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.1357
+        },
+        "roles": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.45,
+          "oracle_precision_among_flips": 0.45,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2717
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.45,
+          "oracle_precision_among_flips": 0.45,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2717
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.45,
+          "oracle_precision_among_flips": 0.45,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2713
+        },
+        "full_graph": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.45,
+          "oracle_precision_among_flips": 0.45,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2713
+        }
+      }
+    },
+    {
+      "seed": 20261138,
+      "gamma_u": 0.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2251,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.725,
+          "oracle_causal_recourse_rate": 0.1125,
+          "oracle_precision_among_flips": 0.1552,
+          "proxy_shortcut_share_among_flips": 0.9138,
+          "mean_oracle_risk_drop_unconditional": 0.0568
+        },
+        "records_only": {
+          "model_flip_rate": 0.675,
+          "oracle_causal_recourse_rate": 0.275,
+          "oracle_precision_among_flips": 0.4074,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.1939
+        },
+        "roles": {
+          "model_flip_rate": 0.9875,
+          "oracle_causal_recourse_rate": 0.3125,
+          "oracle_precision_among_flips": 0.3165,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2785
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.9875,
+          "oracle_causal_recourse_rate": 0.3125,
+          "oracle_precision_among_flips": 0.3165,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2785
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.9875,
+          "oracle_causal_recourse_rate": 0.3125,
+          "oracle_precision_among_flips": 0.3165,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2787
+        },
+        "full_graph": {
+          "model_flip_rate": 0.9875,
+          "oracle_causal_recourse_rate": 0.3125,
+          "oracle_precision_among_flips": 0.3165,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2787
+        }
+      }
+    },
+    {
+      "seed": 20261139,
+      "gamma_u": 0.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.213,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.6625,
+          "oracle_causal_recourse_rate": 0.1625,
+          "oracle_precision_among_flips": 0.2453,
+          "proxy_shortcut_share_among_flips": 0.9057,
+          "mean_oracle_risk_drop_unconditional": 0.0581
+        },
+        "records_only": {
+          "model_flip_rate": 0.4625,
+          "oracle_causal_recourse_rate": 0.3,
+          "oracle_precision_among_flips": 0.6486,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.1301
+        },
+        "roles": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.5125,
+          "oracle_precision_among_flips": 0.5256,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2703
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.5125,
+          "oracle_precision_among_flips": 0.5256,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2703
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.5,
+          "oracle_precision_among_flips": 0.5128,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2692
+        },
+        "full_graph": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.5,
+          "oracle_precision_among_flips": 0.5128,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2692
+        }
+      }
+    },
+    {
+      "seed": 20261140,
+      "gamma_u": 0.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2275,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.475,
+          "oracle_causal_recourse_rate": 0.075,
+          "oracle_precision_among_flips": 0.1579,
+          "proxy_shortcut_share_among_flips": 0.8947,
+          "mean_oracle_risk_drop_unconditional": 0.0225
+        },
+        "records_only": {
+          "model_flip_rate": 0.2875,
+          "oracle_causal_recourse_rate": 0.15,
+          "oracle_precision_among_flips": 0.5217,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0743
+        },
+        "roles": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.425,
+          "oracle_precision_among_flips": 0.4359,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2652
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.425,
+          "oracle_precision_among_flips": 0.4359,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2652
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.425,
+          "oracle_precision_among_flips": 0.4359,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2674
+        },
+        "full_graph": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.425,
+          "oracle_precision_among_flips": 0.4359,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2674
+        }
+      }
+    },
+    {
+      "seed": 20261141,
+      "gamma_u": 0.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.1914,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.5,
+          "oracle_causal_recourse_rate": 0.1,
+          "oracle_precision_among_flips": 0.2,
+          "proxy_shortcut_share_among_flips": 0.975,
+          "mean_oracle_risk_drop_unconditional": 0.0251
+        },
+        "records_only": {
+          "model_flip_rate": 0.225,
+          "oracle_causal_recourse_rate": 0.1125,
+          "oracle_precision_among_flips": 0.5,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0572
+        },
+        "roles": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.45,
+          "oracle_precision_among_flips": 0.45,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.265
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.45,
+          "oracle_precision_among_flips": 0.45,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.265
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.9875,
+          "oracle_causal_recourse_rate": 0.45,
+          "oracle_precision_among_flips": 0.4557,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2589
+        },
+        "full_graph": {
+          "model_flip_rate": 0.9875,
+          "oracle_causal_recourse_rate": 0.45,
+          "oracle_precision_among_flips": 0.4557,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2589
+        }
+      }
+    },
+    {
+      "seed": 20261142,
+      "gamma_u": 0.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2433,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.65,
+          "oracle_causal_recourse_rate": 0.125,
+          "oracle_precision_among_flips": 0.1923,
+          "proxy_shortcut_share_among_flips": 0.9615,
+          "mean_oracle_risk_drop_unconditional": 0.0533
+        },
+        "records_only": {
+          "model_flip_rate": 0.2125,
+          "oracle_causal_recourse_rate": 0.1125,
+          "oracle_precision_among_flips": 0.5294,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0738
+        },
+        "roles": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.45,
+          "oracle_precision_among_flips": 0.4615,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2925
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.45,
+          "oracle_precision_among_flips": 0.4615,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2925
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.4625,
+          "oracle_precision_among_flips": 0.4744,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2963
+        },
+        "full_graph": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.4625,
+          "oracle_precision_among_flips": 0.4744,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2963
+        }
+      }
+    },
+    {
+      "seed": 20261143,
+      "gamma_u": 0.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2398,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.6875,
+          "oracle_causal_recourse_rate": 0.0875,
+          "oracle_precision_among_flips": 0.1273,
+          "proxy_shortcut_share_among_flips": 0.9818,
+          "mean_oracle_risk_drop_unconditional": 0.0292
+        },
+        "records_only": {
+          "model_flip_rate": 0.375,
+          "oracle_causal_recourse_rate": 0.25,
+          "oracle_precision_among_flips": 0.6667,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.105
+        },
+        "roles": {
+          "model_flip_rate": 0.95,
+          "oracle_causal_recourse_rate": 0.4,
+          "oracle_precision_among_flips": 0.4211,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2394
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.95,
+          "oracle_causal_recourse_rate": 0.4,
+          "oracle_precision_among_flips": 0.4211,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2394
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.95,
+          "oracle_causal_recourse_rate": 0.4,
+          "oracle_precision_among_flips": 0.4211,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2388
+        },
+        "full_graph": {
+          "model_flip_rate": 0.95,
+          "oracle_causal_recourse_rate": 0.4,
+          "oracle_precision_among_flips": 0.4211,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2388
+        }
+      }
+    },
+    {
+      "seed": 20261144,
+      "gamma_u": 0.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2191,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.675,
+          "oracle_causal_recourse_rate": 0.2375,
+          "oracle_precision_among_flips": 0.3519,
+          "proxy_shortcut_share_among_flips": 0.8333,
+          "mean_oracle_risk_drop_unconditional": 0.0995
+        },
+        "records_only": {
+          "model_flip_rate": 0.4125,
+          "oracle_causal_recourse_rate": 0.2375,
+          "oracle_precision_among_flips": 0.5758,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.1203
+        },
+        "roles": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.4375,
+          "oracle_precision_among_flips": 0.4375,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2724
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.4375,
+          "oracle_precision_among_flips": 0.4375,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2724
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.4375,
+          "oracle_precision_among_flips": 0.4375,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2724
+        },
+        "full_graph": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.4375,
+          "oracle_precision_among_flips": 0.4375,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2724
+        }
+      }
+    },
+    {
+      "seed": 20261145,
+      "gamma_u": 0.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2546,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.7,
+          "oracle_causal_recourse_rate": 0.1625,
+          "oracle_precision_among_flips": 0.2321,
+          "proxy_shortcut_share_among_flips": 0.8929,
+          "mean_oracle_risk_drop_unconditional": 0.0959
+        },
+        "records_only": {
+          "model_flip_rate": 0.4875,
+          "oracle_causal_recourse_rate": 0.3125,
+          "oracle_precision_among_flips": 0.641,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.1827
+        },
+        "roles": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.3625,
+          "oracle_precision_among_flips": 0.3625,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.27
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.3625,
+          "oracle_precision_among_flips": 0.3625,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.27
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.375,
+          "oracle_precision_among_flips": 0.375,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2718
+        },
+        "full_graph": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.375,
+          "oracle_precision_among_flips": 0.375,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2718
+        }
+      }
+    },
+    {
+      "seed": 20261146,
+      "gamma_u": 0.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2557,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.7875,
+          "oracle_causal_recourse_rate": 0.2125,
+          "oracle_precision_among_flips": 0.2698,
+          "proxy_shortcut_share_among_flips": 0.8889,
+          "mean_oracle_risk_drop_unconditional": 0.084
+        },
+        "records_only": {
+          "model_flip_rate": 0.3,
+          "oracle_causal_recourse_rate": 0.225,
+          "oracle_precision_among_flips": 0.75,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0946
+        },
+        "roles": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.525,
+          "oracle_precision_among_flips": 0.5385,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2711
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.525,
+          "oracle_precision_among_flips": 0.5385,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2711
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.5375,
+          "oracle_precision_among_flips": 0.5513,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2709
+        },
+        "full_graph": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.5375,
+          "oracle_precision_among_flips": 0.5513,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2717
+        }
+      }
+    },
+    {
+      "seed": 20261127,
+      "gamma_u": 0.5,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2755,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.15,
+          "oracle_causal_recourse_rate": 0.05,
+          "oracle_precision_among_flips": 0.3333,
+          "proxy_shortcut_share_among_flips": 0.75,
+          "mean_oracle_risk_drop_unconditional": 0.0236
+        },
+        "records_only": {
+          "model_flip_rate": 0.05,
+          "oracle_causal_recourse_rate": 0.0375,
+          "oracle_precision_among_flips": 0.75,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0116
+        },
+        "roles": {
+          "model_flip_rate": 0.9625,
+          "oracle_causal_recourse_rate": 0.3625,
+          "oracle_precision_among_flips": 0.3766,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3061
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.9625,
+          "oracle_causal_recourse_rate": 0.3625,
+          "oracle_precision_among_flips": 0.3766,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3061
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.925,
+          "oracle_causal_recourse_rate": 0.4625,
+          "oracle_precision_among_flips": 0.5,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3176
+        },
+        "full_graph": {
+          "model_flip_rate": 0.925,
+          "oracle_causal_recourse_rate": 0.4625,
+          "oracle_precision_among_flips": 0.5,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3176
+        }
+      }
+    },
+    {
+      "seed": 20261128,
+      "gamma_u": 0.5,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2782,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.225,
+          "oracle_causal_recourse_rate": 0.1375,
+          "oracle_precision_among_flips": 0.6111,
+          "proxy_shortcut_share_among_flips": 0.5,
+          "mean_oracle_risk_drop_unconditional": 0.0395
+        },
+        "records_only": {
+          "model_flip_rate": 0.0625,
+          "oracle_causal_recourse_rate": 0.05,
+          "oracle_precision_among_flips": 0.8,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0189
+        },
+        "roles": {
+          "model_flip_rate": 0.9875,
+          "oracle_causal_recourse_rate": 0.4375,
+          "oracle_precision_among_flips": 0.443,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3026
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.9875,
+          "oracle_causal_recourse_rate": 0.4375,
+          "oracle_precision_among_flips": 0.443,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3026
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.4625,
+          "oracle_precision_among_flips": 0.4744,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3274
+        },
+        "full_graph": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.4625,
+          "oracle_precision_among_flips": 0.4744,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3272
+        }
+      }
+    },
+    {
+      "seed": 20261129,
+      "gamma_u": 0.5,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2513,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.225,
+          "oracle_causal_recourse_rate": 0.0875,
+          "oracle_precision_among_flips": 0.3889,
+          "proxy_shortcut_share_among_flips": 0.7778,
+          "mean_oracle_risk_drop_unconditional": 0.025
+        },
+        "records_only": {
+          "model_flip_rate": 0.1,
+          "oracle_causal_recourse_rate": 0.0625,
+          "oracle_precision_among_flips": 0.625,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0191
+        },
+        "roles": {
+          "model_flip_rate": 0.9625,
+          "oracle_causal_recourse_rate": 0.275,
+          "oracle_precision_among_flips": 0.2857,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3014
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.9625,
+          "oracle_causal_recourse_rate": 0.275,
+          "oracle_precision_among_flips": 0.2857,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3014
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.95,
+          "oracle_causal_recourse_rate": 0.3625,
+          "oracle_precision_among_flips": 0.3816,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3183
+        },
+        "full_graph": {
+          "model_flip_rate": 0.95,
+          "oracle_causal_recourse_rate": 0.3625,
+          "oracle_precision_among_flips": 0.3816,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3183
+        }
+      }
+    },
+    {
+      "seed": 20261130,
+      "gamma_u": 0.5,
+      "n_queries": 80,
+      "oob_youden_tau": 0.267,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.2625,
+          "oracle_causal_recourse_rate": 0.0875,
+          "oracle_precision_among_flips": 0.3333,
+          "proxy_shortcut_share_among_flips": 0.9048,
+          "mean_oracle_risk_drop_unconditional": 0.0365
+        },
+        "records_only": {
+          "model_flip_rate": 0.0875,
+          "oracle_causal_recourse_rate": 0.05,
+          "oracle_precision_among_flips": 0.5714,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0274
+        },
+        "roles": {
+          "model_flip_rate": 0.9875,
+          "oracle_causal_recourse_rate": 0.2375,
+          "oracle_precision_among_flips": 0.2405,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2898
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.9875,
+          "oracle_causal_recourse_rate": 0.2375,
+          "oracle_precision_among_flips": 0.2405,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2898
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.3,
+          "oracle_precision_among_flips": 0.3077,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3061
+        },
+        "full_graph": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.3,
+          "oracle_precision_among_flips": 0.3077,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3061
+        }
+      }
+    },
+    {
+      "seed": 20261131,
+      "gamma_u": 0.5,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2324,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.1875,
+          "oracle_causal_recourse_rate": 0.075,
+          "oracle_precision_among_flips": 0.4,
+          "proxy_shortcut_share_among_flips": 0.9333,
+          "mean_oracle_risk_drop_unconditional": 0.0235
+        },
+        "records_only": {
+          "model_flip_rate": 0.0125,
+          "oracle_causal_recourse_rate": 0.0,
+          "oracle_precision_among_flips": 0.0,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0014
+        },
+        "roles": {
+          "model_flip_rate": 0.95,
+          "oracle_causal_recourse_rate": 0.3625,
+          "oracle_precision_among_flips": 0.3816,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2876
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.95,
+          "oracle_causal_recourse_rate": 0.3625,
+          "oracle_precision_among_flips": 0.3816,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2876
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.9,
+          "oracle_causal_recourse_rate": 0.375,
+          "oracle_precision_among_flips": 0.4167,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2845
+        },
+        "full_graph": {
+          "model_flip_rate": 0.9,
+          "oracle_causal_recourse_rate": 0.375,
+          "oracle_precision_among_flips": 0.4167,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2845
+        }
+      }
+    },
+    {
+      "seed": 20261132,
+      "gamma_u": 0.5,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2699,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.2875,
+          "oracle_causal_recourse_rate": 0.0625,
+          "oracle_precision_among_flips": 0.2174,
+          "proxy_shortcut_share_among_flips": 0.9565,
+          "mean_oracle_risk_drop_unconditional": 0.0125
+        },
+        "records_only": {
+          "model_flip_rate": 0.05,
+          "oracle_causal_recourse_rate": 0.0375,
+          "oracle_precision_among_flips": 0.75,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0109
+        },
+        "roles": {
+          "model_flip_rate": 0.9875,
+          "oracle_causal_recourse_rate": 0.4125,
+          "oracle_precision_among_flips": 0.4177,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3214
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.9875,
+          "oracle_causal_recourse_rate": 0.4125,
+          "oracle_precision_among_flips": 0.4177,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3214
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.9625,
+          "oracle_causal_recourse_rate": 0.5375,
+          "oracle_precision_among_flips": 0.5584,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3436
+        },
+        "full_graph": {
+          "model_flip_rate": 0.9625,
+          "oracle_causal_recourse_rate": 0.5375,
+          "oracle_precision_among_flips": 0.5584,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3436
+        }
+      }
+    },
+    {
+      "seed": 20261133,
+      "gamma_u": 0.5,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2675,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.3375,
+          "oracle_causal_recourse_rate": 0.0875,
+          "oracle_precision_among_flips": 0.2593,
+          "proxy_shortcut_share_among_flips": 0.8148,
+          "mean_oracle_risk_drop_unconditional": 0.0354
+        },
+        "records_only": {
+          "model_flip_rate": 0.05,
+          "oracle_causal_recourse_rate": 0.025,
+          "oracle_precision_among_flips": 0.5,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0064
+        },
+        "roles": {
+          "model_flip_rate": 0.9125,
+          "oracle_causal_recourse_rate": 0.3375,
+          "oracle_precision_among_flips": 0.3699,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2807
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.9125,
+          "oracle_causal_recourse_rate": 0.3375,
+          "oracle_precision_among_flips": 0.3699,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2807
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.8875,
+          "oracle_causal_recourse_rate": 0.3875,
+          "oracle_precision_among_flips": 0.4366,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2998
+        },
+        "full_graph": {
+          "model_flip_rate": 0.8875,
+          "oracle_causal_recourse_rate": 0.3875,
+          "oracle_precision_among_flips": 0.4366,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2998
+        }
+      }
+    },
+    {
+      "seed": 20261134,
+      "gamma_u": 0.5,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2725,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.225,
+          "oracle_causal_recourse_rate": 0.0625,
+          "oracle_precision_among_flips": 0.2778,
+          "proxy_shortcut_share_among_flips": 0.9444,
+          "mean_oracle_risk_drop_unconditional": 0.016
+        },
+        "records_only": {
+          "model_flip_rate": 0.025,
+          "oracle_causal_recourse_rate": 0.0125,
+          "oracle_precision_among_flips": 0.5,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0068
+        },
+        "roles": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.35,
+          "oracle_precision_among_flips": 0.359,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.325
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.35,
+          "oracle_precision_among_flips": 0.359,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.325
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.9375,
+          "oracle_causal_recourse_rate": 0.4125,
+          "oracle_precision_among_flips": 0.44,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3224
+        },
+        "full_graph": {
+          "model_flip_rate": 0.9375,
+          "oracle_causal_recourse_rate": 0.4125,
+          "oracle_precision_among_flips": 0.44,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3224
+        }
+      }
+    },
+    {
+      "seed": 20261135,
+      "gamma_u": 0.5,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2864,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.275,
+          "oracle_causal_recourse_rate": 0.1125,
+          "oracle_precision_among_flips": 0.4091,
+          "proxy_shortcut_share_among_flips": 0.8182,
+          "mean_oracle_risk_drop_unconditional": 0.0331
+        },
+        "records_only": {
+          "model_flip_rate": 0.0875,
+          "oracle_causal_recourse_rate": 0.0375,
+          "oracle_precision_among_flips": 0.4286,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.026
+        },
+        "roles": {
+          "model_flip_rate": 0.9875,
+          "oracle_causal_recourse_rate": 0.35,
+          "oracle_precision_among_flips": 0.3544,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3239
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.9875,
+          "oracle_causal_recourse_rate": 0.35,
+          "oracle_precision_among_flips": 0.3544,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3239
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.4,
+          "oracle_precision_among_flips": 0.4103,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3354
+        },
+        "full_graph": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.4,
+          "oracle_precision_among_flips": 0.4103,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3354
+        }
+      }
+    },
+    {
+      "seed": 20261136,
+      "gamma_u": 0.5,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2379,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.2125,
+          "oracle_causal_recourse_rate": 0.0875,
+          "oracle_precision_among_flips": 0.4118,
+          "proxy_shortcut_share_among_flips": 0.8235,
+          "mean_oracle_risk_drop_unconditional": 0.0274
+        },
+        "records_only": {
+          "model_flip_rate": 0.0375,
+          "oracle_causal_recourse_rate": 0.025,
+          "oracle_precision_among_flips": 0.6667,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0108
+        },
+        "roles": {
+          "model_flip_rate": 0.9875,
+          "oracle_causal_recourse_rate": 0.2625,
+          "oracle_precision_among_flips": 0.2658,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3215
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.9875,
+          "oracle_causal_recourse_rate": 0.2625,
+          "oracle_precision_among_flips": 0.2658,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3215
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.9625,
+          "oracle_causal_recourse_rate": 0.35,
+          "oracle_precision_among_flips": 0.3636,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3326
+        },
+        "full_graph": {
+          "model_flip_rate": 0.9625,
+          "oracle_causal_recourse_rate": 0.35,
+          "oracle_precision_among_flips": 0.3636,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3326
+        }
+      }
+    },
+    {
+      "seed": 20261137,
+      "gamma_u": 0.5,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2695,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.275,
+          "oracle_causal_recourse_rate": 0.0625,
+          "oracle_precision_among_flips": 0.2273,
+          "proxy_shortcut_share_among_flips": 0.9545,
+          "mean_oracle_risk_drop_unconditional": 0.018
+        },
+        "records_only": {
+          "model_flip_rate": 0.15,
+          "oracle_causal_recourse_rate": 0.075,
+          "oracle_precision_among_flips": 0.5,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0426
+        },
+        "roles": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.2875,
+          "oracle_precision_among_flips": 0.2875,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2799
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.2875,
+          "oracle_precision_among_flips": 0.2875,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2799
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.95,
+          "oracle_causal_recourse_rate": 0.3625,
+          "oracle_precision_among_flips": 0.3816,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2947
+        },
+        "full_graph": {
+          "model_flip_rate": 0.95,
+          "oracle_causal_recourse_rate": 0.3625,
+          "oracle_precision_among_flips": 0.3816,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2947
+        }
+      }
+    },
+    {
+      "seed": 20261138,
+      "gamma_u": 0.5,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2397,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.0625,
+          "oracle_causal_recourse_rate": 0.0,
+          "oracle_precision_among_flips": 0.0,
+          "proxy_shortcut_share_among_flips": 0.8,
+          "mean_oracle_risk_drop_unconditional": 0.0029
+        },
+        "records_only": {
+          "model_flip_rate": 0.025,
+          "oracle_causal_recourse_rate": 0.025,
+          "oracle_precision_among_flips": 1.0,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0076
+        },
+        "roles": {
+          "model_flip_rate": 0.9875,
+          "oracle_causal_recourse_rate": 0.3375,
+          "oracle_precision_among_flips": 0.3418,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3627
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.9875,
+          "oracle_causal_recourse_rate": 0.3375,
+          "oracle_precision_among_flips": 0.3418,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3627
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.9,
+          "oracle_causal_recourse_rate": 0.4125,
+          "oracle_precision_among_flips": 0.4583,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3535
+        },
+        "full_graph": {
+          "model_flip_rate": 0.9,
+          "oracle_causal_recourse_rate": 0.4125,
+          "oracle_precision_among_flips": 0.4583,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3535
+        }
+      }
+    },
+    {
+      "seed": 20261139,
+      "gamma_u": 0.5,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2757,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.4,
+          "oracle_causal_recourse_rate": 0.125,
+          "oracle_precision_among_flips": 0.3125,
+          "proxy_shortcut_share_among_flips": 0.875,
+          "mean_oracle_risk_drop_unconditional": 0.0491
+        },
+        "records_only": {
+          "model_flip_rate": 0.2,
+          "oracle_causal_recourse_rate": 0.1625,
+          "oracle_precision_among_flips": 0.8125,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0564
+        },
+        "roles": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.3875,
+          "oracle_precision_among_flips": 0.3974,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2797
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.3875,
+          "oracle_precision_among_flips": 0.3974,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2797
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.4875,
+          "oracle_precision_among_flips": 0.5,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3177
+        },
+        "full_graph": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.5,
+          "oracle_precision_among_flips": 0.5128,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3199
+        }
+      }
+    },
+    {
+      "seed": 20261140,
+      "gamma_u": 0.5,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2567,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.275,
+          "oracle_causal_recourse_rate": 0.0625,
+          "oracle_precision_among_flips": 0.2273,
+          "proxy_shortcut_share_among_flips": 0.9545,
+          "mean_oracle_risk_drop_unconditional": 0.0295
+        },
+        "records_only": {
+          "model_flip_rate": 0.0875,
+          "oracle_causal_recourse_rate": 0.0375,
+          "oracle_precision_among_flips": 0.4286,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0152
+        },
+        "roles": {
+          "model_flip_rate": 0.9875,
+          "oracle_causal_recourse_rate": 0.325,
+          "oracle_precision_among_flips": 0.3291,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3182
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.9875,
+          "oracle_causal_recourse_rate": 0.325,
+          "oracle_precision_among_flips": 0.3291,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3182
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.95,
+          "oracle_causal_recourse_rate": 0.4125,
+          "oracle_precision_among_flips": 0.4342,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3208
+        },
+        "full_graph": {
+          "model_flip_rate": 0.95,
+          "oracle_causal_recourse_rate": 0.4,
+          "oracle_precision_among_flips": 0.4211,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3194
+        }
+      }
+    },
+    {
+      "seed": 20261141,
+      "gamma_u": 0.5,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2899,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.25,
+          "oracle_causal_recourse_rate": 0.05,
+          "oracle_precision_among_flips": 0.2,
+          "proxy_shortcut_share_among_flips": 1.0,
+          "mean_oracle_risk_drop_unconditional": 0.0185
+        },
+        "records_only": {
+          "model_flip_rate": 0.0875,
+          "oracle_causal_recourse_rate": 0.0875,
+          "oracle_precision_among_flips": 1.0,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0261
+        },
+        "roles": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.2875,
+          "oracle_precision_among_flips": 0.2875,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2856
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.2875,
+          "oracle_precision_among_flips": 0.2875,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2856
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.9875,
+          "oracle_causal_recourse_rate": 0.35,
+          "oracle_precision_among_flips": 0.3544,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3018
+        },
+        "full_graph": {
+          "model_flip_rate": 0.9875,
+          "oracle_causal_recourse_rate": 0.35,
+          "oracle_precision_among_flips": 0.3544,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3018
+        }
+      }
+    },
+    {
+      "seed": 20261142,
+      "gamma_u": 0.5,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2654,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.1875,
+          "oracle_causal_recourse_rate": 0.0375,
+          "oracle_precision_among_flips": 0.2,
+          "proxy_shortcut_share_among_flips": 0.9333,
+          "mean_oracle_risk_drop_unconditional": 0.0127
+        },
+        "records_only": {
+          "model_flip_rate": 0.0375,
+          "oracle_causal_recourse_rate": 0.0125,
+          "oracle_precision_among_flips": 0.3333,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0069
+        },
+        "roles": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.325,
+          "oracle_precision_among_flips": 0.3333,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3132
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.325,
+          "oracle_precision_among_flips": 0.3333,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3132
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.925,
+          "oracle_causal_recourse_rate": 0.4875,
+          "oracle_precision_among_flips": 0.527,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.332
+        },
+        "full_graph": {
+          "model_flip_rate": 0.925,
+          "oracle_causal_recourse_rate": 0.4875,
+          "oracle_precision_among_flips": 0.527,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3307
+        }
+      }
+    },
+    {
+      "seed": 20261143,
+      "gamma_u": 0.5,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2522,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.2,
+          "oracle_causal_recourse_rate": 0.075,
+          "oracle_precision_among_flips": 0.375,
+          "proxy_shortcut_share_among_flips": 0.75,
+          "mean_oracle_risk_drop_unconditional": 0.0264
+        },
+        "records_only": {
+          "model_flip_rate": 0.075,
+          "oracle_causal_recourse_rate": 0.0625,
+          "oracle_precision_among_flips": 0.8333,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0146
+        },
+        "roles": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.425,
+          "oracle_precision_among_flips": 0.425,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2965
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.425,
+          "oracle_precision_among_flips": 0.425,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2965
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.5,
+          "oracle_precision_among_flips": 0.5128,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.312
+        },
+        "full_graph": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.5,
+          "oracle_precision_among_flips": 0.5128,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.312
+        }
+      }
+    },
+    {
+      "seed": 20261144,
+      "gamma_u": 0.5,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2682,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.4,
+          "oracle_causal_recourse_rate": 0.1625,
+          "oracle_precision_among_flips": 0.4062,
+          "proxy_shortcut_share_among_flips": 0.7188,
+          "mean_oracle_risk_drop_unconditional": 0.0688
+        },
+        "records_only": {
+          "model_flip_rate": 0.1875,
+          "oracle_causal_recourse_rate": 0.15,
+          "oracle_precision_among_flips": 0.8,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0511
+        },
+        "roles": {
+          "model_flip_rate": 0.9625,
+          "oracle_causal_recourse_rate": 0.4125,
+          "oracle_precision_among_flips": 0.4286,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2955
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.9625,
+          "oracle_causal_recourse_rate": 0.4125,
+          "oracle_precision_among_flips": 0.4286,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2955
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.95,
+          "oracle_causal_recourse_rate": 0.4875,
+          "oracle_precision_among_flips": 0.5132,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3171
+        },
+        "full_graph": {
+          "model_flip_rate": 0.95,
+          "oracle_causal_recourse_rate": 0.4875,
+          "oracle_precision_among_flips": 0.5132,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3171
+        }
+      }
+    },
+    {
+      "seed": 20261145,
+      "gamma_u": 0.5,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2582,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.15,
+          "oracle_causal_recourse_rate": 0.0,
+          "oracle_precision_among_flips": 0.0,
+          "proxy_shortcut_share_among_flips": 1.0,
+          "mean_oracle_risk_drop_unconditional": 0.001
+        },
+        "records_only": {
+          "model_flip_rate": 0.0125,
+          "oracle_causal_recourse_rate": 0.0125,
+          "oracle_precision_among_flips": 1.0,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0039
+        },
+        "roles": {
+          "model_flip_rate": 0.9875,
+          "oracle_causal_recourse_rate": 0.35,
+          "oracle_precision_among_flips": 0.3544,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3164
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.9875,
+          "oracle_causal_recourse_rate": 0.35,
+          "oracle_precision_among_flips": 0.3544,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3164
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.9625,
+          "oracle_causal_recourse_rate": 0.4375,
+          "oracle_precision_among_flips": 0.4545,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3436
+        },
+        "full_graph": {
+          "model_flip_rate": 0.9625,
+          "oracle_causal_recourse_rate": 0.4375,
+          "oracle_precision_among_flips": 0.4545,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3436
+        }
+      }
+    },
+    {
+      "seed": 20261146,
+      "gamma_u": 0.5,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2479,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.35,
+          "oracle_causal_recourse_rate": 0.0375,
+          "oracle_precision_among_flips": 0.1071,
+          "proxy_shortcut_share_among_flips": 1.0,
+          "mean_oracle_risk_drop_unconditional": 0.0115
+        },
+        "records_only": {
+          "model_flip_rate": 0.0625,
+          "oracle_causal_recourse_rate": 0.0625,
+          "oracle_precision_among_flips": 1.0,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0145
+        },
+        "roles": {
+          "model_flip_rate": 0.9875,
+          "oracle_causal_recourse_rate": 0.25,
+          "oracle_precision_among_flips": 0.2532,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2969
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.9875,
+          "oracle_causal_recourse_rate": 0.25,
+          "oracle_precision_among_flips": 0.2532,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2969
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.95,
+          "oracle_causal_recourse_rate": 0.4125,
+          "oracle_precision_among_flips": 0.4342,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3171
+        },
+        "full_graph": {
+          "model_flip_rate": 0.95,
+          "oracle_causal_recourse_rate": 0.4125,
+          "oracle_precision_among_flips": 0.4342,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3171
+        }
+      }
+    },
+    {
+      "seed": 20261127,
+      "gamma_u": 1.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.3022,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.0875,
+          "oracle_causal_recourse_rate": 0.0625,
+          "oracle_precision_among_flips": 0.7143,
+          "proxy_shortcut_share_among_flips": 0.2857,
+          "mean_oracle_risk_drop_unconditional": 0.0192
+        },
+        "records_only": {
+          "model_flip_rate": 0.0625,
+          "oracle_causal_recourse_rate": 0.05,
+          "oracle_precision_among_flips": 0.8,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0156
+        },
+        "roles": {
+          "model_flip_rate": 0.9625,
+          "oracle_causal_recourse_rate": 0.225,
+          "oracle_precision_among_flips": 0.2338,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2909
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.9625,
+          "oracle_causal_recourse_rate": 0.225,
+          "oracle_precision_among_flips": 0.2338,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2909
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.8625,
+          "oracle_causal_recourse_rate": 0.5,
+          "oracle_precision_among_flips": 0.5797,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3288
+        },
+        "full_graph": {
+          "model_flip_rate": 0.8625,
+          "oracle_causal_recourse_rate": 0.5,
+          "oracle_precision_among_flips": 0.5797,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3288
+        }
+      }
+    },
+    {
+      "seed": 20261128,
+      "gamma_u": 1.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2871,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.125,
+          "oracle_causal_recourse_rate": 0.05,
+          "oracle_precision_among_flips": 0.4,
+          "proxy_shortcut_share_among_flips": 0.8,
+          "mean_oracle_risk_drop_unconditional": 0.0279
+        },
+        "records_only": {
+          "model_flip_rate": 0.05,
+          "oracle_causal_recourse_rate": 0.0375,
+          "oracle_precision_among_flips": 0.75,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0165
+        },
+        "roles": {
+          "model_flip_rate": 0.9875,
+          "oracle_causal_recourse_rate": 0.225,
+          "oracle_precision_among_flips": 0.2278,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.286
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.9875,
+          "oracle_causal_recourse_rate": 0.225,
+          "oracle_precision_among_flips": 0.2278,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.286
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.825,
+          "oracle_causal_recourse_rate": 0.425,
+          "oracle_precision_among_flips": 0.5152,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.306
+        },
+        "full_graph": {
+          "model_flip_rate": 0.825,
+          "oracle_causal_recourse_rate": 0.425,
+          "oracle_precision_among_flips": 0.5152,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.306
+        }
+      }
+    },
+    {
+      "seed": 20261129,
+      "gamma_u": 1.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2856,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.0625,
+          "oracle_causal_recourse_rate": 0.025,
+          "oracle_precision_among_flips": 0.4,
+          "proxy_shortcut_share_among_flips": 0.8,
+          "mean_oracle_risk_drop_unconditional": 0.0062
+        },
+        "records_only": {
+          "model_flip_rate": 0.025,
+          "oracle_causal_recourse_rate": 0.025,
+          "oracle_precision_among_flips": 1.0,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0076
+        },
+        "roles": {
+          "model_flip_rate": 0.9375,
+          "oracle_causal_recourse_rate": 0.125,
+          "oracle_precision_among_flips": 0.1333,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2782
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.9375,
+          "oracle_causal_recourse_rate": 0.125,
+          "oracle_precision_among_flips": 0.1333,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2782
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.8,
+          "oracle_causal_recourse_rate": 0.2875,
+          "oracle_precision_among_flips": 0.3594,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2878
+        },
+        "full_graph": {
+          "model_flip_rate": 0.8,
+          "oracle_causal_recourse_rate": 0.2875,
+          "oracle_precision_among_flips": 0.3594,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2878
+        }
+      }
+    },
+    {
+      "seed": 20261130,
+      "gamma_u": 1.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.3014,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.0625,
+          "oracle_causal_recourse_rate": 0.0375,
+          "oracle_precision_among_flips": 0.6,
+          "proxy_shortcut_share_among_flips": 0.6,
+          "mean_oracle_risk_drop_unconditional": 0.0189
+        },
+        "records_only": {
+          "model_flip_rate": 0.025,
+          "oracle_causal_recourse_rate": 0.025,
+          "oracle_precision_among_flips": 1.0,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.011
+        },
+        "roles": {
+          "model_flip_rate": 0.95,
+          "oracle_causal_recourse_rate": 0.0875,
+          "oracle_precision_among_flips": 0.0921,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2767
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.95,
+          "oracle_causal_recourse_rate": 0.0875,
+          "oracle_precision_among_flips": 0.0921,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2767
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.85,
+          "oracle_causal_recourse_rate": 0.2875,
+          "oracle_precision_among_flips": 0.3382,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3106
+        },
+        "full_graph": {
+          "model_flip_rate": 0.85,
+          "oracle_causal_recourse_rate": 0.2875,
+          "oracle_precision_among_flips": 0.3382,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3106
+        }
+      }
+    },
+    {
+      "seed": 20261131,
+      "gamma_u": 1.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2937,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.125,
+          "oracle_causal_recourse_rate": 0.0625,
+          "oracle_precision_among_flips": 0.5,
+          "proxy_shortcut_share_among_flips": 0.6,
+          "mean_oracle_risk_drop_unconditional": 0.0269
+        },
+        "records_only": {
+          "model_flip_rate": 0.1375,
+          "oracle_causal_recourse_rate": 0.1125,
+          "oracle_precision_among_flips": 0.8182,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0522
+        },
+        "roles": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.125,
+          "oracle_precision_among_flips": 0.1282,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3038
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.125,
+          "oracle_precision_among_flips": 0.1282,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3038
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.8875,
+          "oracle_causal_recourse_rate": 0.275,
+          "oracle_precision_among_flips": 0.3099,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3212
+        },
+        "full_graph": {
+          "model_flip_rate": 0.8875,
+          "oracle_causal_recourse_rate": 0.275,
+          "oracle_precision_among_flips": 0.3099,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3212
+        }
+      }
+    },
+    {
+      "seed": 20261132,
+      "gamma_u": 1.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2852,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.0875,
+          "oracle_causal_recourse_rate": 0.025,
+          "oracle_precision_among_flips": 0.2857,
+          "proxy_shortcut_share_among_flips": 1.0,
+          "mean_oracle_risk_drop_unconditional": 0.0072
+        },
+        "records_only": {
+          "model_flip_rate": 0.0375,
+          "oracle_causal_recourse_rate": 0.0375,
+          "oracle_precision_among_flips": 1.0,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0098
+        },
+        "roles": {
+          "model_flip_rate": 0.9375,
+          "oracle_causal_recourse_rate": 0.2125,
+          "oracle_precision_among_flips": 0.2267,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.314
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.9375,
+          "oracle_causal_recourse_rate": 0.2125,
+          "oracle_precision_among_flips": 0.2267,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.314
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.875,
+          "oracle_causal_recourse_rate": 0.425,
+          "oracle_precision_among_flips": 0.4857,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3476
+        },
+        "full_graph": {
+          "model_flip_rate": 0.875,
+          "oracle_causal_recourse_rate": 0.425,
+          "oracle_precision_among_flips": 0.4857,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3476
+        }
+      }
+    },
+    {
+      "seed": 20261133,
+      "gamma_u": 1.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.232,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.125,
+          "oracle_causal_recourse_rate": 0.0875,
+          "oracle_precision_among_flips": 0.7,
+          "proxy_shortcut_share_among_flips": 0.7,
+          "mean_oracle_risk_drop_unconditional": 0.0219
+        },
+        "records_only": {
+          "model_flip_rate": 0.0375,
+          "oracle_causal_recourse_rate": 0.0375,
+          "oracle_precision_among_flips": 1.0,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0099
+        },
+        "roles": {
+          "model_flip_rate": 0.9,
+          "oracle_causal_recourse_rate": 0.1625,
+          "oracle_precision_among_flips": 0.1806,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2577
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.9,
+          "oracle_causal_recourse_rate": 0.1625,
+          "oracle_precision_among_flips": 0.1806,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2577
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.725,
+          "oracle_causal_recourse_rate": 0.375,
+          "oracle_precision_among_flips": 0.5172,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2395
+        },
+        "full_graph": {
+          "model_flip_rate": 0.725,
+          "oracle_causal_recourse_rate": 0.375,
+          "oracle_precision_among_flips": 0.5172,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2395
+        }
+      }
+    },
+    {
+      "seed": 20261134,
+      "gamma_u": 1.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.3223,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.1375,
+          "oracle_causal_recourse_rate": 0.075,
+          "oracle_precision_among_flips": 0.5455,
+          "proxy_shortcut_share_among_flips": 0.9091,
+          "mean_oracle_risk_drop_unconditional": 0.0233
+        },
+        "records_only": {
+          "model_flip_rate": 0.05,
+          "oracle_causal_recourse_rate": 0.05,
+          "oracle_precision_among_flips": 1.0,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0199
+        },
+        "roles": {
+          "model_flip_rate": 0.9625,
+          "oracle_causal_recourse_rate": 0.1375,
+          "oracle_precision_among_flips": 0.1429,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2708
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.9625,
+          "oracle_causal_recourse_rate": 0.1375,
+          "oracle_precision_among_flips": 0.1429,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2708
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.8625,
+          "oracle_causal_recourse_rate": 0.325,
+          "oracle_precision_among_flips": 0.3768,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3162
+        },
+        "full_graph": {
+          "model_flip_rate": 0.8625,
+          "oracle_causal_recourse_rate": 0.325,
+          "oracle_precision_among_flips": 0.3768,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3162
+        }
+      }
+    },
+    {
+      "seed": 20261135,
+      "gamma_u": 1.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2698,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.125,
+          "oracle_causal_recourse_rate": 0.0375,
+          "oracle_precision_among_flips": 0.3,
+          "proxy_shortcut_share_among_flips": 0.9,
+          "mean_oracle_risk_drop_unconditional": 0.021
+        },
+        "records_only": {
+          "model_flip_rate": 0.075,
+          "oracle_causal_recourse_rate": 0.0625,
+          "oracle_precision_among_flips": 0.8333,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0221
+        },
+        "roles": {
+          "model_flip_rate": 0.9375,
+          "oracle_causal_recourse_rate": 0.2125,
+          "oracle_precision_among_flips": 0.2267,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2971
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.9375,
+          "oracle_causal_recourse_rate": 0.2125,
+          "oracle_precision_among_flips": 0.2267,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2971
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.8125,
+          "oracle_causal_recourse_rate": 0.4375,
+          "oracle_precision_among_flips": 0.5385,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3089
+        },
+        "full_graph": {
+          "model_flip_rate": 0.8125,
+          "oracle_causal_recourse_rate": 0.4375,
+          "oracle_precision_among_flips": 0.5385,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3089
+        }
+      }
+    },
+    {
+      "seed": 20261136,
+      "gamma_u": 1.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2901,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.15,
+          "oracle_causal_recourse_rate": 0.1,
+          "oracle_precision_among_flips": 0.6667,
+          "proxy_shortcut_share_among_flips": 0.9167,
+          "mean_oracle_risk_drop_unconditional": 0.0323
+        },
+        "records_only": {
+          "model_flip_rate": 0.075,
+          "oracle_causal_recourse_rate": 0.075,
+          "oracle_precision_among_flips": 1.0,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0222
+        },
+        "roles": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.175,
+          "oracle_precision_among_flips": 0.175,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3242
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.175,
+          "oracle_precision_among_flips": 0.175,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3242
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.775,
+          "oracle_causal_recourse_rate": 0.4375,
+          "oracle_precision_among_flips": 0.5645,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3109
+        },
+        "full_graph": {
+          "model_flip_rate": 0.775,
+          "oracle_causal_recourse_rate": 0.4375,
+          "oracle_precision_among_flips": 0.5645,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3109
+        }
+      }
+    },
+    {
+      "seed": 20261137,
+      "gamma_u": 1.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.3168,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.225,
+          "oracle_causal_recourse_rate": 0.075,
+          "oracle_precision_among_flips": 0.3333,
+          "proxy_shortcut_share_among_flips": 0.8333,
+          "mean_oracle_risk_drop_unconditional": 0.0215
+        },
+        "records_only": {
+          "model_flip_rate": 0.075,
+          "oracle_causal_recourse_rate": 0.075,
+          "oracle_precision_among_flips": 1.0,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0232
+        },
+        "roles": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.15,
+          "oracle_precision_among_flips": 0.15,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.273
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.15,
+          "oracle_precision_among_flips": 0.15,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.273
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.9,
+          "oracle_causal_recourse_rate": 0.3625,
+          "oracle_precision_among_flips": 0.4028,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3116
+        },
+        "full_graph": {
+          "model_flip_rate": 0.9,
+          "oracle_causal_recourse_rate": 0.3625,
+          "oracle_precision_among_flips": 0.4028,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3116
+        }
+      }
+    },
+    {
+      "seed": 20261138,
+      "gamma_u": 1.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.3587,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.1,
+          "oracle_causal_recourse_rate": 0.025,
+          "oracle_precision_among_flips": 0.25,
+          "proxy_shortcut_share_among_flips": 1.0,
+          "mean_oracle_risk_drop_unconditional": 0.0127
+        },
+        "records_only": {
+          "model_flip_rate": 0.05,
+          "oracle_causal_recourse_rate": 0.0125,
+          "oracle_precision_among_flips": 0.25,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.013
+        },
+        "roles": {
+          "model_flip_rate": 0.9375,
+          "oracle_causal_recourse_rate": 0.2125,
+          "oracle_precision_among_flips": 0.2267,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2731
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.9375,
+          "oracle_causal_recourse_rate": 0.2125,
+          "oracle_precision_among_flips": 0.2267,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2731
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.825,
+          "oracle_causal_recourse_rate": 0.5375,
+          "oracle_precision_among_flips": 0.6515,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3294
+        },
+        "full_graph": {
+          "model_flip_rate": 0.825,
+          "oracle_causal_recourse_rate": 0.5375,
+          "oracle_precision_among_flips": 0.6515,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3294
+        }
+      }
+    },
+    {
+      "seed": 20261139,
+      "gamma_u": 1.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2789,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.1375,
+          "oracle_causal_recourse_rate": 0.0875,
+          "oracle_precision_among_flips": 0.6364,
+          "proxy_shortcut_share_among_flips": 0.6364,
+          "mean_oracle_risk_drop_unconditional": 0.0259
+        },
+        "records_only": {
+          "model_flip_rate": 0.125,
+          "oracle_causal_recourse_rate": 0.1125,
+          "oracle_precision_among_flips": 0.9,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0352
+        },
+        "roles": {
+          "model_flip_rate": 0.95,
+          "oracle_causal_recourse_rate": 0.225,
+          "oracle_precision_among_flips": 0.2368,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2723
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.95,
+          "oracle_causal_recourse_rate": 0.225,
+          "oracle_precision_among_flips": 0.2368,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2723
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.9125,
+          "oracle_causal_recourse_rate": 0.4875,
+          "oracle_precision_among_flips": 0.5342,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3344
+        },
+        "full_graph": {
+          "model_flip_rate": 0.9125,
+          "oracle_causal_recourse_rate": 0.4875,
+          "oracle_precision_among_flips": 0.5342,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3344
+        }
+      }
+    },
+    {
+      "seed": 20261140,
+      "gamma_u": 1.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.3246,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.1125,
+          "oracle_causal_recourse_rate": 0.0375,
+          "oracle_precision_among_flips": 0.3333,
+          "proxy_shortcut_share_among_flips": 0.8889,
+          "mean_oracle_risk_drop_unconditional": 0.0137
+        },
+        "records_only": {
+          "model_flip_rate": 0.0125,
+          "oracle_causal_recourse_rate": 0.0125,
+          "oracle_precision_among_flips": 1.0,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0062
+        },
+        "roles": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.2,
+          "oracle_precision_among_flips": 0.2,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.299
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.2,
+          "oracle_precision_among_flips": 0.2,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.299
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.95,
+          "oracle_causal_recourse_rate": 0.45,
+          "oracle_precision_among_flips": 0.4737,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3468
+        },
+        "full_graph": {
+          "model_flip_rate": 0.95,
+          "oracle_causal_recourse_rate": 0.45,
+          "oracle_precision_among_flips": 0.4737,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3468
+        }
+      }
+    },
+    {
+      "seed": 20261141,
+      "gamma_u": 1.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2447,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.075,
+          "oracle_causal_recourse_rate": 0.0375,
+          "oracle_precision_among_flips": 0.5,
+          "proxy_shortcut_share_among_flips": 0.8333,
+          "mean_oracle_risk_drop_unconditional": 0.0091
+        },
+        "records_only": {
+          "model_flip_rate": 0.0,
+          "oracle_causal_recourse_rate": 0.0,
+          "oracle_precision_among_flips": 0.0,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0
+        },
+        "roles": {
+          "model_flip_rate": 0.925,
+          "oracle_causal_recourse_rate": 0.225,
+          "oracle_precision_among_flips": 0.2432,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3045
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.925,
+          "oracle_causal_recourse_rate": 0.225,
+          "oracle_precision_among_flips": 0.2432,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3045
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.8375,
+          "oracle_causal_recourse_rate": 0.5625,
+          "oracle_precision_among_flips": 0.6716,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.353
+        },
+        "full_graph": {
+          "model_flip_rate": 0.8375,
+          "oracle_causal_recourse_rate": 0.5625,
+          "oracle_precision_among_flips": 0.6716,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.353
+        }
+      }
+    },
+    {
+      "seed": 20261142,
+      "gamma_u": 1.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.3141,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.075,
+          "oracle_causal_recourse_rate": 0.0375,
+          "oracle_precision_among_flips": 0.5,
+          "proxy_shortcut_share_among_flips": 0.8333,
+          "mean_oracle_risk_drop_unconditional": 0.0141
+        },
+        "records_only": {
+          "model_flip_rate": 0.025,
+          "oracle_causal_recourse_rate": 0.0125,
+          "oracle_precision_among_flips": 0.5,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0084
+        },
+        "roles": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.175,
+          "oracle_precision_among_flips": 0.1795,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2987
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.975,
+          "oracle_causal_recourse_rate": 0.175,
+          "oracle_precision_among_flips": 0.1795,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2987
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.8625,
+          "oracle_causal_recourse_rate": 0.4875,
+          "oracle_precision_among_flips": 0.5652,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3634
+        },
+        "full_graph": {
+          "model_flip_rate": 0.8625,
+          "oracle_causal_recourse_rate": 0.4875,
+          "oracle_precision_among_flips": 0.5652,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3627
+        }
+      }
+    },
+    {
+      "seed": 20261143,
+      "gamma_u": 1.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.3151,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.175,
+          "oracle_causal_recourse_rate": 0.15,
+          "oracle_precision_among_flips": 0.8571,
+          "proxy_shortcut_share_among_flips": 0.2857,
+          "mean_oracle_risk_drop_unconditional": 0.0446
+        },
+        "records_only": {
+          "model_flip_rate": 0.15,
+          "oracle_causal_recourse_rate": 0.1375,
+          "oracle_precision_among_flips": 0.9167,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.036
+        },
+        "roles": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.25,
+          "oracle_precision_among_flips": 0.25,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3025
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 1.0,
+          "oracle_causal_recourse_rate": 0.25,
+          "oracle_precision_among_flips": 0.25,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3025
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.95,
+          "oracle_causal_recourse_rate": 0.525,
+          "oracle_precision_among_flips": 0.5526,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3689
+        },
+        "full_graph": {
+          "model_flip_rate": 0.95,
+          "oracle_causal_recourse_rate": 0.525,
+          "oracle_precision_among_flips": 0.5526,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3689
+        }
+      }
+    },
+    {
+      "seed": 20261144,
+      "gamma_u": 1.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.2791,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.1875,
+          "oracle_causal_recourse_rate": 0.1,
+          "oracle_precision_among_flips": 0.5333,
+          "proxy_shortcut_share_among_flips": 0.6667,
+          "mean_oracle_risk_drop_unconditional": 0.0343
+        },
+        "records_only": {
+          "model_flip_rate": 0.0875,
+          "oracle_causal_recourse_rate": 0.0625,
+          "oracle_precision_among_flips": 0.7143,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0258
+        },
+        "roles": {
+          "model_flip_rate": 0.9625,
+          "oracle_causal_recourse_rate": 0.1125,
+          "oracle_precision_among_flips": 0.1169,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2605
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.9625,
+          "oracle_causal_recourse_rate": 0.1125,
+          "oracle_precision_among_flips": 0.1169,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2605
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.9,
+          "oracle_causal_recourse_rate": 0.35,
+          "oracle_precision_among_flips": 0.3889,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3098
+        },
+        "full_graph": {
+          "model_flip_rate": 0.9,
+          "oracle_causal_recourse_rate": 0.35,
+          "oracle_precision_among_flips": 0.3889,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3098
+        }
+      }
+    },
+    {
+      "seed": 20261145,
+      "gamma_u": 1.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.3395,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.025,
+          "oracle_causal_recourse_rate": 0.025,
+          "oracle_precision_among_flips": 1.0,
+          "proxy_shortcut_share_among_flips": 0.5,
+          "mean_oracle_risk_drop_unconditional": 0.0079
+        },
+        "records_only": {
+          "model_flip_rate": 0.025,
+          "oracle_causal_recourse_rate": 0.025,
+          "oracle_precision_among_flips": 1.0,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0095
+        },
+        "roles": {
+          "model_flip_rate": 0.9875,
+          "oracle_causal_recourse_rate": 0.2875,
+          "oracle_precision_among_flips": 0.2911,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3142
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.9875,
+          "oracle_causal_recourse_rate": 0.2875,
+          "oracle_precision_among_flips": 0.2911,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3142
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.9125,
+          "oracle_causal_recourse_rate": 0.6125,
+          "oracle_precision_among_flips": 0.6712,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3761
+        },
+        "full_graph": {
+          "model_flip_rate": 0.9125,
+          "oracle_causal_recourse_rate": 0.6125,
+          "oracle_precision_among_flips": 0.6712,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.3761
+        }
+      }
+    },
+    {
+      "seed": 20261146,
+      "gamma_u": 1.0,
+      "n_queries": 80,
+      "oob_youden_tau": 0.284,
+      "arms": {
+        "no_graph": {
+          "model_flip_rate": 0.1875,
+          "oracle_causal_recourse_rate": 0.0625,
+          "oracle_precision_among_flips": 0.3333,
+          "proxy_shortcut_share_among_flips": 0.8667,
+          "mean_oracle_risk_drop_unconditional": 0.0162
+        },
+        "records_only": {
+          "model_flip_rate": 0.15,
+          "oracle_causal_recourse_rate": 0.1375,
+          "oracle_precision_among_flips": 0.9167,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.0409
+        },
+        "roles": {
+          "model_flip_rate": 0.9875,
+          "oracle_causal_recourse_rate": 0.175,
+          "oracle_precision_among_flips": 0.1772,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2675
+        },
+        "roles_wired_mediators": {
+          "model_flip_rate": 0.9875,
+          "oracle_causal_recourse_rate": 0.175,
+          "oracle_precision_among_flips": 0.1772,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2675
+        },
+        "roles_fixed_albumin": {
+          "model_flip_rate": 0.7625,
+          "oracle_causal_recourse_rate": 0.425,
+          "oracle_precision_among_flips": 0.5574,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2772
+        },
+        "full_graph": {
+          "model_flip_rate": 0.7625,
+          "oracle_causal_recourse_rate": 0.425,
+          "oracle_precision_among_flips": 0.5574,
+          "proxy_shortcut_share_among_flips": 0.0,
+          "mean_oracle_risk_drop_unconditional": 0.2772
+        }
+      }
+    }
+  ]
+}

@@ -16,6 +16,15 @@ Compares four counterfactual recourse regimes:
                             WITHOUT SCM mediator propagation (isolates mediator starvation).
   4. `causal_priced`      : DAG ancestor gate + Causal-SHAP + SCM Abduct-Act-Predict
                             propagation + convex scope-subadditive clinical action budget.
+
+Also varies how much of the graph is supplied while the cases, prices, budget and cutoff
+stay fixed (`results/graph_knowledge_ladder.json`):
+  1. `no_graph`           : Prices only.
+  2. `records_only`       : The two counts do not affect the outcome; nothing else is asserted.
+  3. `roles`              : Baseline, levers, mediators and records, in that order.
+  4. `full_graph`         : Every arrow of the generating graph.
+Two checks sit beside these: `roles_wired_mediators` (roles plus the arrow between the mediators)
+and `roles_fixed_albumin` (roles plus the fact that albumin does not respond to the levers).
 """
 
 from __future__ import annotations
@@ -25,6 +34,7 @@ import math
 from pathlib import Path
 import sys
 
+from joblib import Parallel, delayed
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
@@ -222,7 +232,36 @@ def build_dag_and_prices() -> tuple[DAGSpec, PriceTable]:
     return dag, prices
 
 
-def evaluate_scm_setting(seed: int, gamma_u: float, budget: float = 5.5) -> dict:
+def build_graph_ladder_arms() -> list[tuple[str, str, DAGSpec]]:
+    """Arms (label, search mode, graph) ordered by how much of the generating graph is supplied."""
+    full_dag, _ = build_dag_and_prices()
+    levers = ["braden_mobility", "repositioning_q2h", "nutrition_kcal_pct"]
+    records = ["lab_count_48h", "lactate_draws_48h"]
+    records_dag = DAGSpec.from_tiers("hapri", features=ANC_FEATURES, sinks=records)
+    roles_dag = DAGSpec.from_tiers(
+        "hapri", baseline=["bmi"], levers=levers, mediators=["serum_albumin", "tissue_tolerance"], sinks=records
+    )
+    # Check: drawing the arrow between the two mediators should leave linear propagation unchanged
+    roles_wired_dag = DAGSpec.from_edges(
+        edges=[*roles_dag.edges, ("serum_albumin", "tissue_tolerance")], nodes=roles_dag.nodes
+    )
+    # Sensitivity: the analyst also knows 48-hour albumin does not respond to the levers (Soeters et al., 2019)
+    roles_fixed_albumin_dag = DAGSpec.from_tiers(
+        "hapri", baseline=["bmi", "serum_albumin"], levers=levers, mediators=["tissue_tolerance"], sinks=records
+    )
+    return [
+        ("no_graph", "flat_priced", full_dag),  # flat_priced never reads the graph
+        ("records_only", "causal_priced", records_dag),
+        ("roles", "causal_priced", roles_dag),
+        ("roles_wired_mediators", "causal_priced", roles_wired_dag),
+        ("roles_fixed_albumin", "causal_priced", roles_fixed_albumin_dag),
+        ("full_graph", "causal_priced", full_dag),
+    ]
+
+
+def evaluate_scm_setting(
+    seed: int, gamma_u: float, budget: float = 5.5, arms: list[tuple[str, str, DAGSpec]] | None = None
+) -> dict:
     df, u_sev = generate_icu_scm_cohort(n=4000, seed=seed, gamma_u=gamma_u)
     train_df = df.iloc[:2800].reset_index(drop=True)
     test_df = df.iloc[2800:].reset_index(drop=True)
@@ -263,20 +302,22 @@ def evaluate_scm_setting(seed: int, gamma_u: float, budget: float = 5.5) -> dict
     )[:80]
 
     dag, prices = build_dag_and_prices()
-    explainer = CapreExplainer(
-        predict_proba_fn=lambda X: rf_all.predict_proba(X[FEATURES])[:, 1],
-        causal_predict_proba_fn=lambda X: rf_anc.predict_proba(X[ANC_FEATURES])[:, 1],
-        train_df=train_df,
-        feature_columns=FEATURES,
-        outcome="hapri",
-        price_table=prices,
-        dag=dag,
-    )
+    if arms is None:
+        arms = [(m, m, dag) for m in ("flat_unpriced", "flat_priced", "flat_locked_priced", "causal_priced")]
 
     stds = {c: float(train_df[c].std(ddof=1)) for c in FEATURES}
     summary_by_mode: dict[str, dict] = {}
 
-    for mode in ("flat_unpriced", "flat_priced", "flat_locked_priced", "causal_priced"):
+    for label, mode, arm_dag in arms:
+        explainer = CapreExplainer(
+            predict_proba_fn=lambda X: rf_all.predict_proba(X[FEATURES])[:, 1],
+            causal_predict_proba_fn=lambda X: rf_anc.predict_proba(X[ANC_FEATURES])[:, 1],
+            train_df=train_df,
+            feature_columns=FEATURES,
+            outcome="hapri",
+            price_table=prices,
+            dag=arm_dag,
+        )
         n_flipped = 0
         n_true_recourse = 0
         n_proxy_cheated = 0
@@ -321,7 +362,7 @@ def evaluate_scm_setting(seed: int, gamma_u: float, budget: float = 5.5) -> dict
                 real_costs.append(rc)
 
         n_q = len(flagged_idx)
-        summary_by_mode[mode] = {
+        summary_by_mode[label] = {
             "n_queries": int(n_q),
             "n_flipped": int(n_flipped),
             "model_flip_rate": round(n_flipped / n_q, 4),
@@ -467,6 +508,69 @@ def compute_price_ratio_sweep(
     return {"n_pooled_queries": total_q, "seeds": list(seeds), "sweep": rows}
 
 
+def compute_graph_knowledge_ladder(
+    seeds: tuple[int, ...] = tuple(range(20261127, 20261147)), n_paper_seeds: int = 3, budget: float = 5.5
+) -> dict:
+    """Vary only the supplied graph. The first `n_paper_seeds` seeds are those of the four-arm comparison."""
+    arms = build_graph_ladder_arms()
+    gammas = (0.0, 0.5, 1.0)
+    runs = Parallel(n_jobs=-1)(
+        delayed(evaluate_scm_setting)(seed=s, gamma_u=g, budget=budget, arms=arms) for g in gammas for s in seeds
+    )
+    metrics = (
+        "model_flip_rate",
+        "oracle_causal_recourse_rate",
+        "oracle_precision_among_flips",
+        "proxy_shortcut_share_among_flips",
+        "mean_oracle_risk_drop_unconditional",
+    )
+
+    def summarize(sub_runs: list[dict]) -> dict:
+        out: dict[str, dict] = {}
+        for label, _, _ in arms:
+            rows = [r["modes"][label] for r in sub_runs]
+            n_flipped = sum(m["n_flipped"] for m in rows)
+            n_recourse = sum(m["n_oracle_recourse"] for m in rows)
+            n_proxy = sum(round(m["proxy_shortcut_share_among_flips"] * m["n_flipped"]) for m in rows)
+            row: dict[str, float] = {
+                "n_queries": sum(m["n_queries"] for m in rows),
+                "n_flipped": n_flipped,
+                "n_oracle_recourse": n_recourse,
+                "oracle_precision_pooled": round(n_recourse / max(1, n_flipped), 4),
+                "proxy_shortcut_share_pooled": round(n_proxy / max(1, n_flipped), 4),
+            }
+            for k in metrics:
+                vals = [m[k] for m in rows]
+                row[f"{k}_mean"] = round(float(np.mean(vals)), 4)
+                row[f"{k}_sd"] = round(float(np.std(vals, ddof=1)), 4)
+            diffs = [
+                r["modes"][label]["oracle_causal_recourse_rate"] - r["modes"]["full_graph"]["oracle_causal_recourse_rate"]
+                for r in sub_runs
+            ]
+            row["oracle_recourse_minus_full_graph_mean"] = round(float(np.mean(diffs)), 4)
+            row["oracle_recourse_minus_full_graph_sd"] = round(float(np.std(diffs, ddof=1)), 4)
+            out[label] = row
+        return out
+
+    by_gamma = {str(g): [r for r in runs if r["gamma_u"] == g] for g in gammas}
+    return {
+        "seeds": list(seeds),
+        "action_budget": budget,
+        "paper_seeds_gamma_u_1": summarize(by_gamma["1.0"][:n_paper_seeds]),
+        "all_seeds_by_gamma_u": {g: summarize(rs) for g, rs in by_gamma.items()},
+        "per_seed": [
+            {
+                "seed": r["seed"],
+                "gamma_u": r["gamma_u"],
+                "n_queries": r["n_queries"],
+                "oob_youden_tau": r["oob_youden_tau"],
+                "arms": {label: {k: r["modes"][label][k] for k in metrics} for label, _, _ in arms},
+            }
+            for r in runs
+        ],
+    }
+
+
 def main() -> None:
     primary = evaluate_scm_setting(seed=20261127, gamma_u=1.0, budget=5.5)
 
@@ -499,6 +603,7 @@ def main() -> None:
         }
 
     sweep_payload = compute_price_ratio_sweep(seeds=(20261127, 20261128, 20261129), budget=5.5)
+    ladder_payload = compute_graph_knowledge_ladder(budget=5.5)
 
     out_payload = {
         "benchmark": "synthetic_icu_hapri_scm_v3_coleman_twopath",
@@ -513,6 +618,7 @@ def main() -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "benchmark_summary.json").write_text(json.dumps(out_payload, indent=2), encoding="utf-8")
     (out_dir / "price_ratio_sweep.json").write_text(json.dumps(sweep_payload, indent=2), encoding="utf-8")
+    (out_dir / "graph_knowledge_ladder.json").write_text(json.dumps(ladder_payload, indent=2), encoding="utf-8")
     print(json.dumps(out_payload, indent=2), flush=True)
 
 
