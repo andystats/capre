@@ -1,6 +1,7 @@
 export(capre_dag_spec)
 export(capre_dag_from_dagitty)
 export(capre_dag_from_tiers)
+export(capre_dag_from_daglettes)
 export(capre_require_node)
 export(capre_parents)
 export(capre_children)

@@ -478,6 +478,65 @@ class TestCapre(unittest.TestCase):
             self.assertAlmostEqual(st_tier[col], st_12[col], places=11)
             self.assertAlmostEqual(st_tier[col], st_21[col], places=11)
 
+    def test_from_daglettes_joins_claims_and_leaves_the_rest_open(self) -> None:
+        feats = ["turning", "nutrition", "tissue", "albumin", "labs"]
+
+        # Two one-arrow DAGlettes give a path that neither gives alone, and silence rules nothing out
+        g = DAGSpec.from_daglettes(
+            "injury", feats, ["turning -> tissue", DAGSpec.from_edges([("tissue", "injury")])], no_effect=[("labs", "injury")]
+        )
+        self.assertEqual(g.non_ancestors("injury"), {"labs"})
+        self.assertEqual(g.parents("tissue"), ["turning"])
+        self.assertEqual(DAGSpec.from_daglettes("injury", feats, "turning -> tissue").non_ancestors("injury"), set())
+
+        # With exclusions alone it is the sink-only graph
+        self.assertEqual(
+            DAGSpec.from_daglettes("injury", feats, no_effect=[("labs", "injury")]),
+            DAGSpec.from_tiers("injury", features=feats, sinks=["labs"]),
+        )
+
+        # What follows from the claims: a consequence of the outcome, or of a variable with no effect, is no cause
+        g = DAGSpec.from_daglettes("injury", feats, ["injury -> labs", "nutrition -> albumin"], no_effect=[("nutrition", "injury")])
+        self.assertEqual(g.non_ancestors("injury"), {"labs", "nutrition", "albumin"})
+
+        # Arrows that come from role tiers are possible, not claimed, so an exclusion removes them
+        levers = ["turning", "nutrition"]
+        roles = DAGSpec.from_tiers("injury", levers=levers, mediators=["tissue", "albumin"], sinks=["labs"])
+        g = DAGSpec.from_daglettes("injury", feats, roles=roles, no_effect=[(a, "albumin") for a in levers])
+        self.assertEqual(g.parents("albumin"), [])
+        # Tissue responds to the levers and albumin does not, so an arrow between them can only leave albumin
+        self.assertEqual(g.parents("tissue"), ["albumin", "nutrition", "turning"])
+        crossed = DAGSpec.from_daglettes(
+            "injury", feats, roles=roles, no_effect=[("turning", "albumin"), ("nutrition", "tissue")]
+        )
+        self.assertEqual((crossed.parents("albumin"), crossed.parents("tissue")), (["nutrition"], ["turning"]))
+        self.assertEqual(g.ancestors("injury"), {"turning", "nutrition", "tissue", "albumin"})
+        self.assertEqual(DAGSpec.from_daglettes("injury", feats, roles=roles), roles)
+        g = DAGSpec.from_daglettes("injury", feats, "U [latent]; U -> turning; U -> injury", roles=roles)
+        self.assertEqual(g.confounded_ancestors("injury"), {"turning"})
+
+    def test_from_daglettes_refuses_contradictions_and_unknown_names(self) -> None:
+        feats = ["a", "b", "m", "s"]
+        roles = DAGSpec.from_tiers("y", levers=["a", "b"], mediators=["m"], sinks=["s"])
+        bad = [
+            ("form a cycle", dict(daglettes=["a -> b", "b -> a"])),
+            ("form a cycle", dict(daglettes=["a -> b", "b -> m", "m -> a"])),
+            ("give it a path", dict(daglettes=["a -> m", "m -> y"], no_effect=[("a", "y")])),
+            ("supply that graph as roles", dict(daglettes=[roles], no_effect=[("a", "m")])),
+            ("contradict roles", dict(daglettes="m -> a", roles=roles)),
+            ("give it a path", dict(daglettes=["s -> y"], roles=roles)),
+            ("through m", dict(no_effect=[("a", "y")], roles=roles)),
+            ("Not listed in features: typo", dict(daglettes="typo -> y")),
+            ("Unknown name in no_effect: typo", dict(no_effect=[("typo", "y")])),
+            ("Marked latent", dict(daglettes=["a [latent]; a -> y"])),
+            ("as a DAGSpec", dict(daglettes=[("a", "b")])),
+        ]
+        for message, kwargs in bad:
+            with self.subTest(message=message, kwargs=kwargs), self.assertRaisesRegex(ValueError, message):
+                DAGSpec.from_daglettes("y", feats, **kwargs)
+        with self.assertRaisesRegex(ValueError, "list of names"):
+            DAGSpec.from_daglettes("y", "a")
+
     def test_credence_tabular_vae_fidelity(self) -> None:
         covs = self.df[self.features].copy()
         vae = CredenceTabularVAE(latent_dim=4, hidden_dim=32, epochs=45, batch_size=128, seed=42).fit(covs)

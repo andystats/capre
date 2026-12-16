@@ -2,6 +2,7 @@
 \alias{capre_dag_spec}
 \alias{capre_dag_from_dagitty}
 \alias{capre_dag_from_tiers}
+\alias{capre_dag_from_daglettes}
 \alias{capre_require_node}
 \alias{capre_parents}
 \alias{capre_children}
@@ -25,6 +26,9 @@ capre_dag_from_dagitty(text)
 capre_dag_from_tiers(outcome, sinks = character(0), features = NULL,
   baseline = character(0), levers = character(0),
   mediators = character(0), latent_severity = FALSE)
+
+capre_dag_from_daglettes(outcome, features, daglettes = list(),
+  no_effect = NULL, roles = NULL)
 
 capre_require_node(dag, node)
 
@@ -60,13 +64,21 @@ capre_topological_order(dag, observed_only = FALSE)
   downstream of illness or clinical recording (for example, blood-draw counts).}
   \item{features}{Optional character vector of all candidate features; any
   feature not listed in \code{sinks}, \code{baseline} or \code{mediators} is
-  placed in \code{levers}.}
+  placed in \code{levers}. For \code{capre_dag_from_daglettes} it is required
+  and lists every observed variable, including every column the risk model uses.}
   \item{baseline}{Character vector of pre-intervention baseline covariates.}
   \item{levers}{Character vector of modifiable upstream intervention levers.}
   \item{mediators}{Character vector of endogenous intermediate states; no
   internal mediator-to-mediator edges are required for reduced-form propagation.}
   \item{latent_severity}{Logical. Add a latent severity parent into
   \code{levers}, \code{mediators}, \code{sinks} and \code{outcome}.}
+  \item{daglettes}{Subgraphs the analyst will defend: a \code{capre_dag_spec},
+  DAGitty text such as \code{"turning -> tissue"}, or a list of either.}
+  \item{no_effect}{Optional data frame with columns \code{from} and \code{to}.
+  Each row states that \code{from} does not affect \code{to}, directly or through
+  other variables.}
+  \item{roles}{Optional graph from \code{capre_dag_from_tiers}. Its arrows are
+  possible, not claimed, so \code{no_effect} can remove them. Its sinks are claims.}
   \item{dag}{A \code{capre_dag_spec} object.}
   \item{node}{Name of one graph node, as a single character string.}
   \item{outcome}{Name of the outcome node.}
@@ -93,6 +105,20 @@ rules. \code{capre_topological_order} returns node names with each parent
 before its children.
 }
 \details{
+\code{capre_dag_from_daglettes} joins several small graphs and leaves the rest
+open. A feature keeps an arrow to the outcome unless the claims rule it out. In
+\code{capre_dag_spec} and \code{capre_dag_from_dagitty}, by contrast, an arrow
+that is not listed is absent. What follows from the claims is applied too: if
+\code{a} causes \code{c} and \code{a} does not affect the outcome, \code{c}
+does not affect the outcome either. If the levers affect one mediator and not
+another, an arrow between the two can only run from the second to the first, and
+that arrow is left open. Claims that contradict each other produce an error,
+because they belong in rival graphs (see \code{\link{capre_graph_sensitivity}}).
+No other arrow between features is added, because its direction is unknown, so an
+action is carried through to another feature only along arrows in
+\code{daglettes} or \code{roles}. Unmeasured common
+causes are not added either. Name them as latent nodes.
+
 \code{capre_confounded_ancestors} offers two rules. Both consider only
 ancestors that have a latent ancestor of their own.
 
@@ -168,5 +194,11 @@ capre_topological_order(g, observed_only = TRUE)
 g_part <- capre_dag_from_tiers("y", sinks = "labs", levers = "turn",
                                mediators = c("m1", "m2"), latent_severity = TRUE)
 capre_non_ancestors(g_part, "y")
+# Join two one-arrow DAGlettes and one exclusion. Nutrition stays open as a cause.
+g_join <- capre_dag_from_daglettes(
+  "injury", features = c("turning", "tissue", "nutrition", "labs"),
+  daglettes = list("turning -> tissue", "tissue -> injury"),
+  no_effect = data.frame(from = "labs", to = "injury"))
+capre_ancestors(g_join, "injury")
 }
 \seealso{\code{\link{capre_fit_scm}}, \code{\link{capre_explain}}}

@@ -4,11 +4,12 @@ directional convex action pricing, elastic coordinate warping, and recourse outp
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from itertools import permutations
 import json
 import math
 import re
 import warnings
-from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
+from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple, Union
 import pandas as pd
 
 FrozenSetStr = frozenset
@@ -259,6 +260,116 @@ class DAGSpec:
                 edges.append((u_lat, target))
 
         return cls.from_edges(edges=edges, nodes=nodes, latent_nodes=latents)
+
+    @classmethod
+    def from_daglettes(
+        cls,
+        outcome: str,
+        features: Iterable[str],
+        daglettes: Union["DAGSpec", str, Iterable[Union["DAGSpec", str]]] = (),
+        *,
+        no_effect: Optional[Iterable[Tuple[str, str]]] = None,
+        roles: Optional["DAGSpec"] = None,
+    ) -> "DAGSpec":
+        """Join several DAGlettes (subgraphs an analyst will defend) and leave the rest open.
+
+        `features` lists every observed variable, including every column the risk model uses. A feature
+        keeps an arrow to `outcome` unless the claims rule it out, so silence is not read as absence.
+
+        `daglettes` holds `DAGSpec` objects or DAGitty text such as ``"turning -> tissue"``. Their arrows
+        are claims. `no_effect` holds ``(a, b)`` pairs: `a` does not affect `b`, directly or through other
+        variables. `roles` is an optional graph from `from_tiers`. Its arrows are possible, not claimed,
+        so `no_effect` can remove them. Its sinks are claims.
+
+        What follows from the claims is applied too. If `a` causes `c` and `a` does not affect `outcome`,
+        `c` does not affect `outcome` either. If the levers affect one mediator and not another, an arrow
+        between the two can only run from the second to the first, and that arrow is left open. Claims that
+        contradict each other raise an error, because they belong in rival graphs (see
+        `capre_graph_sensitivity`).
+
+        No other arrow between features is added, because its direction is unknown: an action is carried
+        through to another feature only along arrows in `daglettes` or `roles`. Unmeasured common causes
+        are not added either. Name them as latent nodes.
+        """
+        if isinstance(features, str):
+            raise ValueError("features must be a list of names in DAGSpec.from_daglettes, not a single string.")
+        unplaced = cls.from_tiers(outcome, features=features)
+        out_node = outcome.strip()
+
+        pieces = [daglettes] if isinstance(daglettes, (DAGSpec, str)) else list(daglettes)
+        pieces = [cls.from_dagitty(p) if isinstance(p, str) else p for p in pieces]
+        graphs = pieces if roles is None else [*pieces, roles]
+        if not all(isinstance(g, DAGSpec) for g in graphs):
+            raise ValueError("Supply each DAGlette as a DAGSpec or DAGitty text, and roles as a DAGSpec.")
+
+        latents: Set[str] = set().union(*(g.latent_nodes for g in graphs))
+        observed: Set[str] = set().union(*(set(g.nodes) - g.latent_nodes for g in graphs))
+        mixed = sorted(latents & (observed | set(unplaced.nodes)))
+        if mixed:
+            raise ValueError(f"Marked latent in one place and observed in another: {', '.join(mixed)}.")
+        unknown = sorted(observed - set(unplaced.nodes))
+        if unknown:
+            raise ValueError(
+                f"Not listed in features: {', '.join(unknown)}. Check the spelling, or mark an unmeasured variable as latent."
+            )
+
+        try:
+            stated = cls.from_edges([e for p in pieces for e in p.edges], nodes=unplaced.nodes, latent_nodes=latents)
+        except ValueError as err:
+            raise ValueError(
+                "The DAGlettes contradict each other: joined, their arrows form a cycle. "
+                "Compare them as rival graphs with capre_graph_sensitivity."
+            ) from err
+        up, down = stated._steps()
+
+        claims = [(str(a).strip(), str(b).strip()) for a, b in no_effect or ()]
+        unknown = sorted({n for pair in claims for n in pair} - set(stated.nodes))
+        if unknown:
+            raise ValueError(f"Unknown name in no_effect: {', '.join(unknown)}.")
+        if roles is not None:
+            claims += [(s, out_node) for s in sorted(roles.non_ancestors(out_node))]
+        closed: Set[Tuple[str, str]] = set()
+        for a, b in claims:
+            below = cls._reach(down, [a])
+            if b in below:
+                raise ValueError(
+                    f"{a!r} is said not to affect {b!r}, but the DAGlettes give it a path there. "
+                    "If that path came from DAGSpec.from_tiers, supply that graph as roles."
+                )
+            closed |= {(u, v) for u in below for v in cls._reach(up, [b])}
+
+        placed = set() if roles is None else set(roles.nodes)
+        after_outcome = cls._reach(down, [out_node])
+        possible = [] if roles is None else list(roles.edges)
+        possible += [(u, v) for u, v in unplaced.edges if u not in placed and u not in after_outcome]
+        try:
+            joined = cls.from_edges(
+                [*stated.edges, *(e for e in possible if e not in closed)], nodes=stated.nodes, latent_nodes=latents
+            )
+        except ValueError as err:
+            raise ValueError("The DAGlettes contradict roles: joined, their arrows form a cycle.") from err
+
+        for a, b in claims:
+            between = joined.descendants(a) & joined.ancestors(b)
+            if between:
+                raise ValueError(
+                    f"{a!r} is said not to affect {b!r}, but roles leave a path through {', '.join(sorted(between))}. "
+                    "Say in no_effect which step is missing."
+                )
+
+        # Arrows among mediators do not matter while the same features enter each one. When an exclusion
+        # separates two mediators they do, so draw the one direction that is still possible.
+        def ruled_out(u: str, v: str) -> bool:
+            above, below = cls._reach(up, [u]), cls._reach(down, [v])
+            return any(a in above and b in below for a, b in claims)
+
+        mediators = [] if roles is None else [n for n in roles.nodes if n != out_node and roles.parents(n, observed_only=True)]
+        for u, v in permutations(mediators, 2):
+            up, down = joined._steps()
+            linked = v in cls._reach(down, [u]) or u in cls._reach(down, [v])
+            if not linked and ruled_out(v, u) and not ruled_out(u, v):
+                joined = cls.from_edges([*joined.edges, (u, v)], nodes=joined.nodes, latent_nodes=latents)
+        return joined
 
     def _require_node(self, node: str) -> None:
         if node not in self.nodes:

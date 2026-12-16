@@ -274,6 +274,98 @@ capre_dag_from_tiers <- function(
   capre_dag_spec(data.frame(from = from, to = to, stringsAsFactors = FALSE), nodes = nodes, latent_nodes = latents)
 }
 
+capre_dag_from_daglettes <- function(outcome, features, daglettes = list(), no_effect = NULL, roles = NULL) {
+  unplaced <- capre_dag_from_tiers(outcome, features = features)
+  out_node <- .clean_names(outcome)
+
+  if (inherits(daglettes, "capre_dag_spec")) daglettes <- list(daglettes)
+  pieces <- lapply(as.list(daglettes), function(p) if (is.character(p)) capre_dag_from_dagitty(p) else p)
+  graphs <- if (is.null(roles)) pieces else c(pieces, list(roles))
+  if (!all(vapply(graphs, inherits, logical(1), what = "capre_dag_spec"))) {
+    stop("Supply each DAGlette as a capre_dag_spec or DAGitty text, and roles as a capre_dag_spec.")
+  }
+
+  latents <- unique(as.character(unlist(lapply(graphs, function(g) g$latent_nodes))))
+  observed <- unique(as.character(unlist(lapply(graphs, function(g) setdiff(g$nodes, g$latent_nodes)))))
+  mixed <- intersect(latents, c(observed, unplaced$nodes))
+  if (length(mixed)) {
+    stop("Marked latent in one place and observed in another: ", paste(.sort_chr(mixed), collapse = ", "), ".")
+  }
+  unknown <- setdiff(observed, unplaced$nodes)
+  if (length(unknown)) {
+    stop("Not listed in features: ", paste(.sort_chr(unknown), collapse = ", "),
+         ". Check the spelling, or mark an unmeasured variable as latent.")
+  }
+
+  no_edges <- data.frame(from = character(0), to = character(0), stringsAsFactors = FALSE)
+  join <- function(edges, problem) {
+    tryCatch(
+      capre_dag_spec(edges, nodes = unplaced$nodes, latent_nodes = latents),
+      error = function(e) stop(problem, call. = FALSE)
+    )
+  }
+  stated <- join(
+    do.call(rbind, c(list(no_edges), lapply(pieces, function(p) p$edges))),
+    paste("The DAGlettes contradict each other: joined, their arrows form a cycle.",
+          "Compare them as rival graphs with capre_graph_sensitivity.")
+  )
+  up <- split(stated$edges$from, stated$edges$to)
+  down <- split(stated$edges$to, stated$edges$from)
+
+  claims <- no_edges
+  if (!is.null(no_effect)) {
+    if (!is.data.frame(no_effect) || !all(c("from", "to") %in% names(no_effect))) {
+      stop("no_effect must be a data frame with columns from and to.")
+    }
+    claims <- data.frame(from = .clean_names(no_effect$from), to = .clean_names(no_effect$to), stringsAsFactors = FALSE)
+    unknown <- setdiff(c(claims$from, claims$to), stated$nodes)
+    if (length(unknown)) stop("Unknown name in no_effect: ", paste(.sort_chr(unknown), collapse = ", "), ".")
+  }
+  if (!is.null(roles)) {
+    sinks <- capre_non_ancestors(roles, out_node)
+    claims <- rbind(claims, data.frame(from = sinks, to = rep.int(out_node, length(sinks)), stringsAsFactors = FALSE))
+  }
+
+  possible <- unplaced$edges[!(unplaced$edges$from %in% c(roles$nodes, .reach(down, out_node))), ]
+  if (!is.null(roles)) possible <- rbind(roles$edges, possible)
+  for (i in seq_len(nrow(claims))) {
+    below <- .reach(down, claims$from[[i]])
+    if (claims$to[[i]] %in% below) {
+      stop(sprintf("'%s' is said not to affect '%s', but the DAGlettes give it a path there. ",
+                   claims$from[[i]], claims$to[[i]]),
+           "If that path came from capre_dag_from_tiers, supply that graph as roles.")
+    }
+    possible <- possible[!(possible$from %in% below & possible$to %in% .reach(up, claims$to[[i]])), ]
+  }
+  joined <- join(rbind(stated$edges, possible), "The DAGlettes contradict roles: joined, their arrows form a cycle.")
+
+  for (i in seq_len(nrow(claims))) {
+    between <- intersect(capre_descendants(joined, claims$from[[i]]), capre_ancestors(joined, claims$to[[i]]))
+    if (length(between)) {
+      stop(sprintf("'%s' is said not to affect '%s', but roles leave a path through %s. ",
+                   claims$from[[i]], claims$to[[i]], paste(between, collapse = ", ")),
+           "Say in no_effect which step is missing.")
+    }
+  }
+
+  # Arrows among mediators do not matter while the same features enter each one. When an exclusion
+  # separates two mediators they do, so draw the one direction that is still possible.
+  ruled_out <- function(u, v) {
+    any(claims$from %in% c(u, capre_ancestors(joined, u)) & claims$to %in% c(v, capre_descendants(joined, v)))
+  }
+  has_parents <- function(n) length(capre_parents(roles, n, observed_only = TRUE)) > 0L
+  mediators <- Filter(has_parents, setdiff(roles$nodes, out_node))
+  for (u in mediators) {
+    for (v in setdiff(mediators, u)) {
+      linked <- v %in% c(capre_ancestors(joined, u), capre_descendants(joined, u))
+      if (!linked && ruled_out(v, u) && !ruled_out(u, v)) {
+        joined <- join(rbind(joined$edges, data.frame(from = u, to = v)), "Internal error in capre_dag_from_daglettes.")
+      }
+    }
+  }
+  joined
+}
+
 capre_require_node <- function(dag, node) {
   if (!inherits(dag, "capre_dag_spec")) stop("Expected a capre_dag_spec object.")
   if (!is.character(node) || length(node) != 1L || is.na(node)) {

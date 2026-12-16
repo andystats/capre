@@ -433,6 +433,71 @@ test_that("backdoor confounding check, DAGitty validation, and seed = NULL behav
   expect_equal(out_tr[c("m1", "m2")], out_21[c("m1", "m2")], tolerance = 1e-11)
 })
 
+test_that("capre_dag_from_daglettes joins claims and leaves the rest open", {
+  feats <- c("turning", "nutrition", "tissue", "albumin", "labs")
+  labs_out <- data.frame(from = "labs", to = "injury")
+
+  # Two one-arrow DAGlettes give a path that neither gives alone, and silence rules nothing out
+  g <- capre_dag_from_daglettes(
+    "injury", feats,
+    list("turning -> tissue", capre_dag_spec(data.frame(from = "tissue", to = "injury"))),
+    no_effect = labs_out
+  )
+  expect_equal(capre_non_ancestors(g, "injury"), "labs")
+  expect_equal(capre_parents(g, "tissue"), "turning")
+  g_one <- capre_dag_from_daglettes("injury", feats, "turning -> tissue")
+  expect_length(capre_non_ancestors(g_one, "injury"), 0L)
+
+  # With exclusions alone it is the sink-only graph
+  same_graph <- function(g1, g2) {
+    expect_equal(g1$nodes, g2$nodes)
+    expect_setequal(paste(g1$edges$from, g1$edges$to), paste(g2$edges$from, g2$edges$to))
+  }
+  same_graph(capre_dag_from_daglettes("injury", feats, no_effect = labs_out),
+             capre_dag_from_tiers("injury", features = feats, sinks = "labs"))
+
+  # What follows from the claims: a consequence of the outcome, or of a variable with no effect, is no cause
+  g <- capre_dag_from_daglettes("injury", feats, c("injury -> labs", "nutrition -> albumin"),
+                                no_effect = data.frame(from = "nutrition", to = "injury"))
+  expect_equal(capre_non_ancestors(g, "injury"), c("albumin", "labs", "nutrition"))
+
+  # Arrows that come from role tiers are possible, not claimed, so an exclusion removes them
+  levers <- c("turning", "nutrition")
+  roles <- capre_dag_from_tiers("injury", levers = levers, mediators = c("tissue", "albumin"), sinks = "labs")
+  g <- capre_dag_from_daglettes("injury", feats, roles = roles,
+                                no_effect = data.frame(from = levers, to = "albumin"))
+  expect_length(capre_parents(g, "albumin"), 0L)
+  # Tissue responds to the levers and albumin does not, so an arrow between them can only leave albumin
+  expect_equal(capre_parents(g, "tissue"), c("albumin", "nutrition", "turning"))
+  crossed <- capre_dag_from_daglettes("injury", feats, roles = roles,
+                                      no_effect = data.frame(from = levers, to = c("albumin", "tissue")))
+  expect_equal(capre_parents(crossed, "albumin"), "nutrition")
+  expect_equal(capre_parents(crossed, "tissue"), "turning")
+  expect_equal(capre_ancestors(g, "injury"), c("albumin", "nutrition", "tissue", "turning"))
+  same_graph(capre_dag_from_daglettes("injury", feats, roles = roles), roles)
+  g <- capre_dag_from_daglettes("injury", feats, "U [latent]; U -> turning; U -> injury", roles = roles)
+  expect_equal(capre_confounded_ancestors(g, "injury"), "turning")
+})
+
+test_that("capre_dag_from_daglettes refuses contradictions and unknown names", {
+  roles <- capre_dag_from_tiers("y", levers = c("a", "b"), mediators = "m", sinks = "s")
+  join <- function(...) capre_dag_from_daglettes("y", c("a", "b", "m", "s"), ...)
+  arrow <- function(from, to) data.frame(from = from, to = to)
+
+  expect_error(join(c("a -> b", "b -> a")), "form a cycle")
+  expect_error(join(c("a -> b", "b -> m", "m -> a")), "form a cycle")
+  expect_error(join(c("a -> m", "m -> y"), no_effect = arrow("a", "y")), "give it a path")
+  expect_error(join(roles, no_effect = arrow("a", "m")), "supply that graph as roles")
+  expect_error(join("m -> a", roles = roles), "contradict roles")
+  expect_error(join("s -> y", roles = roles), "give it a path")
+  expect_error(join(no_effect = arrow("a", "y"), roles = roles), "through m")
+  expect_error(join("typo -> y"), "Not listed in features: typo")
+  expect_error(join(no_effect = arrow("typo", "y")), "Unknown name in no_effect: typo")
+  expect_error(join("a [latent]; a -> y"), "Marked latent")
+  expect_error(join(list(1)), "as a capre_dag_spec")
+  expect_error(join(no_effect = c("a", "y")), "data frame with columns from and to")
+})
+
 test_that("capre_dag_from_dagitty rejects statements it cannot read instead of dropping them", {
   for (bad in c("dag { a => b }", "dag { a > b }", "dag { a - > b }", "dag { a to b\n b -> c }",
                 "dag { a b\n a -> c }", "dag { a=>b }", "dag { a>b }", "dag { a-->b }",

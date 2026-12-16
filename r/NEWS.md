@@ -1,5 +1,7 @@
 # capre (development version)
 
+* Added `capre_dag_from_daglettes()`, which joins several small graphs (DAGlettes), each as small as one arrow, into one graph. Arrows and exclusions are claims. A feature the claims do not rule out keeps its arrow to the outcome. Claims that contradict each other stop with an error.
+
 * Added `capre_graph_sensitivity()` with `print()` and `as.data.frame()` methods. Dr. Imran Sarmad suggested checking each recommendation across a small set of rival DAGs supplied by domain experts. This check involves no causal discovery. In `capre_explain()`, use `rival_dags` to report the comparison and `require_all_graphs = TRUE` to keep only plans that pass under every graph.
 
 * Added `predict()` and `print()` methods for `capre_superlearner`, and `print()` methods for `capre_scm` and `capre_recourse_result`. `predict(sl, newdata)` returns the ensemble risk, the same values as `capre_predict_superlearner(sl, newdata)$mean_risk`. Printing a search result now shows the mode, the risk before and one line per option. Earlier it listed every element.
