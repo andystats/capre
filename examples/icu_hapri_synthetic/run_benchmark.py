@@ -23,8 +23,9 @@ stay fixed (`results/graph_knowledge_ladder.json`):
   2. `records_only`       : The two counts do not affect the outcome; nothing else is asserted.
   3. `roles`              : Baseline, levers, mediators and records, in that order.
   4. `full_graph`         : Every arrow of the generating graph.
-Two checks sit beside these: `roles_wired_mediators` (roles plus the arrow between the mediators)
-and `roles_fixed_albumin` (roles plus the fact that albumin does not respond to the levers).
+Three checks sit beside these: `roles_wired_mediators` (roles plus the arrow from albumin to tissue
+tolerance), `roles_no_lever_albumin` (roles without the arrows from the levers to albumin) and
+`roles_fixed_albumin` (both changes at once, by placing albumin in the baseline tier).
 """
 
 from __future__ import annotations
@@ -245,7 +246,12 @@ def build_graph_ladder_arms() -> list[tuple[str, str, DAGSpec]]:
     roles_wired_dag = DAGSpec.from_edges(
         edges=[*roles_dag.edges, ("serum_albumin", "tissue_tolerance")], nodes=roles_dag.nodes
     )
-    # Sensitivity: the analyst also knows 48-hour albumin does not respond to the levers (Soeters et al., 2019)
+    # Sensitivity: the analyst also knows 48-hour albumin does not respond to the levers (Soeters et al., 2019).
+    # That removes the lever-to-albumin arrows. It also settles the order of the two mediators, so the arrow
+    # from albumin to tissue tolerance stays possible. The baseline tier makes both changes.
+    roles_no_lever_albumin_dag = DAGSpec.from_edges(
+        edges=[e for e in roles_dag.edges if e not in [(a, "serum_albumin") for a in levers]], nodes=roles_dag.nodes
+    )
     roles_fixed_albumin_dag = DAGSpec.from_tiers(
         "hapri", baseline=["bmi", "serum_albumin"], levers=levers, mediators=["tissue_tolerance"], sinks=records
     )
@@ -254,6 +260,7 @@ def build_graph_ladder_arms() -> list[tuple[str, str, DAGSpec]]:
         ("records_only", "causal_priced", records_dag),
         ("roles", "causal_priced", roles_dag),
         ("roles_wired_mediators", "causal_priced", roles_wired_dag),
+        ("roles_no_lever_albumin", "causal_priced", roles_no_lever_albumin_dag),
         ("roles_fixed_albumin", "causal_priced", roles_fixed_albumin_dag),
         ("full_graph", "causal_priced", full_dag),
     ]
