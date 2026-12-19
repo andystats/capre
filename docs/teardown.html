@@ -101,7 +101,7 @@
         </div>
         <div class="tour-note">
           <strong>Package versions</strong>
-          Optional inputs and automatic mode selection ship in Python <code>capre 0.4.0</code> on PyPI and in R <code>0.3.0.9000</code> on GitHub. R <code>0.3.0</code> requires a price table and a named mode.
+          Optional inputs and automatic mode selection ship in Python <code>capre 0.4.0</code> on PyPI and in the R development version on GitHub. R <code>0.3.0</code> requires a price table and a named mode.
         </div>
       </div>
     </section>
@@ -131,108 +131,17 @@
           Algorithmic recourse is that intervention question run in reverse as a search: find small, affordable moves <math><mrow><mpadded lspace="0"><mi>do</mi></mpadded><mo form="prefix" stretchy="false">(</mo><mi>a</mi><mo form="postfix" stretchy="false">)</mo></mrow></math> whose resulting state clears the cutoff.
         </p>
 
-        <h3>Identifiability grants permission; estimation bakes the cake.</h3>
+        <h3>Identifiability grants permission to estimate.</h3>
         <p>
           A common mistake is to assume that fitting an estimator makes a result causal. Swapping a logistic regression for random forests, gradient boosting, or an ensemble does not turn a column edit into an intervention.
         </p>
         <p>
-          In the Causal Roadmap (Petersen and van der Laan, 2014), causality comes from <strong>identifiability</strong> before any model is fit. Domain structure (a graph or role tiers) and three checks decide whether the unseen counterfactual question can be written as a recipe in observed data: the move acts on real upstream causes of <math><mi>Y</mi></math>, no unblocked backdoor path confounds the effect (where no adjustment is possible, <code>capre_confounded_ancestors()</code> flags the lever), and similar past cases exist near the proposed state (<math><mrow><mpadded lspace="0"><mi>ESS</mi></mpadded><mo>≥</mo><mi>m</mi></mrow></math>).
+          In the Causal Roadmap (Petersen and van der Laan, 2014), causality comes from <strong>identifiability</strong> before any model is fit. Domain structure (a graph or role tiers) and three checks decide whether the unseen counterfactual question can be written in terms of observed data: the move acts on real upstream causes of <math><mi>Y</mi></math>, no unblocked backdoor path confounds the effect (where no adjustment is possible, <code>capre_confounded_ancestors()</code> flags the lever), and similar past cases exist near the proposed state (<math><mrow><mpadded lspace="0"><mi>ESS</mi></mpadded><mo>≥</mo><mi>m</mi></mrow></math>).
         </p>
         <p>
-          Meeting those conditions grants <strong>permission to estimate</strong>. Only after the gate writes a valid recipe do you step into the kitchen, where structural equations and <code>capre_superlearner()</code> bake that recipe and attach a disagreement margin <math><mi>σ</mi></math>. Skipping the gate bakes a sharper estimate of the wrong recipe.
+          Meeting those conditions grants <strong>permission to estimate</strong>. Structural equations and <code>capre_superlearner()</code> do the estimating and attach a disagreement margin <math><mi>σ</mi></math>. A stronger estimator used without those checks gives a sharper estimate of the wrong quantity.
         </p>
       </div>
-
-      <figure class="td-card td-schematic" id="td-gate-fig">
-        <figcaption>Illustration A · The gate before the kitchen</figcaption>
-        <svg class="td-gate-svg" viewBox="0 0 1040 364" role="img" aria-labelledby="td-gate-title td-gate-desc">
-          <title id="td-gate-title">The identifiability gate precedes estimation</title>
-          <desc id="td-gate-desc">Two-track schematic. Along the upper causal roadmap track, an intervention question Pr(Y do(a) = 1 | x) passes through an identifiability gate checking upstream causes, backdoor adjustment, and local overlap ESS before reaching the estimation kitchen, which outputs paydown $180 to $375 and lowers synthetic true default risk to 3.3 percent. Along the lower shortcut track, flat observational columns bypass the gate straight into a fancier estimator, silencing alerts and inquiries while synthetic true risk stays at 17.0 percent.</desc>
-          <defs>
-            <marker id="arr-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
-              <path d="M1,1.5 L8.5,5 L1,8.5" fill="none" stroke="#087e8b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-            </marker>
-            <marker id="arr-caution" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
-              <path d="M1,1.5 L8.5,5 L1,8.5" fill="none" stroke="#a83a10" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-            </marker>
-          </defs>
-
-          <!-- Upper track: Causal Roadmap -->
-          <text x="28" y="24" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" letter-spacing="1.4" fill="#075d65">CAUSAL ROADMAP · IDENTIFIABILITY GRANTS PERMISSION TO ESTIMATE</text>
-
-          <!-- Step 01: Intervention Question -->
-          <rect x="28" y="38" width="236" height="142" fill="#ffffff" stroke="#087e8b" stroke-width="1.25"/>
-          <text x="44" y="60" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" letter-spacing="1.1" fill="#075d65">01 · INTERVENTION</text>
-          <text x="44" y="92" font-family="Libre Caslon Display, Georgia, serif" font-size="23" fill="#242a29">Pr( Y<tspan dy="-8" font-family="IBM Plex Mono, monospace" font-size="12.5">do(a)</tspan><tspan dy="8"> = 1 | x )</tspan></text>
-          <line x1="44" y1="106" x2="248" y2="106" stroke="#dcded5" stroke-width="1"/>
-          <text x="44" y="128" font-family="DM Sans, sans-serif" font-size="13" fill="#242a29">What lever move a lowers</text>
-          <text x="44" y="147" font-family="DM Sans, sans-serif" font-size="13" fill="#242a29">default risk for file x?</text>
-          <text x="44" y="167" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#656c68">unseen counterfactual</text>
-
-          <!-- Arrow 01 -> 02 -->
-          <line x1="264" y1="109" x2="320" y2="109" stroke="#087e8b" stroke-width="1.4" marker-end="url(#arr-teal)"/>
-          <text x="292" y="92" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#075d65">graph</text>
-          <text x="292" y="126" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#075d65">or tiers</text>
-
-          <!-- Step 02: Identifiability Gate -->
-          <rect x="324" y="34" width="344" height="150" fill="#fafcfb" stroke="#087e8b" stroke-width="1.8"/>
-          <line x1="330" y1="34" x2="330" y2="184" stroke="#087e8b" stroke-width="0.8"/>
-          <line x1="662" y1="34" x2="662" y2="184" stroke="#087e8b" stroke-width="0.8"/>
-          <text x="344" y="57" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" letter-spacing="1.1" fill="#075d65">02 · IDENTIFIABILITY GATE</text>
-          <text x="648" y="57" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="#087e8b">THE RECIPE</text>
-          <line x1="344" y1="68" x2="648" y2="68" stroke="#dcded5" stroke-width="1"/>
-          <text x="344" y="90" font-family="DM Sans, sans-serif" font-size="13" fill="#242a29">&#x2713; Ancestry: a &#x2286; causes(Y), consistent</text>
-          <text x="344" y="112" font-family="DM Sans, sans-serif" font-size="13" fill="#242a29">&#x2713; Exchangeability: backdoor paths blocked</text>
-          <text x="344" y="134" font-family="DM Sans, sans-serif" font-size="13" fill="#242a29">&#x2713; Positivity: similar past files (ESS &#x2265; m)</text>
-          <line x1="344" y1="147" x2="648" y2="147" stroke="#dcded5" stroke-width="1"/>
-          <text x="344" y="168" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#075d65">observed functional: r( g(x, do(a)) )</text>
-
-          <!-- Gate rejection chute -->
-          <line x1="430" y1="184" x2="430" y2="207" stroke="#a83a10" stroke-width="1.2" marker-end="url(#arr-caution)"/>
-          <text x="442" y="205" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#a83a10">&#x2715; turns away alerts &amp; inquiries (non-causes)</text>
-
-          <!-- Arrow 02 -> 03 -->
-          <line x1="668" y1="109" x2="738" y2="109" stroke="#087e8b" stroke-width="1.5" marker-end="url(#arr-teal)"/>
-          <text x="703" y="92" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="#075d65">permission</text>
-          <text x="703" y="126" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#075d65">to bake</text>
-
-          <!-- Step 03: Estimation Kitchen -->
-          <rect x="742" y="38" width="270" height="142" fill="#ffffff" stroke="#087e8b" stroke-width="1.25"/>
-          <text x="758" y="60" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" letter-spacing="1.1" fill="#075d65">03 · ESTIMATION (&quot;BAKING&quot;)</text>
-          <line x1="758" y1="70" x2="996" y2="70" stroke="#dcded5" stroke-width="1"/>
-          <text x="758" y="93" font-family="DM Sans, sans-serif" font-size="13" fill="#242a29">Fit SCM g&#x0302; on parent tiers</text>
-          <text x="758" y="114" font-family="DM Sans, sans-serif" font-size="13" fill="#242a29">Fit ensemble r&#x0302;(x&#x2032;) + &#x03BB;&#x00B7;&#x03C3;(x&#x2032;)</text>
-          <line x1="758" y1="128" x2="996" y2="128" stroke="#dcded5" stroke-width="1"/>
-          <text x="758" y="149" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#075d65">paydown $180 &#x2192; $375</text>
-          <text x="758" y="167" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#075d65">true risk: 17.0% &#x2192; 3.3%</text>
-
-          <!-- Divider -->
-          <line x1="28" y1="228" x2="1012" y2="228" stroke="#dcded5" stroke-width="1" stroke-dasharray="3,4"/>
-
-          <!-- Lower track: Common Mistake -->
-          <text x="28" y="251" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" letter-spacing="1.4" fill="#a83a10">COMMON MISTAKE · SKIPPING IDENTIFIABILITY AND GOING STRAIGHT TO ESTIMATION</text>
-
-          <!-- Flat columns -->
-          <rect x="28" y="264" width="236" height="74" fill="#ffffff" stroke="#17365d" stroke-width="1.2"/>
-          <text x="44" y="286" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" letter-spacing="1.1" fill="#17365d">FLAT COLUMNS</text>
-          <text x="44" y="308" font-family="DM Sans, sans-serif" font-size="13" fill="#242a29">All 8 inputs treated alike;</text>
-          <text x="44" y="325" font-family="DM Sans, sans-serif" font-size="13" fill="#656c68">no causal roles supplied</text>
-
-          <!-- Bypass line skipping the gate -->
-          <line x1="264" y1="301" x2="738" y2="301" stroke="#a83a10" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#arr-caution)"/>
-          <rect x="372" y="287" width="248" height="28" fill="#ffffff" stroke="#a83a10" stroke-width="1"/>
-          <text x="496" y="305" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" letter-spacing="0.8" fill="#a83a10">BYPASSES GATE · WRONG RECIPE</text>
-
-          <!-- Bigger estimator alone -->
-          <rect x="742" y="264" width="270" height="74" fill="#ffffff" stroke="#a83a10" stroke-width="1.2"/>
-          <text x="758" y="286" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" letter-spacing="1.1" fill="#a83a10">ESTIMATION ALONE</text>
-          <text x="758" y="307" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#a83a10">alerts 12 &#x2192; 2, inq 10 &#x2192; 1</text>
-          <text x="758" y="325" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#656c68">score 4.8% · true risk still 17.0%</text>
-        </svg>
-        <p class="td-fig-note">
-          Numbers from synthetic credit applicant 1739 under the ensemble, cutoff 10.0%, and effort budget 4.5. The bottom track uses the same ensemble and price table without a graph (<code>011</code>); the top track adds the four-tier graph (<code>111</code>).
-        </p>
-      </figure>
 
       <div class="section-lead" id="partial-knowledge">
         <h3>What can you do with part of a graph?</h3>
@@ -254,7 +163,7 @@
 
       <div class="td-card td-tiers" id="td-tiers">
         <div class="td-tiers-head">
-          <span class="td-tiers-kicker">Illustration B · How little graph you need (applicant 1739, synthetic cohort)</span>
+          <span class="td-tiers-kicker">Illustration A · How little graph you need (applicant 1739, synthetic cohort)</span>
           <div class="td-tablist" role="tablist" focusgroup="tablist nomemory" aria-label="Causal structure supplied">
             <button type="button" role="tab" id="tier-tab-0" aria-selected="true" tabindex="0" focusgroupstart><span class="n">01</span>No graph</button>
             <button type="button" role="tab" id="tier-tab-1" aria-selected="false" tabindex="-1"><span class="n">02</span>Sinks only</button>
@@ -507,7 +416,7 @@ graph &lt;- capre_dag_from_tiers(
       </div>
 
       <figure class="td-card td-schematic" id="td-pipeline-fig">
-        <figcaption>Illustration C · Six-stage execution pipeline (click a stage to inspect its API)</figcaption>
+        <figcaption>Illustration B · Six-stage execution pipeline (click a stage to inspect its API)</figcaption>
         <svg class="td-gate-svg td-pipe-svg" viewBox="0 0 1040 384" role="group" aria-labelledby="td-pipe-title" aria-describedby="td-pipe-desc">
           <title id="td-pipe-title">Six-stage CAPRE solver execution flow</title>
           <desc id="td-pipe-desc">Architectural flow diagram across six deterministic stages. Stage 01 resolves mode and builds empirical quantile or step grids. Stage 02 filters for observed outcome ancestors, drops non-ancestor recording sinks, and runs the adjustment-criterion confounding check. Stage 03 fits additive ridge or spline structural equations, abducts individual residuals, and computes local Interventional Causal Shapley priorities. Stage 04 propagates single-lever and multi-lever bundles via Act-and-Predict and prices directional convex effort with shared domain setup costs. Stage 05 enforces Super Learner disagreement-buffered validity and Mahalanobis Kish Effective Sample Size overlap before backward-pruning redundant levers. Stage 06 selects a diverse short list in two passes across effort domains and lever sets.</desc>
@@ -653,58 +562,13 @@ graph &lt;- capre_dag_from_tiers(
       <div class="td-ref-head">
         <div>
           <p class="eyebrow">Reference sheets &amp; FAQ</p>
-          <h2 id="ref-heading">Tables, vocabulary, and sources.</h2>
+          <h2 id="ref-heading">Vocabulary and sources.</h2>
         </div>
         <button type="button" class="td-expand-all" commandfor="reference" command="--toggle-all" aria-expanded="false">
           <span class="expand">Expand all</span>
           <span class="collapse">Collapse all</span>
         </button>
       </div>
-
-      <details class="source-disclosure" id="parts">
-        <summary>The four parts in one table</summary>
-        <div class="detail-body">
-          <div class="method-comparison tour-table" tabindex="0" role="region" aria-labelledby="parts-caption">
-            <table>
-              <caption id="parts-caption">Each part in plain form and as CAPRE builds it</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Part</th>
-                  <th scope="col">Plain search</th>
-                  <th scope="col">CAPRE</th>
-                  <th scope="col">You bring</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <th scope="row"><span class="n">01</span>Counterfactual state</th>
-                  <td>Any input, edited on its own.</td>
-                  <td>Levers only. Fitted equations carry the change to mediators. Inputs that do not cause the outcome are left out.</td>
-                  <td>A graph: <code>dag</code></td>
-                </tr>
-                <tr>
-                  <th scope="row"><span class="n">02</span>Validity</th>
-                  <td>Land across the decision line.</td>
-                  <td>Score plus a disagreement margin at or under the cutoff, with enough similar past cases.</td>
-                  <td>Several learners: <code>lambda_md</code>, <code>min_overlap_ess</code></td>
-                </tr>
-                <tr>
-                  <th scope="row"><span class="n">03</span>Proximity</th>
-                  <td>Scaled distance to the original.</td>
-                  <td>Priced effort: a price per direction, a curve for larger moves, shared setup costs, a budget.</td>
-                  <td>A price table: <code>price_table</code>, <code>budget</code></td>
-                </tr>
-                <tr>
-                  <th scope="row"><span class="n">04</span>Diversity</th>
-                  <td>The closest few, often near-copies.</td>
-                  <td>The cheapest passing plan from each combination of effort domains, followed by each lever set.</td>
-                  <td>The same table: each lever's <code>domain</code></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </details>
 
       <details class="source-disclosure" id="glossary">
         <summary>Acronyms and key vocabulary (14 terms)</summary>

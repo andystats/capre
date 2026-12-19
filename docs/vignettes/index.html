@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CAPRE Package Vignettes &amp; PDF Guides (R &amp; Python)</title>
-  <meta name="description" content="Typeset LaTeX PDF mini-manuscript vignettes and reference manuals for the capre R (CRAN) and Python (PyPI) packages on causal credit-underwriting recourse.">
+  <title>CAPRE package vignettes and manual (R and Python)</title>
+  <meta name="description" content="PDF guides and the reference manual for the capre R and Python packages, built by running the package code on synthetic credit data.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=IBM+Plex+Mono:wght@400;600&family=Libre+Caslon+Display&display=swap" rel="stylesheet">
@@ -14,72 +14,79 @@
   <header class="site-header">
     <div class="brand-stack">
       <a class="wordmark" href="../index.html">CAP<span class="trajectory-accent">RE</span></a>
-      <span class="edition">Package Vignettes &amp; Reference Manuals (0.4.0 PyPI / 0.5.0.dev0 · 0.3.0 CRAN / 0.4.0.9000 R)</span>
+      <span class="edition">Package vignettes and reference manual</span>
     </div>
     <a class="header-link" href="../index.html">← Back to interactive primer</a>
   </header>
 
   <main>
     <section class="reading section">
-      <p class="eyebrow">Documentation · R (CRAN) &amp; Python (PyPI)</p>
-      <h1>LaTeX-compiled package vignettes.</h1>
+      <p class="eyebrow">Documentation · R and Python</p>
+      <h1>Package vignettes and manual.</h1>
       <p>
-        Each guide below is compiled from live executed <code>capre</code> code (<code>0.4.0</code> on PyPI and <code>0.5.0.dev0</code> on <code>main</code>; <code>0.3.0</code> at CRAN and <code>0.4.0.9000</code> on <code>main</code> in R) into a self-contained PDF user guide covering structural causal graph gating, unit-level balance-sheet mediator propagation, effort-isometric coordinate warping, <code>SuperLearner</code> counterfactual support bounds, and cross-graph structural sensitivity on cash-flow credit underwriting.
+        The three guides are PDFs built by running <code>capre</code> code, so the output shown is what the code printed. The examples use the packages’ synthetic credit data. Some sections cover functions that are in the development versions only, such as the check across rival graphs.
       </p>
 
       <div class="method-comparison">
         <table>
-          <caption>Typeset PDF vignettes and reference documentation</caption>
+          <caption>PDF guides and the reference manual</caption>
           <thead>
             <tr>
               <th scope="col">Package</th>
               <th scope="col">Document</th>
-              <th scope="col">Topics covered</th>
+              <th scope="col">What it covers</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <th scope="row">Python (<code>PyPI</code>)</th>
+              <th scope="row">Python</th>
               <td><a href="./capre-python-guide.pdf">capre-python-guide.pdf ↗</a></td>
-              <td>Executed Python user guide: <code>DAGSpec</code>, <code>PriceTable</code>, four-mode silencing-the-alarm comparison, effort-isometric warping, <code>CapreSuperLearner</code>, Kish <code>ESS</code>, and cross-graph sensitivity acknowledgments.</td>
+              <td>User guide: the causal graph (<code>DAGSpec</code>), the price table (<code>PriceTable</code>), four search modes compared on silencing the alarm, the equal-effort map, the ensemble (<code>CapreSuperLearner</code>), similar past cases (<code>ESS</code>) and the check across rival graphs.</td>
             </tr>
             <tr>
-              <th scope="row">R (<code>CRAN</code>)</th>
+              <th scope="row">R</th>
               <td><a href="./capre-getting-started.pdf">capre-getting-started.pdf ↗</a></td>
-              <td><code>knitr</code> Sweave (<code>.Rnw</code>) vignette 1: cash-flow credit underwriting and loan-default recourse, Abduct-Act-Predict balance-sheet mediation, warped effort coordinates, and ICER / Net Benefit.</td>
+              <td>Getting started: recourse for a flagged loan, balances updated by abduct, act, predict, the equal-effort map, and ICER and net benefit.</td>
             </tr>
             <tr>
-              <th scope="row">R (<code>CRAN</code>)</th>
+              <th scope="row">R</th>
               <td><a href="./capre-superlearner-model-dependence.pdf">capre-superlearner-model-dependence.pdf ↗</a></td>
-              <td><code>knitr</code> Sweave (<code>.Rnw</code>) vignette 2: King &amp; Zeng model dependence, 5-fold <code>capre_superlearner</code> stacking, cubic-spline credit SCMs, overlap <code>ESS</code>, and <code>capre_graph_sensitivity</code> across competing domain DAGs.</td>
+              <td>Model dependence (King &amp; Zeng): the five-fold <code>capre_superlearner</code> ensemble, spline structural equations, similar past cases (<code>ESS</code>) and <code>capre_graph_sensitivity</code> across rival DAGs.</td>
             </tr>
             <tr>
-              <th scope="row">R (<code>CRAN</code>)</th>
+              <th scope="row">R</th>
               <td><a href="./capre-manual.pdf">capre-manual.pdf ↗</a></td>
-              <td>LaTeX-compiled <code>Rd2pdf</code> API reference manual covering all exported R functions and arguments, including <code>capre_credit_demo_data</code>, <code>capre_plot_dag</code>, and <code>capre_graph_sensitivity</code>.</td>
+              <td>Reference manual: every exported R function and its arguments.</td>
             </tr>
           </tbody>
         </table>
       </div>
 
-      <h3>Quick install from archive or repository</h3>
-      <pre class="code-block" tabindex="0" role="region" aria-label="Install capre in Python and R"><code># Python (>= 3.10; 0.4.0 on PyPI)
+      <h3>Install</h3>
+      <pre class="code-block" tabindex="0" role="region" aria-label="Install capre in Python and R"><code># Python (3.10 or newer): 0.4.0 from PyPI
 pip install capre
 
-# R (>= 4.1; 0.3.0 at CRAN, 0.3.0.9000 on main)
+# R: development version from GitHub
+install.packages("remotes")
+remotes::install_github("andystats/capre", subdir = "r")
+
+# R: from CRAN, once 0.3.0 is accepted
 install.packages("capre")</code></pre>
+      <p>
+        The development versions on GitHub are Python <code>0.5.0.dev0</code> and R <code>0.4.0.9000</code>.
+      </p>
 
       <p class="method-link">
-        <a href="https://github.com/andystats/capre">GitHub repository (andystats/capre) ↗</a>
-        <a href="../classroom/index.html">CAPRE for the classroom ↗</a>
-        <a href="../tour/index.html">R package tour ↗</a>
-        <a href="../tour/python/index.html">Python package tour ↗</a>
+        <a href="../tour/index.html">R package tour →</a>
+        <a href="../tour/python/index.html">Python package tour →</a>
+        <a href="../classroom/index.html">CAPRE for the classroom →</a>
+        <a href="https://github.com/andystats/capre">GitHub repository ↗</a>
       </p>
     </section>
   </main>
 
   <footer class="site-footer reading-wide">
-    <p>CAPRE documentation (0.4.0 on PyPI / 0.5.0.dev0 on main · 0.3.0 at CRAN / 0.4.0.9000 R on main). Companion to the interactive primer and classroom workshop kit.</p>
+    <p>CAPRE documentation. Companion to the interactive primer and classroom kit. Synthetic examples throughout.</p>
     <p><a href="https://github.com/andystats/capre/blob/main/python/LICENSE">MIT license</a>.</p>
   </footer>
 </body>

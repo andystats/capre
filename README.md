@@ -1,6 +1,6 @@
 # CAPRE (`capre`): Causal Price-Elastic Recourse
 
-**CAPRE** (*Causal Price-Elastic Recourse*): Structural Graph Gating, Effort-Isometric Surface Warping, `SuperLearner` Model-Dependence Bounds, and Microeconomic Disutility for Counterfactual Recourse.
+**CAPRE** (*Causal Price-Elastic Recourse*) helps people find *recourse*: what a person can do to change a decision that went against them. When a model flags a case, CAPRE uses what you know about causes and costs to search for plans the person can keep up and that act on causes of the outcome.
 
 This repository houses the formal mathematical arguments (with Lean 4 mechanization in `CapreFormal.lean`), Python (`PyPI`) and R (`CRAN`) `capre` packages with vignettes, a matched R and Python credit-default generator (`capre_credit_demo_data()` / `make_credit_default_demo()`), a two-pathway synthetic ICU pressure-injury benchmark, an in-memory `Credence` + MIMIC-IV v3.1 semi-synthetic 48-hour Acute Kidney Injury (AKI) benchmark with seeded causal and difficulty truths, an empirical MIMIC-IV v3.1 + Causal Navigator HAPrI evaluation, and an interactive visual primer (`docs/index.html`).
 

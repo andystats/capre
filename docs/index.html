@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Is the borrower safer? Maya's path through CAPRE</title>
+  <title>What can the borrower do, and would it help? Maya's path through CAPRE</title>
   <meta name="description" content="Help Maya, a credit counselor, test what could change a shop owner's default risk. Explore a synthetic loan file, try the interactive lab and run CAPRE in R or Python.">
-  <meta property="og:title" content="Is the borrower safer? Maya's path through CAPRE">
-  <meta property="og:description" content="A fictional credit counselor and a shop owner test whether a lower default risk score means a safer loan. Explore the synthetic case with CAPRE.">
+  <meta property="og:title" content="What can the borrower do, and would it help? Maya's path through CAPRE">
+  <meta property="og:description" content="A lender flags a small-business loan. A fictional credit counselor and a shop owner test what the borrower can do and whether it would help. Explore the synthetic case with CAPRE.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://andystats.github.io/capre/">
   <meta property="og:image" content="https://andystats.github.io/capre/assets/capre-intro-card.jpg">
@@ -35,10 +35,10 @@
     <!-- EDITABLE TEXT: PROLOGUE -->
     <section class="hero reading-wide" id="story" aria-labelledby="title">
       <div class="hero-copy">
-        <h1 id="title">The risk score dropped.<br><em>Is the borrower safer?</em></h1>
+        <h1 id="title">The loan was flagged.<br><em>What can the borrower do, and would it&nbsp;help?</em></h1>
         <div class="hero-opening">
           <p class="dek">
-            CAPRE helps people find <em>recourse</em>. When a lender flags a loan application, what can the borrower realistically change? CAPRE uses <a href="#byok">what you know</a> about causes and costs to search for plans that could bring the default risk score below the lender’s cutoff.
+            CAPRE helps people find <em>recourse</em>: what a person can do to change a decision that went against them. An explanation tool can suggest edits that lower the default risk score and leave the risk where it was. CAPRE uses <a href="#byok">what you know</a> about causes and costs to search for plans the borrower can keep up and that act on causes of default.
           </p>
           <p>
             You’re the lender’s analyst. Work through <a href="#why-causal">a synthetic loan file</a> with a print shop owner and Maya, a credit counselor. Try the <a href="#explore">interactive lab</a> or run the open-source R and Python packages with the <a href="#class-kit">classroom kit</a>.
@@ -49,7 +49,8 @@
 
     <!-- INTRO ANIMATION: two risk surfaces for File 04. Styles in ./intro.css, script in ./intro.js.
          Percentages are File 04's values in ./data/worked_cohort.json (F4). -->
-    <section class="intro reading-wide" aria-label="Intro animation">
+    <section class="intro reading-wide" aria-labelledby="intro-title">
+      <p class="eyebrow" id="intro-title">The risk score dropped. Is the borrower&nbsp;safer?</p>
       <div class="intro-stage" id="intro-stage" data-skin="light">
         <canvas role="img" aria-label="Animated wireframe of two risk surfaces for one loan application, File 04: the model's score and true default risk. Cutting overdraft alerts and inquiries slides the eight-input score from 27 percent to 15 percent, under the 17 percent cutoff, while true default risk holds at 21 percent and a gap opens between the two. Without the counts the score starts at 31 percent. Paying down the card lowers it to 13 percent and true default risk to 10 percent."></canvas>
         <div class="intro-hud" aria-hidden="true">
@@ -182,43 +183,11 @@
           <summary>Compare six flagged applications <span>Compare File 04 with the other cases</span></summary>
           <div class="detail-body">
             <p>
+              The buttons run the File 04 searches on six files. <strong>Cost-only</strong> uses prices alone. <strong>Mediators fixed</strong> rules out the counts and holds card use and reserves fixed. <strong>CAPRE</strong> updates those balances too. <strong>Plain search</strong> uses no graph and no prices.
+            </p>
+            <p>
               Choose <strong>Cost-only</strong> and find the shop in <strong>File 04</strong>. Predict which edits will change default risk. Turn on <strong>Reveal simulated truth</strong> and compare those results with <strong>CAPRE</strong>. The priced searches use a monthly budget of 5.0 effort units.
             </p>
-
-            <div class="method-comparison" tabindex="0" role="region" aria-label="Search rules">
-              <table>
-                <caption>Summary of the four counterfactual search rules</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Rule</th>
-                    <th scope="col">What it searches</th>
-                    <th scope="col">Failure mode</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <th scope="row">Plain search</th>
-                    <td>Smallest standardized changes across all model inputs (no graph, no prices).</td>
-                    <td>Rewrites revolving utilization or liquid reserve directly without funding the underlying cash flow.</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Cost-only</th>
-                    <td>Lowest-effort feature changes on the full observational model without a causal diagram.</td>
-                    <td>Silences the alarm: picks inexpensive edits such as muting overdraft alerts or freezing inquiries.</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Mediators fixed</th>
-                    <td>Modifiable upstream levers while holding utilization and liquid reserve fixed at baseline.</td>
-                    <td>Can miss a plan whose benefit comes from a lower balance or a larger reserve.</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">CAPRE</th>
-                    <td>Modifiable upstream levers propagated through mediator equations on an ancestor-only model.</td>
-                    <td>Unmeasured cash-flow confounding or misspecified mediator equations can still bias projections.</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
 
             <div class="counterfactual-controls">
               <div class="mode-buttons" role="group" aria-label="Explanation rule">
@@ -418,85 +387,9 @@
           </div>
         </details>
 
-        <details id="mediation-math">
-          <summary>Equations: tracing balance-sheet mediators and assigning causal credit</summary>
-          <div class="detail-body">
-            <p>
-              A causal graph specifies how to update the balances after an action. A separate question is how to attribute a model prediction to the inputs. The two equations below describe these different tasks.
-            </p>
-
-            <figure class="equation-card">
-              <div class="math-scroll" tabindex="0" role="region" aria-label="Unit-level mediator propagation equations">
-                <math display="block">
-                  <mrow>
-                    <msub><mover accent="true"><mi>u</mi><mo stretchy="false">^</mo></mover><mi>M</mi></msub>
-                    <mo>=</mo>
-                    <msub><mi>x</mi><mi>M</mi></msub>
-                    <mo>&minus;</mo>
-                    <msub><mover accent="true"><mi>g</mi><mo stretchy="false">^</mo></mover><mi>M</mi></msub>
-                    <mo form="prefix" stretchy="false">(</mo>
-                    <msub><mi>x</mi><mrow><mtext>Pa</mtext><mo form="prefix" stretchy="false">(</mo><mi>M</mi><mo form="postfix" stretchy="false">)</mo></mrow></msub>
-                    <mo form="postfix" stretchy="false">)</mo>
-                  </mrow>
-                </math>
-                <math display="block">
-                  <mrow>
-                    <msubsup><mi>x</mi><mi>M</mi><mo>&prime;</mo></msubsup>
-                    <mo>=</mo>
-                    <msub><mover accent="true"><mi>g</mi><mo stretchy="false">^</mo></mover><mi>M</mi></msub>
-                    <mo form="prefix" stretchy="false">(</mo>
-                    <msubsup><mi>x</mi><mrow><mtext>Pa</mtext><mo form="prefix" stretchy="false">(</mo><mi>M</mi><mo form="postfix" stretchy="false">)</mo></mrow><mo>&prime;</mo></msubsup>
-                    <mo form="postfix" stretchy="false">)</mo>
-                    <mo>+</mo>
-                    <msub><mover accent="true"><mi>u</mi><mo stretchy="false">^</mo></mover><mi>M</mi></msub>
-                  </mrow>
-                </math>
-              </div>
-              <figcaption class="equation-caption">
-                <strong>Applicant-level mediator propagation (abduct, act, predict):</strong> Here <math><mi>M</mi></math> denotes an intermediate balance-sheet state (revolving utilization or liquid reserve months), <math><msub><mi>x</mi><mi>M</mi></msub></math> is its observed baseline value in File 04, and <math><msub><mi>x</mi><mrow><mtext>Pa</mtext><mo stretchy="false">(</mo><mi>M</mi><mo stretchy="false">)</mo></mrow></msub></math> collects its direct upstream parents <math><mtext>Pa</mtext><mo stretchy="false">(</mo><mi>M</mi><mo stretchy="false">)</mo></math> on the causal graph (principal paydown, reserve transfer and extra work hours). Using a ridge or cubic-spline regression <math><msub><mover accent="true"><mi>g</mi><mo stretchy="false">^</mo></mover><mi>M</mi></msub></math> fitted on training files under an additive-error assumption, CAPRE recovers the applicant's baseline residual <math><msub><mover accent="true"><mi>u</mi><mo stretchy="false">^</mo></mover><mi>M</mi></msub></math> and holds it fixed while updating the candidate mediator value <math><msubsup><mi>x</mi><mi>M</mi><mo>&prime;</mo></msubsup></math> in topological order whenever candidate parent values <math><msubsup><mi>x</mi><mrow><mtext>Pa</mtext><mo stretchy="false">(</mo><mi>M</mi><mo stretchy="false">)</mo></mrow><mo>&prime;</mo></msubsup></math> change.
-              </figcaption>
-            </figure>
-
-            <figure class="equation-card">
-              <div class="math-scroll" tabindex="0" role="region" aria-label="Interventional Causal Shapley value function">
-                <math display="block">
-                  <mrow>
-                    <msub><mi>v</mi><mrow><mi>x</mi><mo>,</mo><mi>G</mi></mrow></msub>
-                    <mo form="prefix" stretchy="false">(</mo><mi>S</mi><mo form="postfix" stretchy="false">)</mo>
-                    <mo>=</mo>
-                    <msub><mi>&Eopf;</mi><mi>U</mi></msub>
-                    <mrow>
-                      <mo fence="true" form="prefix">[</mo>
-                      <msub><mover accent="true"><mi>f</mi><mo stretchy="false">^</mo></mover><mtext>Anc</mtext></msub>
-                      <mrow>
-                        <mo fence="true" form="prefix">(</mo>
-                        <msub>
-                          <mrow>
-                            <msub><mover accent="true"><mi>&Mscr;</mi><mo stretchy="false">^</mo></mover><mi>G</mi></msub>
-                            <mo form="prefix" stretchy="false">(</mo>
-                            <mtext>do</mtext><mo form="prefix" stretchy="false">(</mo><msub><mi>X</mi><mi>S</mi></msub><mo>=</mo><msub><mi>x</mi><mi>S</mi></msub><mo form="postfix" stretchy="false">)</mo>
-                            <mo>;</mo><mspace width="3pt"/><mi>U</mi>
-                            <mo form="postfix" stretchy="false">)</mo>
-                          </mrow>
-                          <mtext>Anc</mtext>
-                        </msub>
-                        <mo fence="true" form="postfix">)</mo>
-                      </mrow>
-                      <mo fence="true" form="postfix">]</mo>
-                    </mrow>
-                  </mrow>
-                </math>
-              </div>
-              <figcaption class="equation-caption">
-                <strong>Value function for Causal Shapley attribution (Heskes et al., 2020):</strong> For credit file <math><mi>x</mi></math> and causal graph <math><mi>G</mi></math>, <math><msub><mi>v</mi><mrow><mi>x</mi><mo>,</mo><mi>G</mi></mrow></msub><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></math> is the average predicted risk when feature subset <math><mi>S</mi></math> is set by intervention <math><mtext>do</mtext><mo stretchy="false">(</mo><msub><mi>X</mi><mi>S</mi></msub><mo>=</mo><msub><mi>x</mi><mi>S</mi></msub><mo stretchy="false">)</mo></math> (<math><msub><mi>X</mi><mi>S</mi></msub></math> names the random variables and <math><msub><mi>x</mi><mi>S</mi></msub></math> their observed values in <math><mi>x</mi></math>) and downstream variables respond through the fitted structural causal model <math><msub><mover accent="true"><mi>&Mscr;</mi><mo stretchy="false">^</mo></mover><mi>G</mi></msub><mo stretchy="false">(</mo><mo>&middot;</mo><mo>;</mo><mi>U</mi><mo stretchy="false">)</mo></math>, with <math><msub><mi>&Eopf;</mi><mi>U</mi></msub></math> averaging over cohort background residuals <math><mi>U</mi></math>. Here <math><mtext>Anc</mtext></math> denotes the set of <em>causal ancestors</em> of loan default on <math><mi>G</mi></math> (all features with a directed causal path to default, excluding inquiry and alert counts), <math><msub><mover accent="true"><mi>f</mi><mo stretchy="false">^</mo></mover><mtext>Anc</mtext></msub></math> is the risk model refitted on <math><mtext>Anc</mtext></math> alone, and the outer subscript <math><mtext>Anc</mtext></math> extracts the resulting ancestor vector. Each feature's Causal Shapley score averages its marginal contribution to <math><msub><mi>v</mi><mrow><mi>x</mi><mo>,</mo><mi>G</mi></mrow></msub><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></math> across all subsets <math><mi>S</mi></math>; non-ancestors such as hard inquiries and overdraft alerts never alter <math><mtext>Anc</mtext></math>, so their attribution is identically zero.
-              </figcaption>
-            </figure>
-
-            <p>
-              When no set of measured columns can separate a cause's effect from unmeasured cash-flow fragility, CAPRE records it in <code>confounded_ancestors</code> so counselors read the projected risk drop as a structured sensitivity estimate.
-            </p>
-          </div>
-        </details>
+        <p class="method-link">
+          <a href="./tour/python/03-structural-equations-and-propagation.html#intervene">See the equations that update the balances (Python tour) →</a>
+        </p>
       </div>
     </section>
 
@@ -586,95 +479,9 @@
       </figure>
 
       <div class="section-lead">
-        <details id="warp-math">
-          <summary>Equations: borrower disutility and the equal-effort warp</summary>
-          <div class="detail-body">
-            <p>
-              To price monthly repayment adjustments without letting alarm-silencing edits compete, CAPRE restricts search to modifiable causal ancestors (assigning infinite cost to non-ancestors and calendar-locked traits) and evaluates effort across household action domains:
-            </p>
-
-            <figure class="equation-card">
-              <div class="math-scroll" tabindex="0" role="region" aria-label="Borrower disutility function">
-                <math display="block">
-                  <mrow>
-                    <mi>C</mi>
-                    <mo form="prefix" stretchy="false">(</mo>
-                    <mi>x</mi><mo>&rarr;</mo><msubsup><mi>x</mi><mi>S</mi><mo>&prime;</mo></msubsup>
-                    <mo form="postfix" stretchy="false">)</mo>
-                    <mo>=</mo>
-                    <munder>
-                      <mo movablelimits="false">&sum;</mo>
-                      <mrow><mi>d</mi><mo>:</mo><mspace width="2pt"/><mi>S</mi><mo>&cap;</mo><msub><mi>I</mi><mi>d</mi></msub><mo>&ne;</mo><mi>&empty;</mi></mrow>
-                    </munder>
-                    <msub><mi>&kappa;</mi><mi>d</mi></msub>
-                    <mo>+</mo>
-                    <munder>
-                      <mo movablelimits="false">&sum;</mo>
-                      <mrow><mi>j</mi><mo>&in;</mo><mi>S</mi></mrow>
-                    </munder>
-                    <msubsup><mi>c</mi><mi>j</mi><mrow><mo lspace="0" rspace="0">&plusmn;</mo></mrow></msubsup>
-                    <msup>
-                      <mrow>
-                        <mo fence="true" form="prefix">(</mo>
-                        <mfrac>
-                          <mrow><mo fence="true" form="prefix">|</mo><msubsup><mi>x</mi><mi>j</mi><mo>&prime;</mo></msubsup><mo>&minus;</mo><msub><mi>x</mi><mi>j</mi></msub><mo fence="true" form="postfix">|</mo></mrow>
-                          <msub><mi>&sigma;</mi><mi>j</mi></msub>
-                        </mfrac>
-                        <mo fence="true" form="postfix">)</mo>
-                      </mrow>
-                      <msub><mi>&gamma;</mi><mi>j</mi></msub>
-                    </msup>
-                  </mrow>
-                </math>
-              </div>
-              <figcaption class="equation-caption">
-                <strong>Borrower disutility function:</strong> Total monthly effort <math><mi>C</mi><mo stretchy="false">(</mo><mi>x</mi><mo>&rarr;</mo><msubsup><mi>x</mi><mi>S</mi><mo>&prime;</mo></msubsup><mo stretchy="false">)</mo></math> prices moving actionable ancestor subset <math><mi>S</mi></math> from observed file <math><mi>x</mi></math> to candidate profile <math><msubsup><mi>x</mi><mi>S</mi><mo>&prime;</mo></msubsup></math> (any edit outside actionable causal ancestors carries infinite cost). Each household action domain <math><mi>d</mi></math> with feature index set <math><msub><mi>I</mi><mi>d</mi></msub></math> charges a one-time setup cost <math><msub><mi>&kappa;</mi><mi>d</mi></msub><mo>&ge;</mo><mn>0</mn></math> when <math><mi>S</mi><mo>&cap;</mo><msub><mi>I</mi><mi>d</mi></msub><mo>&ne;</mo><mi>&empty;</mi></math> (for example, restructuring monthly autopay and reserve transfers once; standalone levers such as overtime hours add their own setup charge <math><msub><mi>&kappa;</mi><mi>j</mi></msub></math>). Each modified feature <math><mi>j</mi><mo>&in;</mo><mi>S</mi></math> adds directional slope <math><msubsup><mi>c</mi><mi>j</mi><mrow><mo lspace="0" rspace="0">+</mo></mrow></msubsup></math> when <math><msubsup><mi>x</mi><mi>j</mi><mo>&prime;</mo></msubsup><mo>&gt;</mo><msub><mi>x</mi><mi>j</mi></msub></math> or <math><msubsup><mi>c</mi><mi>j</mi><mrow><mo lspace="0" rspace="0">&minus;</mo></mrow></msubsup></math> when <math><msubsup><mi>x</mi><mi>j</mi><mo>&prime;</mo></msubsup><mo>&lt;</mo><msub><mi>x</mi><mi>j</mi></msub></math>, scaled by training standard deviation <math><msub><mi>&sigma;</mi><mi>j</mi></msub></math> and elasticity exponent <math><msub><mi>&gamma;</mi><mi>j</mi></msub><mo>&ge;</mo><mn>1</mn></math>.
-              </figcaption>
-            </figure>
-
-            <figure class="equation-card">
-              <div class="math-scroll" tabindex="0" role="region" aria-label="Effort-equalizing coordinate transformation">
-                <math display="block">
-                  <mrow>
-                    <msub><mi>z</mi><mi>j</mi></msub>
-                    <mo>=</mo>
-                    <mtext>sign</mtext><mo form="prefix" stretchy="false">(</mo><msubsup><mi>x</mi><mi>j</mi><mo>&prime;</mo></msubsup><mo>&minus;</mo><msub><mi>x</mi><mi>j</mi></msub><mo form="postfix" stretchy="false">)</mo>
-                    <msqrt>
-                      <mrow>
-                        <msubsup><mi>c</mi><mi>j</mi><mrow><mo lspace="0" rspace="0">&plusmn;</mo></mrow></msubsup>
-                        <msup>
-                          <mrow>
-                            <mo fence="true" form="prefix">(</mo>
-                            <mfrac>
-                              <mrow><mo fence="true" form="prefix">|</mo><msubsup><mi>x</mi><mi>j</mi><mo>&prime;</mo></msubsup><mo>&minus;</mo><msub><mi>x</mi><mi>j</mi></msub><mo fence="true" form="postfix">|</mo></mrow>
-                              <msub><mi>&sigma;</mi><mi>j</mi></msub>
-                            </mfrac>
-                            <mo fence="true" form="postfix">)</mo>
-                          </mrow>
-                          <msub><mi>&gamma;</mi><mi>j</mi></msub>
-                        </msup>
-                      </mrow>
-                    </msqrt>
-                  </mrow>
-                </math>
-                <math display="block">
-                  <mrow>
-                    <msub><mi>&kappa;</mi><mi>d</mi></msub>
-                    <mo>+</mo>
-                    <msubsup><mrow><mo fence="true" form="prefix">&Vert;</mo><mi>z</mi><mo fence="true" form="postfix">&Vert;</mo></mrow><mn>2</mn><mn>2</mn></msubsup>
-                    <mo>=</mo>
-                    <mi>C</mi><mo form="prefix" stretchy="false">(</mo><mi>x</mi><mo>&rarr;</mo><msubsup><mi>x</mi><mi>S</mi><mo>&prime;</mo></msubsup><mo form="postfix" stretchy="false">)</mo>
-                    <mo>&le;</mo>
-                    <mi>B</mi>
-                  </mrow>
-                </math>
-              </div>
-              <figcaption class="equation-caption">
-                <strong>Equal-effort coordinate warp:</strong> Within a single active budget domain <math><mi>d</mi></math>, mapping each shift <math><msubsup><mi>x</mi><mi>j</mi><mo>&prime;</mo></msubsup><mo>&minus;</mo><msub><mi>x</mi><mi>j</mi></msub></math> to rescaled coordinate <math><msub><mi>z</mi><mi>j</mi></msub></math> (where <math><mtext>sign</mtext><mo stretchy="false">(</mo><mo>&middot;</mo><mo stretchy="false">)</mo></math> is <math><mo>+</mo><mn>1</mn></math> for increases, <math><mo>&minus;</mo><mn>1</mn></math> for decreases and <math><mn>0</mn></math> for no change) makes squared Euclidean radius <math><msubsup><mrow><mo fence="true" form="prefix">&Vert;</mo><mi>z</mi><mo fence="true" form="postfix">&Vert;</mo></mrow><mn>2</mn><mn>2</mn></msubsup><mo>=</mo><munder><mo>&sum;</mo><mrow><mi>j</mi><mo>&in;</mo><mi>S</mi></mrow></munder><msubsup><mi>z</mi><mi>j</mi><mn>2</mn></msubsup></math> equal variable borrower effort. Under monthly budget <math><mi>B</mi><mo>&ge;</mo><msub><mi>&kappa;</mi><mi>d</mi></msub></math>, every feasible plan lies inside an equal-effort circle of radius <math><msqrt><mrow><mi>B</mi><mo>&minus;</mo><msub><mi>&kappa;</mi><mi>d</mi></msub></mrow></msqrt></math>, so radial distance measures effort and angular separation spreads diverse options across distinct repayment mixes.
-              </figcaption>
-            </figure>
-          </div>
-        </details>
+        <p class="method-link">
+          <a href="./tour/python/02-pricing-the-levers.html#formula">See how a plan is priced and how effort becomes distance (Python tour) →</a>
+        </p>
       </div>
     </section>
 
@@ -697,7 +504,7 @@
       <details>
         <summary>How often did a lower score mean lower risk?</summary>
         <div class="detail-body">
-          <p>We picked the six examples because their simulated risk crossed the cutoff. In the full set of flagged files, fewer than half the borrowers whose true risk started above the cutoff ended up below it. The score cannot see all the strain on a business. <a href="#selection-note">Compare the six files and the full results →</a></p>
+          <p>In the full set of flagged files, fewer than half the borrowers whose true risk started above the cutoff ended up below it. <a href="#selection-note">Compare the six files and the full results →</a></p>
           <p>In this 2,000-applicant synthetic sample (9.0% sample default rate, 10% in the generating model), the two models ranked held-out cases about equally well (AUC 0.9322 for the six causes versus 0.9326 for all eight inputs). That comparison alone cannot tell you which action helps. <a href="./tour/python/05-searching-for-recourse.html#modes">Run the File 04 searches in Python →</a></p>
         </div>
       </details>
@@ -721,133 +528,18 @@
         <a href="./classroom/instructor/educator-guide.pdf">Educator guide (PDF) ↗</a>
         <a href="./classroom/concept-sheet.pdf">Student concept sheet (PDF) ↗</a>
         <a href="./classroom/slides.pdf">Teaching slides (PDF) ↗</a>
-        <a href="./vignettes/index.html">R &amp; Python LaTeX package vignettes (PDF) ↗</a>
-        <a href="./tour/index.html">R package tour →</a>
-        <a href="./tour/python/index.html">Python package tour →</a>
-        <a href="./teardown.html">The four parts taken apart ↗</a>
-        <a href="./graph-sensitivity.html">Compare rival DAGs →</a>
       </p>
 
-      <details id="package-code-preview">
-        <summary>Preview the R, Python and Lean 4 package interfaces</summary>
-        <div class="detail-body">
-          <div class="code-tablist" role="tablist" focusgroup="tablist nomemory" aria-label="Implementation language">
-            <button type="button" role="tab" id="tab-r" aria-selected="true" focusgroupstart>R package</button>
-            <button type="button" role="tab" id="tab-py" aria-selected="false">Python package</button>
-            <button type="button" role="tab" id="tab-lean" aria-selected="false">Lean 4 proofs</button>
-          </div>
-
-          <div class="code-panels-grid">
-            <div role="tabpanel" id="panel-r" aria-labelledby="tab-r" tabindex="0">
-              <div class="tabpanel-inner">
-<pre class="code-block" tabindex="0" role="region" aria-label="R package example"><code>library(capre)
-
-demo &lt;- capre_credit_demo_data(n = 2000, seed = 42)
-# Partial knowledge works too: capre_dag_from_tiers("loan_default", sinks = c("hard_inquiries_12m", ...), ...)
-sl_anc &lt;- capre_superlearner(demo$df, demo$ancestor_columns, demo$outcome, cv_folds = 5)
-scm &lt;- capre_fit_scm(demo$dag, demo$df, outcome = demo$outcome, method = "spline")
-
-tau &lt;- sl_anc$oof_youden_threshold
-risks &lt;- capre_predict_superlearner(sl_anc, demo$df)$mean_risk
-applicant &lt;- demo$df[which(risks &gt; tau + 0.08)[1], ]
-
-res &lt;- capre_explain(
-  query_row = applicant, predict_fn = sl_anc, causal_predict_fn = sl_anc,
-  train_df = demo$df, feature_columns = demo$feature_columns,
-  outcome = demo$outcome, price_table = demo$price_table,
-  dag = demo$dag, scm = scm, threshold = tau, budget = 5.0,
-  mode = "causal_priced", lambda_md = 0.5, min_overlap_ess = 15
-)
-cat(capre_to_json(res))</code></pre>
-              </div>
-            </div>
-
-            <div role="tabpanel" id="panel-py" aria-labelledby="tab-py" hidden="until-found">
-              <div class="tabpanel-inner">
-<pre class="code-block" tabindex="0" role="region" aria-label="Python package example"><code>from capre import (
-    CapreExplainer,
-    CapreSuperLearner,
-    LinearStructuralModel,
-    make_credit_default_demo,
-)
-
-demo = make_credit_default_demo(n=2000, seed=42)
-# Partial knowledge works too: DAGSpec.from_tiers("loan_default", sinks=["hard_inquiries_12m", ...], ...)
-sl_anc = CapreSuperLearner(
-    feature_columns=demo.ancestor_columns,
-    monotonic_cst={"auto_paydown_usd": -1, "savings_transfer_usd": -1, "extra_work_hours": -1},
-    seed=42,
-).fit(demo.df, demo.df[demo.outcome])
-
-scm = LinearStructuralModel(demo.dag, outcome=demo.outcome, method="spline").fit(demo.df)
-explainer = CapreExplainer.from_superlearner(
-    causal_superlearner=sl_anc, train_df=demo.df,
-    feature_columns=demo.feature_columns, outcome=demo.outcome,
-    price_table=demo.price_table, dag=demo.dag, scm=scm,
-)
-
-tau = sl_anc.oof_youden_threshold()
-applicant = demo.df.loc[sl_anc.predict_risk(demo.df) &gt; tau + 0.08].iloc[0]
-res = explainer.explain(applicant, threshold=tau, budget=5.0, lambda_md=0.5, min_overlap_ess=15.0)
-print(res.to_json())</code></pre>
-              </div>
-            </div>
-
-            <div role="tabpanel" id="panel-lean" aria-labelledby="tab-lean" hidden="until-found">
-              <div class="tabpanel-inner">
-<pre class="code-block" tabindex="0" role="region" aria-label="Lean 4 formal proof snippet"><code>-- theory/lean4/CapreFormal.lean (verified on leanprover/lean4:v4.36.0)
-def dirPowerCost (slope delta gamma : Nat) : Nat := slope * (delta ^ gamma)
-
-theorem elasticBall_iff_cost
-    (kappa budget : Nat) (hKap : kappa &lt;= budget)
-    (terms : List (Nat × Nat × Nat)) (zSqs : List Nat)
-    (hMatch : zSqs = terms.map (fun t =&gt; dirPowerCost t.1 t.2.1 t.2.2)) :
-    kappa + domainPowerVarCost terms &lt;= budget &lt;-&gt; sumWarpedSq zSqs &lt;= budget - kappa := by
-  subst hMatch
-  have hEq : sumWarpedSq (terms.map (fun t =&gt; dirPowerCost t.1 t.2.1 t.2.2))
-             = domainPowerVarCost terms := by
-    induction terms with
-    | nil =&gt; rfl
-    | cons hd tl ih =&gt; simp [domainPowerVarCost, sumWarpedSq, ih]
-  rw [hEq]; omega</code></pre>
-              </div>
-            </div>
-          </div>
-        </div>
-      </details>
+      <h3>Go further</h3>
+      <p class="method-link">
+        <a href="./tour/index.html">R package tour →</a>
+        <a href="./tour/python/index.html">Python package tour →</a>
+        <a href="./vignettes/index.html">R &amp; Python LaTeX package vignettes (PDF) ↗</a>
+        <a href="./teardown.html">The four parts taken apart ↗</a>
+        <a href="./graph-sensitivity.html">Compare rival DAGs →</a>
+        <a href="https://github.com/andystats/capre#roadmap">Code and roadmap on GitHub ↗</a>
+      </p>
     </section>
-
-    <!-- Collapsible Roadmap -->
-    <details class="reading source-disclosure" id="roadmap">
-      <summary>Scope today and planned extensions</summary>
-      <div class="detail-body">
-        <p>
-          The R and <a href="https://pypi.org/project/capre/">Python</a> packages consider one decision at a time. You can supply a partial or full causal graph, prices for changing each input and equations for updating the balances.
-        </p>
-        <ul class="source-list">
-          <li>
-            <strong>Package tours and examples</strong>
-            <span>The <a href="./tour/index.html">R</a> and <a href="./tour/python/index.html">Python</a> tours use the same credit data model. The R tour also covers graph plotting with <code>plot(d$dag, ...)</code> and <code>capre_to_dagitty()</code> for <code>ggdag</code>. Both packages include a separate ICU example.</span>
-          </li>
-          <li>
-            <strong>Cross-graph structural sensitivity (v0.5 track · on <code>main</code>)</strong>
-            <span>In development (<code>0.5.0.dev0</code> in Python, <code>0.4.0.9000</code> in R). <a href="./graph-sensitivity.html">Try <code>capre_graph_sensitivity()</code></a> to see which plans pass under rival DAGs. During a search, supply <code>rival_dags</code> and set <code>require_all_graphs</code> to keep only plans that pass under every graph.</span>
-          </li>
-          <li>
-            <strong>Longitudinal multi-decision recourse (v0.5+)</strong>
-            <span>Extending single-period effort budgets across sequential decisions under treatment-confounder feedback, connecting recourse search directly with longitudinal modified treatment policies (<code>lmtp</code> and <code>ltmle</code>).</span>
-          </li>
-          <li>
-            <strong>Empirical intervention-effort calibration and mixed exposures (v0.5+)</strong>
-            <span>Estimating setup charges, directional slopes and convexity exponents from program records, Discrete Choice Experiments and time-motion logs, alongside categorical exposure regimes and doubly robust counterfactual intervals.</span>
-          </li>
-          <li>
-            <a href="https://github.com/andystats/capre#roadmap">Follow development milestones on GitHub →</a>
-            <span>Release tracking, open issues and development installation instructions.</span>
-          </li>
-        </ul>
-      </div>
-    </details>
 
     <!-- Collapsible Sources -->
     <details class="reading source-disclosure">
@@ -863,20 +555,8 @@ theorem elasticBall_iff_cost
             <span>FAccT 2021. Why associative credit and lending perturbations fail without structural causal equations.</span>
           </li>
           <li>
-            <a href="https://proceedings.neurips.cc/paper/2020/hash/32e54441e6382a7fbacbbbaf3c450059-Abstract.html">Heskes, Sijben, Bucur &amp; Claassen · Causal Shapley Values: Exploiting Causal Knowledge to Explain Individual Predictions</a>
-            <span>NeurIPS 2020. Interventional feature attribution respecting directed causal ancestry.</span>
-          </li>
-          <li>
-            <a href="https://doi.org/10.1136/bmj.k1479">Agniel, Kohane &amp; Weber · Biases in electronic health record data due to processes within the healthcare system</a>
-            <span>BMJ 2018. How administrative recording frequency encodes underlying risk in observational logs, paralleling inquiry and alert tallies in credit files.</span>
-          </li>
-          <li>
             <a href="https://www.fca.org.uk/publications/occasional-papers/occasional-paper-no-36-sending-out-sms-impact-automatically-enrolling-consumers-overdraft-alerts">Financial Conduct Authority · Occasional Paper 36: Sending Out an SMS</a>
             <span>FCA 2018 (Hunt, Kelly &amp; Garavito). Natural-experiment evidence that automatic overdraft alerts reduced overdraft charges by about a quarter, showing why zero alert effect in this synthetic benchmark is an explicit modeling choice.</span>
-          </li>
-          <li>
-            <a href="https://doi.org/10.1093/pan/mpj004">King &amp; Zeng · The Dangers of Extreme Counterfactuals</a>
-            <span>Political Analysis 2006. Counterfactual model dependence outside historical data support.</span>
           </li>
           <li>
             <a href="https://doi.org/10.1002/(SICI)1234-981X(199707)5:3%3C305::AID-EURO184%3E3.0.CO;2-4">Strathern · &lsquo;Improving ratings&rsquo;: audit in the British University system</a>
@@ -885,10 +565,6 @@ theorem elasticBall_iff_cost
           <li>
             <a href="https://openlibrary.org/search?q=Der+Kobra-Effekt+Siebert">Siebert · Der Kobra-Effekt: Wie man Irrwege der Wirtschaftspolitik vermeidet</a>
             <span>Deutsche Verlags-Anstalt 2001. Source of the cobra-bounty story as a name for incentives that backfire.</span>
-          </li>
-          <li>
-            <a href="https://doi.org/10.2202/1544-6115.1309">van der Laan, Polley &amp; Hubbard · Super Learner</a>
-            <span>SAGMB 2007. Cross-validated oracle ensembling across diverse functional families.</span>
           </li>
           <li>
             <a href="https://proceedings.mlr.press/v162/parikh22a.html">Parikh, Varjao, Xu &amp; Tchetgen Tchetgen · Validating Causal Inference Methods (Credence)</a>
@@ -904,9 +580,10 @@ theorem elasticBall_iff_cost
           </li>
           <li>
             <a href="https://github.com/andystats/capre">CAPRE open-source repository</a>
-            <span>Python and R packages, PDF vignettes, Lean 4 formalization, manuscript and classroom workshops.</span>
+            <span>Python and R packages, PDF vignettes, Lean 4 formalization and classroom workshops.</span>
           </li>
         </ol>
+        <p>More technical reading is listed on the <a href="./teardown.html#sources">teardown page</a>.</p>
       </div>
     </details>
 
